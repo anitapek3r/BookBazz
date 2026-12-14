@@ -26,6 +26,7 @@ ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 # --------------------------------------------------------------------------- apps
 
 INSTALLED_APPS = [
+    "daphne",  # must be first: makes `runserver` serve ASGI (HTTP + WebSockets)
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -37,9 +38,11 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "corsheaders",
     "django_filters",
+    "channels",
     # BookBazz apps
     "users",
     "books",
+    "chat",
 ]
 
 MIDDLEWARE = [
@@ -72,6 +75,19 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
+
+# --------------------------------------------------------------------------- realtime (Django Channels)
+# Production: set REDIS_URL so several server processes can share WebSocket groups.
+# Development/tests: in-memory layer (one process only).
+
+REDIS_URL = env("REDIS_URL", default="")
+CHANNEL_LAYERS = {
+    "default": (
+        {"BACKEND": "channels_redis.core.RedisChannelLayer", "CONFIG": {"hosts": [REDIS_URL]}}
+        if REDIS_URL
+        else {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+    )
+}
 
 # --------------------------------------------------------------------------- database
 # SQLite by default (dev). In production set DATABASE_URL=postgres://...

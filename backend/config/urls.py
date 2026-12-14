@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/health/", health, name="health"),
     path("api/auth/", include("users.urls")),
     path("api/", include("books.urls")),
+    path("api/", include("chat.urls")),
 ]
 
 if settings.DEBUG:

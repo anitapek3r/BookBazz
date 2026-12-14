@@ -18,7 +18,7 @@ with the books the other user wants.
 | Images | Pillow (validation), local `media/` folder in development |
 | Authentication | Email + password, hashed passwords, JWT (access + refresh tokens) |
 | Database | SQLite (development), PostgreSQL (production) |
-| Realtime chat | Django Channels (WebSockets) — *in progress* |
+| Realtime chat | Django Channels + Daphne (WebSockets), Redis in production |
 | Frontend | React + Vite — *in progress* |
 
 ## Project structure
@@ -79,6 +79,14 @@ pytest
 | GET | `/api/profile/stats/` | Bearer | Money earned/spent, books sold/bought, top genre |
 | GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 30 per page (see below) |
 | GET | `/api/isbn/<isbn>/` | Bearer | Look up a scanned ISBN on [Open Library](https://openlibrary.org) → title, author, suggested genres, cover |
+| GET | `/api/conversations/` | Bearer | My chats (newest first) with last message + unread count |
+| POST | `/api/conversations/` | Bearer | `{listing_id}` → message the seller (reuses the chat if it exists) |
+| GET | `/api/conversations/<id>/` | Participant | One chat |
+| DELETE | `/api/conversations/<id>/` | Participant | Delete the chat **for me only** |
+| GET | `/api/conversations/<id>/messages/?before=<msg_id>` | Participant | 50 messages at a time, oldest first; marks the chat as read |
+| POST | `/api/conversations/<id>/messages/` | Participant | `text` and/or `image` (multipart) |
+| POST | `/api/conversations/<id>/read/` | Participant | Mark as read |
+| WS | `/ws/chat/?token=<access>` | JWT | Live events: `{"type": "message", "conversation_id", "message"}` |
 
 **Add a listing** — `multipart/form-data` fields:
 `library` (SELL/BUY), `title`, `author`, `condition` (NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE),
@@ -88,6 +96,7 @@ For a bundle: `is_bundle=true`, `title` = series name, and
 `bundle_items` = JSON list such as `[{"title": "Book 1", "author": "..."}, {"title": "Book 2"}]` (at least 2).
 
 Send the access token as a header: `Authorization: Bearer <access>`.
+In development (`DEBUG=True`) you can also log in at `/admin/` and browse the API pages in the browser.
 
 **Book Market** query parameters (combine freely; repeat a parameter for several values):
 

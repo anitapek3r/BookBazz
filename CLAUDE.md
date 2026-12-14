@@ -146,15 +146,21 @@ BundleItem
   listing FK Listing (is_bundle=True), title, author (optional), position
 
 Conversation
-  participants   M2M User (exactly 2)
-  listing        FK Listing, nullable  # the listing the chat started from
-  hidden_for     M2M User              # "delete chat" = hide for that user
+  users          M2M User through Participant (exactly 2)
+  listing        FK Listing, nullable (SET_NULL)  # the listing the chat started from; seller = its owner
   created_at, last_message_at
+
+Participant                            # a user's private state in one chat
+  conversation FK, user FK (unique together)
+  hidden        bool                   # "delete chat" for this user only
+  cleared_at    datetime, nullable     # set on delete; user only sees messages after it
+  last_read_at  datetime               # unread_count = others' messages after this
 
 Message
   conversation FK, sender FK User (null for system messages)
   kind   "TEXT" | "IMAGE" | "SYSTEM" | "TRADE_REQUEST" | "TRADE_MATCHES" | "TRADE_SELECTION" | "TRADE_CONFIRMED"
   text, image (optional), payload JSON (optional), created_at
+  (image URL is the storage URL: "/media/..." locally — frontend prefixes the API host; full https on Cloudinary)
 
 TradeRequest
   conversation FK, initiator FK User, buyer FK User, seller FK User
@@ -192,7 +198,7 @@ State machine on `TradeRequest`:
 
 All transitions are validated **server-side** (correct user, correct current status).
 Each transition is a REST endpoint; after saving, the server broadcasts the new message over the
-conversation's WebSocket group so both users see it instantly.
+participants' `user_<id>` WebSocket groups (after DB commit) so both users see it instantly.
 Confirming a trade does **not** change any listing's status (decided by owner — the trade may still fall through).
 Users mark their own books Sold/Bought manually.
 
@@ -231,16 +237,22 @@ GET /api/market/?page=&search=&language=&genre=&condition=&is_bundle=&min_price=
 ```
 Chat
 ```
-GET    /api/conversations/
-POST   /api/conversations/                       {listing_id} -> get-or-create with listing owner
-DELETE /api/conversations/{id}/                  hide for current user
-GET    /api/conversations/{id}/messages/?before=
-POST   /api/conversations/{id}/messages/         text and/or image
+GET    /api/conversations/                       [{id, other_user, listing{...}, my_role SELLER|BUYER|null,
+                                                  last_message{preview,...}, unread_count, last_message_at}]
+POST   /api/conversations/                       {listing_id} -> 201 new / 200 existing (un-hides it)
+GET    /api/conversations/{id}/
+DELETE /api/conversations/{id}/                  hide + clear history for current user only
+GET    /api/conversations/{id}/messages/?before=<message_id>   {results (oldest first, 50), has_more}; marks read
+POST   /api/conversations/{id}/messages/         text and/or image (multipart) -> kind TEXT / IMAGE
+POST   /api/conversations/{id}/read/
 POST   /api/conversations/{id}/trade/            start trade
 POST   /api/trades/{id}/respond/                 {accept: bool}
 POST   /api/trades/{id}/select/                  {listing_id}      (seller)
 POST   /api/trades/{id}/confirm/                 {approve: bool}   (buyer)
-WS     /ws/chat/{conversation_id}/?token=<access JWT>
+WS     /ws/chat/?token=<access JWT>          ONE socket per user (group user_<id>), all chats.
+                                                 server -> {"type":"message","conversation_id","message"}
+                                                 client -> {"type":"ping"} -> {"type":"pong"}; close code 4001 = bad/expired token
+                                                 Messages are SENT via REST, not the socket.
 ```
 Only owners can edit/delete/close their listings. `library` and `is_bundle` can't change after creation;
 `status`/`final_price` are only set via `/close/`. Detail GET: own listings + others' ACTIVE SELL listings
@@ -270,6 +282,8 @@ Only owners can edit/delete/close their listings. `library` and `is_bundle` can'
 - Note: SQLite's case-insensitive search only folds ASCII (Russian `Война` ≠ `война` locally); PostgreSQL in production handles it.
 
 ### Decisions log
+- 2026-12-14: chat — one WebSocket per user instead of per conversation (simpler frontend, live unread badges);
+  deleting a chat hides it + clears history for that user; a new message makes it reappear.
 - 2026-12-14: owner can **reopen** a Sold/Bought listing (mistake / deal cancelled); closed listings can't be edited.
 - 2026-12-14: photos required (1–10) for all listings incl. wishlist; bundle counts as N books in stats,
   shown as 1 card in market and found by its inner titles; Sold/Bought is set manually by the owner only.
@@ -298,6 +312,7 @@ Only owners can edit/delete/close their listings. `library` and `is_bundle` can'
 - Backend apps: `users`, `books`, `chat`. Business logic (matching, stats, trade transitions) lives in
   `services.py` per app, not in views — keeps it testable.
 - Every API view has permission classes; default `IsAuthenticated`, except register/login.
+- In DEBUG, SessionAuthentication is also on (log in at /admin/, then browse the API); production = JWT only.
 - Write tests for: auth, listing validation, market filters/pagination, stats, **every trade transition**.
 - Commits: small, descriptive, present tense ("Add listing photo validation"). Push to `main` after each step.
 - Never commit: `.env`, `db.sqlite3`, `media/`, `node_modules/`, `venv/`, `__pycache__/`, `dist/`.
@@ -341,7 +356,10 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 6** — `GET /api/isbn/<isbn>/` (`books/isbn.py`): ISBN-10/13 checksum validation, Open Library Books API
   (`jscmd=data`, stdlib urllib, 6 s timeout, User-Agent), subjects → our genres by keyword, cached 24 h;
   400 invalid / 404 not found / 503 Open Library down; tests mock the HTTP call; max 3 genres ranked by subject hits; 20 tests (88 total)
-- [ ] Step 7 — Chat: conversations, messages, images, Channels WebSocket
+- [x] **Step 7** — `chat` app: Conversation / Participant (hidden, cleared_at, last_read_at) / Message models;
+  REST (start-or-reuse chat from listing, list with unread + last message in constant queries, messages paging
+  `?before=`, text + photo, delete-for-me, read); Channels + Daphne, JWT WebSocket middleware (`?token=`),
+  one socket per user (`user_<id>` group), broadcast after commit; Redis layer if `REDIS_URL`; 23 tests (111 total)
 - [ ] Step 8 — TRADE workflow + tests
 - [ ] Step 9 — React frontend: landing/auth, profile, add-book form + scanner, market, messages + trade UI
 - [ ] Step 10 — Seed/demo data, tests, lint

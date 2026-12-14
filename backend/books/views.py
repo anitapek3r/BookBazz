@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
@@ -48,7 +49,7 @@ class ListingViewSet(viewsets.ModelViewSet):
     """
     /api/listings/          GET   = my listings (?library=SELL|BUY &status= &ordering=title|-title|author|-author|newest)
                             POST  = add a book or bundle (multipart, with uploaded_photos)
-    /api/listings/<id>/     GET   = one listing (mine, or any active Selling listing)
+    /api/listings/<id>/     GET   = one listing (mine, or anyone's active listing)
                             PATCH = edit my listing     DELETE = delete my listing
     /api/listings/<id>/photos/            POST   = add a photo (field: image)
     /api/listings/<id>/photos/<photo_id>/ DELETE = remove a photo
@@ -69,8 +70,9 @@ class ListingViewSet(viewsets.ModelViewSet):
         qs = self.base_queryset()
 
         if self.action != "list":
-            # Detail views: my own listings, plus other people's active Selling listings (market).
-            return qs.filter(Q(owner=user) | Q(library=Listing.Library.SELL, status=Listing.Status.ACTIVE))
+            # Detail views: all my own listings, plus anyone's ACTIVE listing (selling or wishlist —
+            # libraries are public). Sold/bought history stays private to its owner.
+            return qs.filter(Q(owner=user) | Q(status=Listing.Status.ACTIVE))
 
         qs = qs.filter(owner=user)
         params = self.request.query_params
@@ -198,3 +200,28 @@ class IsbnLookupView(generics.GenericAPIView):
             return Response({"detail": str(e)}, status=status.HTTP_404_NOT_FOUND)
         except isbn_lookup.LookupUnavailable as e:
             return Response({"detail": str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+class UserLibraryView(generics.ListAPIView):
+    """
+    GET /api/users/<user_id>/listings/?library=SELL|BUY&ordering=title|-title|author|-author|newest
+    Another user's public libraries: their ACTIVE Selling library and Buying library (wishlist), 30 per page.
+    """
+
+    serializer_class = MarketListingSerializer
+
+    def get_queryset(self):
+        params = self.request.query_params
+        library = params.get("library", Listing.Library.SELL)
+        if library not in Listing.Library.values:
+            raise ValidationError({"library": "Use SELL or BUY."})
+        ordering = params.get("ordering", "newest")
+        if ordering not in LIBRARY_ORDERING:
+            raise ValidationError({"ordering": f"Use one of: {', '.join(LIBRARY_ORDERING)}."})
+        owner = get_object_or_404(get_user_model(), pk=self.kwargs["user_id"], is_active=True)
+        return (
+            Listing.objects.filter(owner=owner, library=library, status=Listing.Status.ACTIVE)
+            .select_related("owner")
+            .prefetch_related("genres", "photos", "bundle_items")
+            .order_by(*LIBRARY_ORDERING[ordering], "-id")
+        )

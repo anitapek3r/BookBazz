@@ -50,3 +50,14 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         data = super().validate(attrs)
         data["user"] = UserSerializer(self.user).data
         return data
+
+
+class PublicProfileSerializer(serializers.ModelSerializer):
+    """What other users may see about someone (no email). Counts come from annotations in the view."""
+
+    selling_count = serializers.IntegerField(read_only=True)
+    wishlist_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = User
+        fields = ("id", "display_name", "date_joined", "selling_count", "wishlist_count")

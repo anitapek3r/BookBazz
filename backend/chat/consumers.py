@@ -11,6 +11,7 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
     Server -> client events:
         {"type": "message", "conversation_id": 12, "message": {...same shape as the REST API...}}
+        {"type": "trade",   "conversation_id": 12, "trade":   {...same shape as /api/trades/<id>/...}}
     Client -> server:
         {"type": "ping"}  ->  {"type": "pong"}      (keep-alive; messages are SENT through the REST API)
     """
@@ -36,4 +37,10 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         """Handler for group_send({"type": "chat.message", ...}) from services.broadcast_message."""
         await self.send_json(
             {"type": "message", "conversation_id": event["conversation_id"], "message": event["message"]}
+        )
+
+    async def chat_trade(self, event):
+        """Handler for group_send({"type": "chat.trade", ...}) from trades._broadcast_trade."""
+        await self.send_json(
+            {"type": "trade", "conversation_id": event["conversation_id"], "trade": event["trade"]}
         )

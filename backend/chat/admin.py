@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Conversation, Message, Participant
+from .models import Conversation, Message, Participant, TradeRequest
 
 
 class ParticipantInline(admin.TabularInline):
@@ -26,3 +26,9 @@ class MessageAdmin(admin.ModelAdmin):
     list_display = ("id", "conversation", "sender", "kind", "text", "created_at")
     list_filter = ("kind",)
     search_fields = ("text",)
+
+
+@admin.register(TradeRequest)
+class TradeRequestAdmin(admin.ModelAdmin):
+    list_display = ("id", "conversation", "status", "buyer", "seller", "seller_listing", "selected_listing", "created_at")
+    list_filter = ("status",)

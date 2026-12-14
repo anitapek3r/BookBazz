@@ -73,3 +73,23 @@ async def test_outsider_receives_nothing(buyer, listing, stranger):
     await start_and_send(buyer, listing, "private")
     assert await ws.receive_nothing(timeout=0.3)
     await ws.disconnect()
+
+
+@database_sync_to_async
+def press_trade(buyer, listing):
+    from chat import trades
+    conversation, _ = services.start_conversation(buyer, listing)
+    return trades.start_trade(conversation, buyer).id
+
+
+async def test_trade_request_arrives_live(buyer, seller, listing):
+    ws = connect(await token_for(seller))
+    assert (await ws.connect())[0]
+    trade_id = await press_trade(buyer, listing)
+
+    events = [await ws.receive_json_from(timeout=2) for _ in range(2)]
+    by_type = {e["type"]: e for e in events}
+    assert by_type["message"]["message"]["kind"] == "TRADE_REQUEST"
+    assert by_type["trade"]["trade"]["id"] == trade_id
+    assert by_type["trade"]["trade"]["waiting_for"] == seller.id
+    await ws.disconnect()

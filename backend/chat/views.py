@@ -1,17 +1,36 @@
-from django.db.models import Count, OuterRef, Prefetch, Subquery
+from django.db.models import Count, OuterRef, Prefetch, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
-from . import services
-from .models import Conversation, Message, Participant
-from .serializers import ConversationSerializer, MessageSerializer, SendMessageSerializer, StartConversationSerializer
+from . import services, trades
+from .models import Conversation, Message, Participant, TradeRequest
+from .serializers import (
+    ConversationSerializer,
+    MessageSerializer,
+    SendMessageSerializer,
+    StartConversationSerializer,
+    TradeAnswerSerializer,
+    TradeConfirmSerializer,
+    TradeSelectSerializer,
+    TradeSerializer,
+)
 
 MESSAGES_PAGE_SIZE = 50
+
+
+def trades_queryset():
+    return TradeRequest.objects.select_related("buyer", "seller", "seller_listing", "selected_listing").prefetch_related(
+        "seller_listing__photos", "selected_listing__photos", "matched_listings__photos"
+    )
+
+
+def open_trades_queryset():
+    return trades_queryset().filter(status__in=TradeRequest.OPEN_STATUSES)
 
 
 def conversations_for(user, include_hidden=False):
@@ -41,6 +60,7 @@ def conversations_for(user, include_hidden=False):
         .prefetch_related(
             Prefetch("participants", queryset=Participant.objects.select_related("user")),
             "listing__photos",
+            Prefetch("trades", queryset=open_trades_queryset(), to_attr="open_trades"),
         )
         .order_by("-last_message_at", "-id")
     )
@@ -56,6 +76,7 @@ class ConversationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
     GET    /api/conversations/<id>/messages/?before=<message_id>   50 at a time, oldest first
     POST   /api/conversations/<id>/messages/       {text} and/or {image} (multipart)
     POST   /api/conversations/<id>/read/           mark everything as read
+    POST   /api/conversations/<id>/trade/          press TRADE (see TradeViewSet for the next steps)
     """
 
     serializer_class = ConversationSerializer
@@ -143,3 +164,65 @@ class ConversationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
     def read(self, request, pk=None):
         services.mark_read(self.get_object(), request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["post"])
+    def trade(self, request, pk=None):
+        conversation = self.get_object()
+        try:
+            trade = trades.start_trade(conversation, request.user)
+        except trades.TradeError as e:
+            raise ValidationError({"detail": str(e)})
+        return Response(TradeSerializer(trades_queryset().get(pk=trade.pk)).data, status=status.HTTP_201_CREATED)
+
+
+class TradeViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """
+    GET  /api/trades/                       trades I'm part of (?open=true for unfinished ones)
+    GET  /api/trades/<id>/
+    POST /api/trades/<id>/respond/  {accept: true|false}   the asked participant answers Yes / No
+    POST /api/trades/<id>/select/   {listing_id}           seller picks one of the matched books
+    POST /api/trades/<id>/confirm/  {approve: true|false}  buyer confirms or rejects the seller's pick
+    POST /api/trades/<id>/cancel/                          either participant withdraws an open trade
+    Errors: 400 = not allowed in the current state, 403 = not your turn.
+    """
+
+    serializer_class = TradeSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = trades_queryset().filter(Q(buyer=user) | Q(seller=user))
+        if self.request.query_params.get("open") == "true":
+            qs = qs.filter(status__in=TradeRequest.OPEN_STATUSES)
+        return qs
+
+    def _run(self, action_fn, *args):
+        trade = self.get_object()
+        try:
+            trade = action_fn(trade, self.request.user, *args)
+        except trades.NotYourTurn as e:
+            raise PermissionDenied(str(e))
+        except trades.TradeError as e:
+            raise ValidationError({"detail": str(e)})
+        return Response(TradeSerializer(self.get_queryset().get(pk=trade.pk)).data)
+
+    def _data(self, serializer_class):
+        serializer = serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        return serializer.validated_data
+
+    @action(detail=True, methods=["post"])
+    def respond(self, request, pk=None):
+        return self._run(trades.respond, self._data(TradeAnswerSerializer)["accept"])
+
+    @action(detail=True, methods=["post"])
+    def select(self, request, pk=None):
+        return self._run(trades.select_book, self._data(TradeSelectSerializer)["listing_id"])
+
+    @action(detail=True, methods=["post"])
+    def confirm(self, request, pk=None):
+        return self._run(trades.confirm, self._data(TradeConfirmSerializer)["approve"])
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        return self._run(trades.cancel)

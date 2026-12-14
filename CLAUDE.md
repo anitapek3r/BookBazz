@@ -162,11 +162,14 @@ Message
   text, image (optional), payload JSON (optional), created_at
   (image URL is the storage URL: "/media/..." locally — frontend prefixes the API host; full https on Cloudinary)
 
-TradeRequest
+TradeRequest                           # chat/models.py; logic in chat/trades.py
   conversation FK, initiator FK User, buyer FK User, seller FK User
+  seller_listing    FK Listing (SET_NULL)  # what the seller gives = the chat's listing at start time
   status  "PENDING" | "DECLINED" | "MATCHING" | "AWAITING_BUYER" | "CONFIRMED" | "REJECTED" | "CANCELLED"
   matched_listings  M2M Listing        # snapshot of matches at accept time
-  selected_listing  FK Listing, nullable
+  match_details     JSON {"<listing id>": {"in_bundle": bool, "matched_titles": [...]}}
+  selected_listing  FK Listing, nullable  # what the buyer gives
+  UniqueConstraint: one open (PENDING/MATCHING/AWAITING_BUYER) trade per conversation
   created_at, updated_at
 ```
 
@@ -186,8 +189,10 @@ State machine on `TradeRequest`:
    - **No** → `DECLINED`, system message: "<name> declined the trade request."
    - **Yes** → match:
      **buyer's SELLING library (ACTIVE) ∩ seller's BUYING library (ACTIVE)**,
-     matched on normalized **title** (case-insensitive, trimmed, extra spaces collapsed);
-     a bundle matches a bundle by series name.
+     matched on normalized **title** (case-insensitive, trimmed, extra spaces collapsed):
+       single ↔ wished single (same title); bundle ↔ wished bundle (same series name);
+       **bundle ↔ wished single when a book INSIDE the bundle has that title** → "match found in a bundle",
+       the whole bundle is offered (bundles can't be split). Details stored in `TradeRequest.match_details`.
      Post a `TRADE_MATCHES` message listing the matching books → status `MATCHING`.
      If there are **no matches** → system message "No matching books found", status `CANCELLED`.
 3. **Selection** — only the **seller** picks one book from the matched list →
@@ -230,6 +235,12 @@ GET    /api/isbn/{isbn}/                         Open Library lookup -> {isbn, t
                                                  genre_names, subjects, cover_url, publish_date, number_of_pages}
 GET    /api/genres/
 ```
+Public profiles (click a user's name)
+```
+GET    /api/users/{id}/                          {id, display_name, date_joined, selling_count, wishlist_count}  (no email)
+GET    /api/users/{id}/listings/?library=SELL|BUY&ordering=title|-title|author|-author|newest
+                                                 their ACTIVE listings, 30/page, market-card format
+```
 Market
 ```
 GET /api/market/?page=&search=&language=&genre=&condition=&is_bundle=&min_price=&max_price=&ordering=price|-price|newest
@@ -245,18 +256,25 @@ DELETE /api/conversations/{id}/                  hide + clear history for curren
 GET    /api/conversations/{id}/messages/?before=<message_id>   {results (oldest first, 50), has_more}; marks read
 POST   /api/conversations/{id}/messages/         text and/or image (multipart) -> kind TEXT / IMAGE
 POST   /api/conversations/{id}/read/
-POST   /api/conversations/{id}/trade/            start trade
-POST   /api/trades/{id}/respond/                 {accept: bool}
-POST   /api/trades/{id}/select/                  {listing_id}      (seller)
+POST   /api/conversations/{id}/trade/            start trade (buyer or seller) -> TradeSerializer
+GET    /api/trades/?open=true                    my trades
+GET    /api/trades/{id}/                         {id, conversation, status, is_open, waiting_for (user id|null),
+                                                  initiator, buyer, seller, seller_listing, matches[] (+in_bundle, matched_titles), selected_listing}
+POST   /api/trades/{id}/respond/                 {accept: bool}    (the asked participant)
+POST   /api/trades/{id}/select/                  {listing_id}      (seller; must be in matches and ACTIVE)
 POST   /api/trades/{id}/confirm/                 {approve: bool}   (buyer)
+POST   /api/trades/{id}/cancel/                  either participant, while open
+       errors: 400 = wrong state / invalid, 403 = not your turn
 WS     /ws/chat/?token=<access JWT>          ONE socket per user (group user_<id>), all chats.
                                                  server -> {"type":"message","conversation_id","message"}
+                                                           {"type":"trade","conversation_id","trade"}  (every transition)
                                                  client -> {"type":"ping"} -> {"type":"pong"}; close code 4001 = bad/expired token
                                                  Messages are SENT via REST, not the socket.
 ```
 Only owners can edit/delete/close their listings. `library` and `is_bundle` can't change after creation;
-`status`/`final_price` are only set via `/close/`. Detail GET: own listings + others' ACTIVE SELL listings
-(other users' wishlists are private, 404). Market shows only `library=SELL, status=ACTIVE`.
+`status`/`final_price` are only set via `/close/`. Detail GET: all own listings + anyone's ACTIVE listing
+(Selling **and** Buying libraries are public); closed (SOLD/BOUGHT) listings are private to the owner (404).
+Market shows only `library=SELL, status=ACTIVE`.
 
 ---
 
@@ -282,6 +300,12 @@ Only owners can edit/delete/close their listings. `library` and `is_bundle` can'
 - Note: SQLite's case-insensitive search only folds ASCII (Russian `Война` ≠ `война` locally); PostgreSQL in production handles it.
 
 ### Decisions log
+- 2026-12-14: libraries are **public**: clicking a user's name shows their active Selling + Buying libraries
+  (`/api/users/<id>/`, `/api/users/<id>/listings/`); email and sold/bought history stay private.
+- 2026-12-14: TRADE — a wished single book found **inside** a buyer's bundle is a match ("match found in a bundle";
+  whole bundle offered). Bundle ↔ bundle by series name; a single book never matches a wished bundle.
+- 2026-12-14: TRADE — added **cancel** (either side, while open) so a chat can't get stuck;
+  TRADE_MATCHES/CONFIRMED are system messages (sender null).
 - 2026-12-14: chat — one WebSocket per user instead of per conversation (simpler frontend, live unread badges);
   deleting a chat hides it + clears history for that user; a new message makes it reappear.
 - 2026-12-14: owner can **reopen** a Sold/Bought listing (mistake / deal cancelled); closed listings can't be edited.
@@ -310,7 +334,7 @@ Only owners can edit/delete/close their listings. `library` and `is_bundle` can'
 ## 10. Conventions
 
 - Backend apps: `users`, `books`, `chat`. Business logic (matching, stats, trade transitions) lives in
-  `services.py` per app, not in views — keeps it testable.
+  `services.py` per app (and `chat/trades.py`, `books/isbn.py`), not in views — keeps it testable.
 - Every API view has permission classes; default `IsAuthenticated`, except register/login.
 - In DEBUG, SessionAuthentication is also on (log in at /admin/, then browse the API); production = JWT only.
 - Write tests for: auth, listing validation, market filters/pagination, stats, **every trade transition**.
@@ -360,7 +384,11 @@ npm run dev                       # http://localhost:5173
   REST (start-or-reuse chat from listing, list with unread + last message in constant queries, messages paging
   `?before=`, text + photo, delete-for-me, read); Channels + Daphne, JWT WebSocket middleware (`?token=`),
   one socket per user (`user_<id>` group), broadcast after commit; Redis layer if `REDIS_URL`; 23 tests (111 total)
-- [ ] Step 8 — TRADE workflow + tests
+- [x] **Step 8** — TRADE: `TradeRequest` model (DB constraint: one open trade per chat; `seller_listing` snapshot),
+  `chat/trades.py` (find_matches, start/respond/select/confirm/cancel with row lock + who/status checks),
+  `/api/conversations/<id>/trade/`, `/api/trades/...`; `active_trade` on conversations; live `{"type":"trade"}` WS event;
+  400 wrong state / 403 not your turn; matches inside bundles (`match_details`); 34 tests (145 total)
+  + public profiles/libraries (`UserLibraryView`, `PublicProfileView`); 7 tests (152 total)
 - [ ] Step 9 — React frontend: landing/auth, profile, add-book form + scanner, market, messages + trade UI
 - [ ] Step 10 — Seed/demo data, tests, lint
 - [ ] Step 11 — Deploy to Render (Postgres, Redis, Cloudinary), put live link + demo accounts in README

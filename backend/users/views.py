@@ -1,9 +1,11 @@
+from django.contrib.auth import get_user_model
+from django.db.models import Count, Q
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .serializers import EmailTokenObtainPairSerializer, RegisterSerializer, UserSerializer
+from .serializers import EmailTokenObtainPairSerializer, PublicProfileSerializer, RegisterSerializer, UserSerializer
 
 
 class RegisterView(generics.CreateAPIView):
@@ -37,3 +39,16 @@ class MeView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class PublicProfileView(generics.RetrieveAPIView):
+    """GET /api/users/<id>/ — someone's public profile (open it by clicking their name)."""
+
+    serializer_class = PublicProfileSerializer
+
+    def get_queryset(self):
+        active = Q(listings__status="ACTIVE")
+        return get_user_model().objects.filter(is_active=True).annotate(
+            selling_count=Count("listings", filter=active & Q(listings__library="SELL")),
+            wishlist_count=Count("listings", filter=active & Q(listings__library="BUY")),
+        )

@@ -70,13 +70,15 @@ pytest
 | GET | `/api/genres/` | – | List of genres |
 | GET | `/api/listings/?library=SELL\|BUY&ordering=title\|author\|-title\|-author\|newest&status=` | Bearer | My Selling or Buying library |
 | POST | `/api/listings/` | Bearer | Add a book or bundle (multipart form, see below) |
-| GET | `/api/listings/<id>/` | Bearer | One listing (mine, or anyone's active Selling listing) |
+| GET | `/api/listings/<id>/` | Bearer | One listing (mine, or anyone's active listing) |
 | PATCH / DELETE | `/api/listings/<id>/` | Owner | Edit / delete my listing |
 | POST | `/api/listings/<id>/photos/` | Owner | Add a photo (field `image`, max 10 per listing) |
 | DELETE | `/api/listings/<id>/photos/<photo_id>/` | Owner | Remove a photo (min 1 must stay) |
 | POST | `/api/listings/<id>/close/` | Owner | `{final_price}` → marks **Sold** (Selling) or **Bought** (Buying) |
 | POST | `/api/listings/<id>/reopen/` | Owner | Undo Sold/Bought (deal fell through) |
 | GET | `/api/profile/stats/` | Bearer | Money earned/spent, books sold/bought, top genre |
+| GET | `/api/users/<id>/` | Bearer | Someone's public profile (name, join date, counts — no email) |
+| GET | `/api/users/<id>/listings/?library=SELL\|BUY&ordering=title` | Bearer | Their active Selling library / wishlist |
 | GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 30 per page (see below) |
 | GET | `/api/isbn/<isbn>/` | Bearer | Look up a scanned ISBN on [Open Library](https://openlibrary.org) → title, author, suggested genres, cover |
 | GET | `/api/conversations/` | Bearer | My chats (newest first) with last message + unread count |
@@ -86,7 +88,13 @@ pytest
 | GET | `/api/conversations/<id>/messages/?before=<msg_id>` | Participant | 50 messages at a time, oldest first; marks the chat as read |
 | POST | `/api/conversations/<id>/messages/` | Participant | `text` and/or `image` (multipart) |
 | POST | `/api/conversations/<id>/read/` | Participant | Mark as read |
-| WS | `/ws/chat/?token=<access>` | JWT | Live events: `{"type": "message", "conversation_id", "message"}` |
+| POST | `/api/conversations/<id>/trade/` | Participant | Press **TRADE** (buyer or seller) |
+| GET | `/api/trades/?open=true` | Bearer | My trades |
+| POST | `/api/trades/<id>/respond/` | Asked user | `{accept: true\|false}` — Yes / No |
+| POST | `/api/trades/<id>/select/` | Seller | `{listing_id}` — pick one of the matched books |
+| POST | `/api/trades/<id>/confirm/` | Buyer | `{approve: true\|false}` |
+| POST | `/api/trades/<id>/cancel/` | Participant | Withdraw an open trade |
+| WS | `/ws/chat/?token=<access>` | JWT | Live events: `{"type": "message", ...}` and `{"type": "trade", ...}` |
 
 **Add a listing** — `multipart/form-data` fields:
 `library` (SELL/BUY), `title`, `author`, `condition` (NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE),
@@ -110,3 +118,27 @@ In development (`DEBUG=True`) you can also log in at `/admin/` and browse the AP
 | `min_price`, `max_price` | `max_price=50` | Price range |
 | `ordering` | `ordering=price` | `price` (low→high), `-price` (high→low), `newest` (default) |
 | `page` | `page=2` | 30 listings per page |
+
+## The TRADE workflow
+
+```
+ Ben (buyer) or Sara (seller) presses TRADE in their chat about Sara's book
+        │
+        ▼
+ PENDING ── the other one says No ──► DECLINED   ("Sara declined the trade request.")
+        │ Yes
+        ▼
+ Match: Ben's books FOR SALE  ∩  Sara's WISHLIST   (same title, case/spaces ignored)
+        │   • a book on Sara's wishlist found INSIDE one of Ben's bundles also matches:
+        │     "match found in a bundle" — the whole bundle is offered (bundles can't be split)
+        │ no matches ──► CANCELLED ("No matching books found…")
+        ▼
+ MATCHING ── Sara picks one of the matched books
+        ▼
+ AWAITING_BUYER ── Ben rejects ──► REJECTED
+        │ Ben approves
+        ▼
+ CONFIRMED  ("🤝 Trade agreed! Sara gives “Dune” and Ben gives “The Hobbit”.")
+```
+Every step posts a message in the chat and is pushed live to both users. Either side can cancel an open trade.
+Only one open trade per chat. Books are **not** marked sold automatically — each user does that in their profile.

@@ -1,0 +1,309 @@
+"""
+TRADE workflow business logic (CLAUDE.md section 6). Every transition:
+  1. locks the trade row and checks WHO is acting and the CURRENT status,
+  2. updates the trade,
+  3. posts a chat message (broadcast live to both users),
+  4. broadcasts the new trade state, so open screens update their buttons.
+Views stay thin; all rules live here and are unit-tested.
+"""
+
+import re
+
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+from django.db import IntegrityError, transaction
+
+from books.models import Listing
+
+from . import services
+from .models import Conversation, Message, TradeRequest
+
+
+class TradeError(Exception):
+    """A trade action that isn't allowed right now (returned as HTTP 400)."""
+
+
+class NotYourTurn(TradeError):
+    """The user is in the chat but it isn't their move (returned as HTTP 403)."""
+
+
+# --------------------------------------------------------------------------- matching
+
+
+def normalize_title(title: str) -> str:
+    """'  The   Hobbit ' -> 'the hobbit' (case-insensitive, trimmed, inner spaces collapsed)."""
+    return re.sub(r"\s+", " ", title or "").strip().casefold()
+
+
+def find_matches(buyer, seller) -> list[tuple[Listing, dict]]:
+    """
+    The buyer's ACTIVE Selling-library listings that the seller wants (seller's ACTIVE Buying library / wishlist).
+    Returns [(listing, details)], where details = {"in_bundle": bool, "matched_titles": [...]}.
+
+    How titles are compared (normalize_title: case, spaces):
+      single book  ↔ wished single book     same title
+      bundle       ↔ wished bundle          same series name
+      bundle       ↔ wished single book     a book INSIDE the bundle has that title → "match found in bundle"
+                                            (the whole bundle is offered: bundles can't be split)
+    """
+    wished = Listing.objects.filter(owner=seller, library=Listing.Library.BUY, status=Listing.Status.ACTIVE)
+    wanted_books = {}
+    wanted_series = set()
+    for title, is_bundle in wished.values_list("title", "is_bundle"):
+        if is_bundle:
+            wanted_series.add(normalize_title(title))
+        else:
+            wanted_books.setdefault(normalize_title(title), title.strip())
+
+    offered = (
+        Listing.objects.filter(owner=buyer, library=Listing.Library.SELL, status=Listing.Status.ACTIVE)
+        .prefetch_related("photos", "bundle_items")
+        .order_by("title", "id")
+    )
+    matches = []
+    for listing in offered:
+        key = normalize_title(listing.title)
+        if not listing.is_bundle:
+            if key in wanted_books:
+                matches.append((listing, {"in_bundle": False, "matched_titles": [listing.title.strip()]}))
+            continue
+        if key in wanted_series:
+            matches.append((listing, {"in_bundle": False, "matched_titles": [listing.title.strip()]}))
+            continue
+        inside = [item.title.strip() for item in listing.bundle_items.all() if normalize_title(item.title) in wanted_books]
+        if inside:
+            matches.append((listing, {"in_bundle": True, "matched_titles": inside}))
+    return matches
+
+
+def match_label(listing, details) -> str:
+    """Human-readable line for the chat, e.g. '“The Lord of the Rings” (bundle) — contains “The Two Towers”'."""
+    if details.get("in_bundle"):
+        inner = ", ".join(f"“{t}”" for t in details["matched_titles"])
+        return f"“{listing.title}” (bundle) — contains {inner}"
+    return f"“{listing.title}”" + (" (bundle)" if listing.is_bundle else "")
+
+
+def listing_summary(listing):
+    if listing is None:
+        return None
+    photos = list(listing.photos.all())
+    return {
+        "id": listing.id,
+        "title": listing.title,
+        "author": listing.author,
+        "is_bundle": listing.is_bundle,
+        "condition": listing.condition,
+        "price": str(listing.price),
+        "status": listing.status,
+        "owner_id": listing.owner_id,
+        "cover_photo": photos[0].image.url if photos else None,
+    }
+
+
+# --------------------------------------------------------------------------- helpers
+
+
+def _broadcast_trade(trade: TradeRequest) -> None:
+    from .serializers import TradeSerializer  # avoid import cycle
+
+    data = TradeSerializer(trade).data
+    user_ids = [trade.buyer_id, trade.seller_id]
+
+    def send():
+        layer = get_channel_layer()
+        if layer is None:
+            return
+        for uid in user_ids:
+            async_to_sync(layer.group_send)(
+                services.user_group(uid),
+                {"type": "chat.trade", "conversation_id": trade.conversation_id, "trade": data},
+            )
+
+    transaction.on_commit(send)
+
+
+def _locked(trade: TradeRequest) -> TradeRequest:
+    """Re-read the trade with a row lock, so two clicks at once can't both succeed."""
+    return TradeRequest.objects.select_for_update().select_related(
+        "buyer", "seller", "initiator", "conversation", "seller_listing"
+    ).get(pk=trade.pk)
+
+
+def _require(trade: TradeRequest, user, *, status: str, actor_id: int, who: str) -> None:
+    if user.id not in (trade.buyer_id, trade.seller_id):
+        raise TradeError("You are not part of this trade.")
+    if trade.status != status:
+        raise TradeError(f"This trade is no longer waiting for that (it is {trade.get_status_display().lower()}).")
+    if user.id != actor_id:
+        raise NotYourTurn(f"Only the {who} can do this.")
+
+
+# --------------------------------------------------------------------------- transitions
+
+
+@transaction.atomic
+def start_trade(conversation: Conversation, user) -> TradeRequest:
+    """Step 1: buyer OR seller presses TRADE. The other participant gets a Yes / No prompt."""
+    listing = conversation.listing
+    if listing is None:
+        raise TradeError("Trading isn't available: the book this chat was about has been deleted.")
+    if listing.status != Listing.Status.ACTIVE:
+        raise TradeError("Trading isn't available: this book is no longer for sale.")
+
+    participant_ids = set(conversation.participants.values_list("user_id", flat=True))
+    if user.id not in participant_ids:
+        raise TradeError("You are not part of this chat.")
+    seller_id = listing.owner_id
+    buyer_id = next(uid for uid in participant_ids if uid != seller_id)
+
+    if conversation.trades.filter(status__in=TradeRequest.OPEN_STATUSES).exists():
+        raise TradeError("There is already an open trade request in this chat.")
+    try:
+        with transaction.atomic():
+            trade = TradeRequest.objects.create(
+                conversation=conversation, initiator=user, buyer_id=buyer_id, seller_id=seller_id,
+                seller_listing=listing,
+            )
+    except IntegrityError:  # two TRADE clicks at the same moment
+        raise TradeError("There is already an open trade request in this chat.")
+
+    services.post_message(
+        conversation, user, kind=Message.Kind.TRADE_REQUEST,
+        text=f"{user.display_name} wants to trade for “{listing.title}”. Do you accept?",
+        payload={"trade_id": trade.id, "recipient_id": trade.recipient_id},
+    )
+    _broadcast_trade(trade)
+    return trade
+
+
+@transaction.atomic
+def respond(trade: TradeRequest, user, accept: bool) -> TradeRequest:
+    """Step 2: the recipient answers Yes (→ matching) or No (→ declined)."""
+    trade = _locked(trade)
+    _require(trade, user, status=TradeRequest.Status.PENDING, actor_id=trade.recipient_id, who="person who was asked")
+    conversation = trade.conversation
+
+    if not accept:
+        trade.status = TradeRequest.Status.DECLINED
+        trade.save(update_fields=["status", "updated_at"])
+        services.post_system_message(
+            conversation, f"{user.display_name} declined the trade request.", payload={"trade_id": trade.id}
+        )
+        _broadcast_trade(trade)
+        return trade
+
+    matches = find_matches(trade.buyer, trade.seller)
+    if not matches:
+        trade.status = TradeRequest.Status.CANCELLED
+        trade.save(update_fields=["status", "updated_at"])
+        services.post_system_message(
+            conversation,
+            f"No matching books found: none of {trade.buyer.display_name}'s books for sale "
+            f"are on {trade.seller.display_name}'s wishlist.",
+            payload={"trade_id": trade.id},
+        )
+        _broadcast_trade(trade)
+        return trade
+
+    trade.status = TradeRequest.Status.MATCHING
+    trade.match_details = {str(listing.id): details for listing, details in matches}
+    trade.save(update_fields=["status", "match_details", "updated_at"])
+    trade.matched_listings.set([listing for listing, _ in matches])
+
+    count = "1 match" if len(matches) == 1 else f"{len(matches)} matches"
+    in_bundles = sum(1 for _, d in matches if d["in_bundle"])
+    bundle_note = ""
+    if in_bundles:
+        bundle_note = " (match found in a bundle)" if in_bundles == 1 else f" ({in_bundles} found in bundles)"
+    lines = "\n".join(f"• {match_label(listing, details)}" for listing, details in matches)
+    services.post_system_message(
+        conversation,
+        f"{user.display_name} accepted! {count} found{bundle_note}:\n{lines}\n"
+        f"{trade.seller.display_name}, choose the one you want.",
+        kind=Message.Kind.TRADE_MATCHES,
+        payload={
+            "trade_id": trade.id,
+            "matches": [{**listing_summary(listing), **details} for listing, details in matches],
+        },
+    )
+    _broadcast_trade(trade)
+    return trade
+
+
+@transaction.atomic
+def select_book(trade: TradeRequest, user, listing_id: int) -> TradeRequest:
+    """Step 3: the seller picks one of the matched books → the buyer must confirm."""
+    trade = _locked(trade)
+    _require(trade, user, status=TradeRequest.Status.MATCHING, actor_id=trade.seller_id, who="seller")
+
+    listing = trade.matched_listings.filter(pk=listing_id).prefetch_related("photos").first()
+    if listing is None:
+        raise TradeError("Choose one of the matched books.")
+    if listing.status != Listing.Status.ACTIVE:
+        raise TradeError("That book is no longer available. Choose another one.")
+
+    trade.selected_listing = listing
+    trade.status = TradeRequest.Status.AWAITING_BUYER
+    trade.save(update_fields=["selected_listing", "status", "updated_at"])
+    details = trade.match_details.get(str(listing.id), {"in_bundle": False, "matched_titles": [listing.title]})
+    services.post_message(
+        trade.conversation, user, kind=Message.Kind.TRADE_SELECTION,
+        text=f"{user.display_name} chose {match_label(listing, details)}. "
+        f"{trade.buyer.display_name}, do you confirm the trade?",
+        payload={"trade_id": trade.id, "listing": {**listing_summary(listing), **details}},
+    )
+    _broadcast_trade(trade)
+    return trade
+
+
+@transaction.atomic
+def confirm(trade: TradeRequest, user, approve: bool) -> TradeRequest:
+    """Step 4: the buyer approves (→ confirmed) or rejects (→ rejected) the seller's choice."""
+    trade = _locked(trade)
+    _require(trade, user, status=TradeRequest.Status.AWAITING_BUYER, actor_id=trade.buyer_id, who="buyer")
+
+    if not approve:
+        trade.status = TradeRequest.Status.REJECTED
+        trade.save(update_fields=["status", "updated_at"])
+        services.post_system_message(
+            trade.conversation, f"{user.display_name} rejected the trade.", payload={"trade_id": trade.id}
+        )
+        _broadcast_trade(trade)
+        return trade
+
+    trade.status = TradeRequest.Status.CONFIRMED
+    trade.save(update_fields=["status", "updated_at"])
+    seller_gives = trade.seller_listing
+    buyer_gives = trade.selected_listing
+    services.post_system_message(
+        trade.conversation,
+        f"🤝 Trade agreed! {trade.seller.display_name} gives “{seller_gives.title if seller_gives else '(deleted)'}” "
+        f"and {trade.buyer.display_name} gives “{buyer_gives.title if buyer_gives else '(deleted)'}”. "
+        "Arrange the exchange here, then mark the books as sold/bought in your profiles.",
+        kind=Message.Kind.TRADE_CONFIRMED,
+        payload={
+            "trade_id": trade.id,
+            "seller_gives": listing_summary(seller_gives),
+            "buyer_gives": listing_summary(buyer_gives),
+        },
+    )
+    _broadcast_trade(trade)
+    return trade
+
+
+@transaction.atomic
+def cancel(trade: TradeRequest, user) -> TradeRequest:
+    """Either participant can withdraw an open trade (so a chat never gets stuck)."""
+    trade = _locked(trade)
+    if user.id not in (trade.buyer_id, trade.seller_id):
+        raise TradeError("You are not part of this trade.")
+    if not trade.is_open:
+        raise TradeError("This trade is already finished.")
+    trade.status = TradeRequest.Status.CANCELLED
+    trade.save(update_fields=["status", "updated_at"])
+    services.post_system_message(
+        trade.conversation, f"{user.display_name} cancelled the trade request.", payload={"trade_id": trade.id}
+    )
+    _broadcast_trade(trade)
+    return trade

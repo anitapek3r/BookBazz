@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from books.models import Listing
 
-from .models import Conversation, Message
+from .models import Conversation, Message, TradeRequest
 
 MAX_IMAGE_MB = 5
 MAX_TEXT_LENGTH = 2000
@@ -43,6 +43,60 @@ class SendMessageSerializer(serializers.Serializer):
         return attrs
 
 
+class TradeSerializer(serializers.ModelSerializer):
+    """Current state of a trade. `waiting_for` = id of the user who must act next (null when finished)."""
+
+    buyer = serializers.SerializerMethodField()
+    seller = serializers.SerializerMethodField()
+    waiting_for = serializers.IntegerField(source="waiting_for_id", read_only=True)
+    is_open = serializers.BooleanField(read_only=True)
+    seller_listing = serializers.SerializerMethodField()
+    matches = serializers.SerializerMethodField()
+    selected_listing = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TradeRequest
+        fields = (
+            "id", "conversation", "status", "is_open", "waiting_for", "initiator", "buyer", "seller",
+            "seller_listing", "matches", "selected_listing", "created_at", "updated_at",
+        )
+
+    def get_buyer(self, obj):
+        return user_summary(obj.buyer)
+
+    def get_seller(self, obj):
+        return user_summary(obj.seller)
+
+    def get_seller_listing(self, obj):
+        from .trades import listing_summary
+        return listing_summary(obj.seller_listing)
+
+    def _with_details(self, obj, listing):
+        from .trades import listing_summary
+        summary = listing_summary(listing)
+        if summary is not None:
+            summary.update(obj.match_details.get(str(listing.id), {"in_bundle": False, "matched_titles": []}))
+        return summary
+
+    def get_matches(self, obj):
+        return [self._with_details(obj, m) for m in obj.matched_listings.all()]
+
+    def get_selected_listing(self, obj):
+        return self._with_details(obj, obj.selected_listing)
+
+
+class TradeAnswerSerializer(serializers.Serializer):
+    accept = serializers.BooleanField()
+
+
+class TradeConfirmSerializer(serializers.Serializer):
+    approve = serializers.BooleanField()
+
+
+class TradeSelectSerializer(serializers.Serializer):
+    listing_id = serializers.IntegerField()
+
+
 class StartConversationSerializer(serializers.Serializer):
     listing_id = serializers.PrimaryKeyRelatedField(queryset=Listing.objects.all(), source="listing")
 
@@ -58,10 +112,14 @@ class ConversationSerializer(serializers.ModelSerializer):
     my_role = serializers.SerializerMethodField()
     last_message = serializers.SerializerMethodField()
     unread_count = serializers.IntegerField(read_only=True, default=0)
+    active_trade = serializers.SerializerMethodField()
 
     class Meta:
         model = Conversation
-        fields = ("id", "other_user", "listing", "my_role", "last_message", "unread_count", "created_at", "last_message_at")
+        fields = (
+            "id", "other_user", "listing", "my_role", "last_message", "unread_count", "active_trade",
+            "created_at", "last_message_at",
+        )
 
     def _me(self):
         return self.context["request"].user
@@ -83,6 +141,13 @@ class ConversationSerializer(serializers.ModelSerializer):
             "owner_id": listing.owner_id,
             "cover_photo": photos[0].image.url if photos else None,
         }
+
+    def get_active_trade(self, obj):
+        """The open trade in this chat (at most one), or null. Uses the `open_trades` prefetch."""
+        trades = getattr(obj, "open_trades", None)
+        if trades is None:
+            trades = list(obj.trades.filter(status__in=TradeRequest.OPEN_STATUSES))
+        return TradeSerializer(trades[0]).data if trades else None
 
     def get_my_role(self, obj):
         if obj.listing is None:

@@ -199,13 +199,13 @@ def test_bad_query_params(api):
 # ---------------------------------------------------------------- detail / edit / delete
 
 
-def test_others_can_view_selling_listing_but_not_wishlist(api, fantasy, omer):
+def test_others_can_view_selling_and_wishlist_listings(api, fantasy, omer):
     sell_id = create(api, fantasy, library="SELL").data["id"]
     buy_id = create(api, fantasy, library="BUY").data["id"]
     other = APIClient()
     other.force_authenticate(omer)
     assert other.get(f"{URL}{sell_id}/").status_code == 200
-    assert other.get(f"{URL}{buy_id}/").status_code == 404
+    assert other.get(f"{URL}{buy_id}/").status_code == 200  # libraries are public
 
 
 def test_owner_can_edit_and_delete(api, fantasy):

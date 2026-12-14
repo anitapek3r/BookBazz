@@ -8,8 +8,8 @@ import ListingDetail from "./pages/ListingDetail";
 import Market from "./pages/Market";
 import NotFound from "./pages/NotFound";
 import UserProfile from "./pages/UserProfile";
-import ComingSoon from "./pages/ComingSoon";
 import ListingForm from "./pages/ListingForm";
+import Messages from "./pages/Messages";
 import Profile from "./pages/Profile";
 
 export default function App() {
@@ -32,8 +32,8 @@ export default function App() {
         <Route path="/profile" element={<Profile />} />
         <Route path="/profile/add" element={<ListingForm />} />
         <Route path="/listings/:id/edit" element={<ListingForm />} />
-        <Route path="/messages" element={<ComingSoon what="Messages" part={3} />} />
-        <Route path="/messages/:id" element={<ComingSoon what="Messages" part={3} />} />
+        <Route path="/messages" element={<Messages />} />
+        <Route path="/messages/:id" element={<Messages />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

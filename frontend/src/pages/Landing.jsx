@@ -51,7 +51,7 @@ export default function Landing() {
           </p>
           <ul className="landing-points">
             <li>
-              <strong>Sell</strong> your individual books or complete book series.
+              <strong>Sell</strong> single books or full series.
             </li>
             <li>
               <strong>Buy</strong> a pre-loved book.

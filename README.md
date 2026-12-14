@@ -81,6 +81,9 @@ npm run dev
 ```
 Open **http://localhost:5173** — the backend must be running too.
 
+To try the live chat and TRADE, open a second browser window in **private/incognito mode** and log in there as another
+demo reader (e.g. Daniel in one window, Noa in the other).
+
 ### Run the tests
 
 ```powershell

@@ -1,9 +1,11 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { useRealtimeState } from "../realtime/RealtimeContext";
 import Wordmark from "./Wordmark";
 
-export default function Layout({ unread = 0 }) {
+export default function Layout() {
   const { user, logout } = useAuth();
+  const { unread } = useRealtimeState();
   return (
     <>
       <a className="visually-hidden" href="#main">

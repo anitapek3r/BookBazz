@@ -1,0 +1,154 @@
+import { mediaUrl } from "../../api/client";
+import { formatChatTime, formatPrice } from "../../lib/labels";
+
+/**
+ * One item in the chat timeline. Text/photo bubbles for people, centred notes for system messages,
+ * and cards for the TRADE steps. A trade card shows its buttons only when it is the current step of
+ * the open trade AND it's this user's turn (`trade.waiting_for`) — the server checks this again anyway.
+ */
+export default function MessageItem({ message, me, trade, onTrade, busy }) {
+  const mine = message.sender?.id === me.id;
+  const time = formatChatTime(message.created_at);
+  const live = trade && message.payload?.trade_id === trade.id && trade.is_open;
+  const myTurn = live && trade.waiting_for === me.id;
+
+  if (message.kind === "TEXT" || message.kind === "IMAGE") {
+    return (
+      <li className={`bubble-row ${mine ? "mine" : ""}`}>
+        <div className="bubble">
+          {message.image && (
+            <a href={mediaUrl(message.image)} target="_blank" rel="noreferrer" className="bubble-photo">
+              <img src={mediaUrl(message.image)} alt="Photo sent in the chat" loading="lazy" />
+            </a>
+          )}
+          {message.text && <p dir="auto">{message.text}</p>}
+          <time>{time}</time>
+        </div>
+      </li>
+    );
+  }
+
+  if (message.kind === "SYSTEM") {
+    return (
+      <li className="system-note">
+        <p dir="auto">{message.text}</p>
+        <time>{time}</time>
+      </li>
+    );
+  }
+
+  // ------------------------------------------------------------------ trade cards
+  let actions = null;
+  if (myTurn && message.kind === "TRADE_REQUEST" && trade.status === "PENDING") {
+    actions = (
+      <div className="trade-actions">
+        <button type="button" className="btn btn-green" disabled={busy} onClick={() => onTrade("respond", { accept: true })}>
+          Yes, let's trade
+        </button>
+        <button type="button" className="btn" disabled={busy} onClick={() => onTrade("respond", { accept: false })}>
+          No
+        </button>
+      </div>
+    );
+  }
+  if (myTurn && message.kind === "TRADE_SELECTION" && trade.status === "AWAITING_BUYER") {
+    actions = (
+      <div className="trade-actions">
+        <button type="button" className="btn btn-green" disabled={busy} onClick={() => onTrade("confirm", { approve: true })}>
+          Approve the trade
+        </button>
+        <button type="button" className="btn" disabled={busy} onClick={() => onTrade("confirm", { approve: false })}>
+          Reject
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <li className={`trade-card trade-${message.kind.toLowerCase()}`}>
+      <p className="trade-card-label">{TRADE_LABELS[message.kind]}</p>
+      <p dir="auto" className="trade-card-text">
+        {message.kind === "TRADE_MATCHES" ? message.text.split("\n")[0] : message.text}
+      </p>
+
+      {message.kind === "TRADE_MATCHES" && (
+        <ul className="trade-matches">
+          {message.payload.matches.map((m) => (
+            <li key={m.id} className="trade-match">
+              <BookThumb book={m} />
+              <span className="trade-match-text">
+                <strong dir="auto">{m.title}</strong>
+                <span className="muted" dir="auto">
+                  {m.author}
+                </span>
+                {m.in_bundle && (
+                  <span className="tag tag-bundle">Found in a bundle: {m.matched_titles.join(", ")}</span>
+                )}
+                {!m.in_bundle && m.is_bundle && <span className="tag tag-bundle">Bundle</span>}
+              </span>
+              <span className="trade-match-price">{formatPrice(m.price)}</span>
+              {myTurn && trade.status === "MATCHING" && (
+                <button
+                  type="button"
+                  className="btn btn-small btn-primary"
+                  disabled={busy}
+                  onClick={() => onTrade("select", { listing_id: m.id })}
+                >
+                  Choose
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {message.kind === "TRADE_SELECTION" && message.payload.listing && (
+        <div className="trade-match single">
+          <BookThumb book={message.payload.listing} />
+          <span className="trade-match-text">
+            <strong dir="auto">{message.payload.listing.title}</strong>
+            <span className="muted">{message.payload.listing.author}</span>
+          </span>
+        </div>
+      )}
+
+      {message.kind === "TRADE_CONFIRMED" && (
+        <div className="trade-swap">
+          <SwapSide label="Seller gives" book={message.payload.seller_gives} />
+          <span className="trade-swap-arrow" aria-hidden="true">
+            ⇄
+          </span>
+          <SwapSide label="Buyer gives" book={message.payload.buyer_gives} />
+        </div>
+      )}
+
+      {actions}
+      <time>{time}</time>
+    </li>
+  );
+}
+
+const TRADE_LABELS = {
+  TRADE_REQUEST: "Trade request",
+  TRADE_MATCHES: "Matching books",
+  TRADE_SELECTION: "Book chosen",
+  TRADE_CONFIRMED: "Trade agreed",
+};
+
+function BookThumb({ book }) {
+  return (
+    <span className="trade-thumb" aria-hidden="true">
+      {book?.cover_photo && <img src={mediaUrl(book.cover_photo)} alt="" />}
+    </span>
+  );
+}
+
+function SwapSide({ label, book }) {
+  return (
+    <div className="trade-swap-side">
+      <span className="muted">{label}</span>
+      <BookThumb book={book} />
+      <strong dir="auto">{book ? book.title : "(deleted)"}</strong>
+    </div>
+  );
+}

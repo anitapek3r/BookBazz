@@ -300,6 +300,8 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Note: SQLite's case-insensitive search only folds ASCII (Russian `Война` ≠ `война` locally); PostgreSQL in production handles it.
 
 ### Decisions log
+- 2026-12-14: frontend part 3 — trade buttons live inside the trade cards of the chat (current step only) plus a
+  yellow "Trade in progress" bar with Cancel; after a finished trade the TRADE button is available again.
 - 2026-12-14: owner — when the mascot hides its face only the pose may change, not the colour: both poses flattened
   to identical flat colours, fade removed.
 - 2026-12-14: frontend part 2 — profile manages both libraries in rows (not cards); scanner offers camera, barcode
@@ -420,7 +422,7 @@ npm run dev                       # http://localhost:5173
   `/api/conversations/<id>/trade/`, `/api/trades/...`; `active_trade` on conversations; live `{"type":"trade"}` WS event;
   400 wrong state / 403 not your turn; matches inside bundles (`match_details`); 34 tests (145 total)
   + public profiles/libraries (`UserLibraryView`, `PublicProfileView`); 7 tests (152 total)
-- [ ] Step 9 — React frontend (in parts)
+- [x] **Step 9** — React frontend (in parts)
   - [x] **Part 1** — Vite + React 19 app (`frontend/`): axios client with JWT refresh-and-retry (`src/api/client.js`),
     `AuthContext`, protected routes, top bar; Landing (log in / sign up), Market (search-as-you-type, filters in URL,
     sort, 30/page), listing page (gallery, bundle contents, "Message <seller>"), public profile (`/users/:id`,
@@ -433,7 +435,15 @@ npm run dev                       # http://localhost:5173
     photos upload/delete immediately), client-side validation. `components/IsbnScanner.jsx` (lazy-loaded, html5-qrcode
     EAN-13): camera scan, upload a photo of the barcode, or type the ISBN → `/api/isbn/` fills title/author/genres/ISBN.
     `components/Modal.jsx` (native `<dialog>`). On phones ≤480px "Log out" moves from the top bar to the profile page.
-  - [ ] Part 3 — Messages: chat list, chat, photos, live WebSocket, TRADE UI
+  - [x] **Part 3** — `realtime/RealtimeContext.jsx`: one WebSocket per user (auto-reconnect with back-off, token
+    refresh on close 4001, ping every 25 s), `useRealtime(handler)`, live unread badge on "Messages"; the open chat is
+    marked read as messages arrive. `pages/Messages.jsx` = chat list + chat (`/messages/:id`; one column on phones).
+    `components/chat/ChatView.jsx`: header (other user → profile, book → listing, **TRADE** button), trade status bar
+    with Cancel, timeline (load earlier, auto-scroll), composer (Enter sends, photo from device/camera, 5 MB),
+    delete chat (confirm). `components/chat/MessageItem.jsx`: bubbles, system notes, trade cards — Yes/No, Choose
+    (with "Found in a bundle" tag), Approve/Reject buttons appear only on the current step for the user whose turn it is.
+    Backend: the user who makes a trade move has its message marked read (`trades._done_by`); 1 test (155 total).
+    Tested live with two browsers (Daniel ↔ Noa: message, photo, TRADE → Sapiens → confirmed, delete chat).
 - [ ] Step 10 — Seed/demo data, tests, lint
 - [ ] Step 11 — Deploy to Render (Postgres, Redis, Cloudinary), put live link + demo accounts in README
 

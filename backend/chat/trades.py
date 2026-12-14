@@ -123,6 +123,11 @@ def _broadcast_trade(trade: TradeRequest) -> None:
     transaction.on_commit(send)
 
 
+def _done_by(trade: TradeRequest, user) -> None:
+    """The user who made this move has seen its message: don't count it as unread for them."""
+    services.mark_read(trade.conversation, user)
+
+
 def _locked(trade: TradeRequest) -> TradeRequest:
     """Re-read the trade with a row lock, so two clicks at once can't both succeed."""
     return TradeRequest.objects.select_for_update().select_related(
@@ -173,6 +178,7 @@ def start_trade(conversation: Conversation, user) -> TradeRequest:
         text=f"{user.display_name} wants to trade for “{listing.title}”. Do you accept?",
         payload={"trade_id": trade.id, "recipient_id": trade.recipient_id},
     )
+    _done_by(trade, user)
     _broadcast_trade(trade)
     return trade
 
@@ -190,6 +196,7 @@ def respond(trade: TradeRequest, user, accept: bool) -> TradeRequest:
         services.post_system_message(
             conversation, f"{user.display_name} declined the trade request.", payload={"trade_id": trade.id}
         )
+        _done_by(trade, user)
         _broadcast_trade(trade)
         return trade
 
@@ -203,6 +210,7 @@ def respond(trade: TradeRequest, user, accept: bool) -> TradeRequest:
             f"are on {trade.seller.display_name}'s wishlist.",
             payload={"trade_id": trade.id},
         )
+        _done_by(trade, user)
         _broadcast_trade(trade)
         return trade
 
@@ -227,6 +235,7 @@ def respond(trade: TradeRequest, user, accept: bool) -> TradeRequest:
             "matches": [{**listing_summary(listing), **details} for listing, details in matches],
         },
     )
+    _done_by(trade, user)
     _broadcast_trade(trade)
     return trade
 
@@ -253,6 +262,7 @@ def select_book(trade: TradeRequest, user, listing_id: int) -> TradeRequest:
         f"{trade.buyer.display_name}, do you confirm the trade?",
         payload={"trade_id": trade.id, "listing": {**listing_summary(listing), **details}},
     )
+    _done_by(trade, user)
     _broadcast_trade(trade)
     return trade
 
@@ -269,6 +279,7 @@ def confirm(trade: TradeRequest, user, approve: bool) -> TradeRequest:
         services.post_system_message(
             trade.conversation, f"{user.display_name} rejected the trade.", payload={"trade_id": trade.id}
         )
+        _done_by(trade, user)
         _broadcast_trade(trade)
         return trade
 
@@ -288,6 +299,7 @@ def confirm(trade: TradeRequest, user, approve: bool) -> TradeRequest:
             "buyer_gives": listing_summary(buyer_gives),
         },
     )
+    _done_by(trade, user)
     _broadcast_trade(trade)
     return trade
 
@@ -305,5 +317,6 @@ def cancel(trade: TradeRequest, user) -> TradeRequest:
     services.post_system_message(
         trade.conversation, f"{user.display_name} cancelled the trade request.", payload={"trade_id": trade.id}
     )
+    _done_by(trade, user)
     _broadcast_trade(trade)
     return trade

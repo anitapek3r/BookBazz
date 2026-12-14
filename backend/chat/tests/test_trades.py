@@ -339,3 +339,14 @@ def test_full_happy_path_in_services(setup, buyer, seller):
     assert trade.status == TradeRequest.Status.CONFIRMED
     kinds = list(Message.objects.filter(conversation=setup["conversation"]).values_list("kind", flat=True))
     assert kinds == ["TRADE_REQUEST", "TRADE_MATCHES", "TRADE_SELECTION", "TRADE_CONFIRMED"]
+
+
+def test_own_trade_steps_are_not_unread_for_the_actor(setup, buyer, seller):
+    """System messages from my own move (e.g. answering Yes) must not show as unread for me."""
+    tid = start(buyer, setup["conversation"]).data["id"]
+    client_for(seller).get(f"/api/conversations/{setup['conversation'].id}/messages/")  # seller reads the request
+    post(seller, f"/api/trades/{tid}/respond/", {"accept": True})                     # -> TRADE_MATCHES message
+    seller_chat = client_for(seller).get("/api/conversations/").data[0]
+    buyer_chat = client_for(buyer).get("/api/conversations/").data[0]
+    assert seller_chat["unread_count"] == 0          # Noa answered herself
+    assert buyer_chat["unread_count"] == 1           # the matches message is new for the buyer

@@ -1,0 +1,6 @@
+# Normalize line endings in the repo (stops the "LF will be replaced by CRLF" warnings)
+* text=auto
+
+*.jpeg binary
+*.jpg binary
+*.png binary

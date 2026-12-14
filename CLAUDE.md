@@ -9,14 +9,14 @@ Keep it up to date: when a decision changes or a step is finished, edit this fil
 
 **BookBazz** is a web platform for buying, selling and **trading** secondhand books.
 It is a **3rd-year Computer Science school project**. The professor will review it through a
-**public GitHub repo** (`bookbazz`) **and** a public deployed link, so:
+**public GitHub repo** (`anitapek3r/BookBazz`) **and** a public deployed link, so:
 
 - The README must let someone clone and run it in a few commands.
 - The deployed site must work for a stranger (seed/demo data, demo accounts).
 - Code quality, structure, tests and docs are graded alongside features.
 
 Owner: 3rd-year CS student (comfortable with code — explain decisions briefly, don't over-explain basics).
-Original spec: `docs/BookBazzInfo.txt` (currently `BookBazzInfo.txt` in repo root — move it to `docs/`).
+Original spec: `docs/BookBazzInfo.txt`.
 
 ---
 
@@ -24,8 +24,8 @@ Original spec: `docs/BookBazzInfo.txt` (currently `BookBazzInfo.txt` in repo roo
 
 | Layer | Choice |
 |---|---|
-| Language (backend) | **Python 3.11+** (required by the school) |
-| Web framework | **Django 5.x** |
+| Language (backend) | **Python 3.12+** (required by the school; owner has 3.14) |
+| Web framework | **Django 6.1** |
 | API | **Django REST Framework** (JSON REST API under `/api/`) |
 | Auth | Custom `User` model, **email + password** login, **JWT** via `djangorestframework-simplejwt` (access + refresh tokens) |
 | Realtime chat / TRADE | **Django Channels** + **Daphne** (ASGI), WebSockets under `/ws/` |
@@ -319,8 +319,9 @@ npm run dev                       # http://localhost:5173
 
 ## 12. Roadmap / status
 
-- [ ] **Step 1** — Check Git/Python/Node, create public GitHub repo `bookbazz`, first push *(in progress)*
-- [ ] Step 2 — Django project skeleton, custom User, JWT auth endpoints, `.gitignore`, README
+- [x] **Step 1** — Check Git/Python/Node, create public GitHub repo, first push
+- [x] **Step 2** — Django project skeleton, custom User (email login), JWT auth endpoints (register/login/refresh/me), 8 tests, `.gitignore`, README
+  *(Node.js still needs installing before Step 9)*
 - [ ] Step 3 — Books app: models, add/edit/delete listing, photos, bundles, libraries + sorting
 - [ ] Step 4 — Close listing (sold/bought) + profile stats
 - [ ] Step 5 — Market endpoint: search, filters, price sort, pagination 30
@@ -332,7 +333,8 @@ npm run dev                       # http://localhost:5173
 - [ ] Step 11 — Deploy to Render (Postgres, Redis, Cloudinary), put live link + demo accounts in README
 
 **Environment facts (fill in):**
-- GitHub username: _TBD_
-- Repo URL: _TBD_
-- git / python / node versions: _TBD_
+- GitHub username: `anitapek3r`
+- Repo URL: https://github.com/anitapek3r/BookBazz (public, branch `main`)
+- Local folder: `C:\Users\qaz\Desktop\BookBazz` (Windows, uses `cmd`/PowerShell)
+- git 2.52.0 / Python 3.14.1 / Node: **not installed yet**
 - Live URL: _TBD_

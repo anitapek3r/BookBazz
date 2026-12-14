@@ -1,0 +1,61 @@
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+.profile-head h1 {
+  margin: 0 0 0.2rem;
+}
+.profile-head p {
+  margin: 0;
+}
+
+.library-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+.library-bar select {
+  width: auto;
+  border-radius: var(--radius-sm);
+}
+.library-tabs {
+  display: inline-flex;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--paper);
+}
+.library-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.2rem;
+  border: 0;
+  background: transparent;
+  font: 500 var(--t-base) var(--font-body);
+  cursor: pointer;
+}
+.library-tabs button + button {
+  border-left: var(--line);
+}
+.library-tabs button[aria-selected="true"] {
+  background: var(--leaf);
+  color: var(--paper);
+}
+.library-tabs .count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-sm);
+  background: var(--cream);
+  color: var(--ink);
+  font-size: var(--t-sm);
+}

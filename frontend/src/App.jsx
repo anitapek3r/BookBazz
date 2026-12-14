@@ -1,0 +1,37 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "./auth/AuthContext";
+import Layout from "./components/Layout";
+import RequireAuth from "./components/RequireAuth";
+import Spinner from "./components/Spinner";
+import Landing from "./pages/Landing";
+import ListingDetail from "./pages/ListingDetail";
+import Market from "./pages/Market";
+import NotFound from "./pages/NotFound";
+import UserProfile from "./pages/UserProfile";
+import ComingSoon from "./pages/ComingSoon";
+
+export default function App() {
+  const { user, checking } = useAuth();
+  if (checking) return <Spinner />;
+
+  return (
+    <Routes>
+      <Route path="/" element={user ? <Navigate to="/market" replace /> : <Landing />} />
+      <Route
+        element={
+          <RequireAuth>
+            <Layout />
+          </RequireAuth>
+        }
+      >
+        <Route path="/market" element={<Market />} />
+        <Route path="/listings/:id" element={<ListingDetail />} />
+        <Route path="/users/:id" element={<UserProfile />} />
+        <Route path="/profile" element={<ComingSoon what="Your profile" part={2} />} />
+        <Route path="/messages" element={<ComingSoon what="Messages" part={3} />} />
+        <Route path="/messages/:id" element={<ComingSoon what="Messages" part={3} />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}

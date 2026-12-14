@@ -300,6 +300,13 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Note: SQLite's case-insensitive search only folds ASCII (Russian `Война` ≠ `война` locally); PostgreSQL in production handles it.
 
 ### Decisions log
+- 2026-12-14: mascot hides its face behind its book while the password box is focused or hovered (owner's second
+  drawing); both poses recoloured to orange #F5A04A with a black #1A1A1A outline (owner's choice).
+- 2026-12-14: owner feedback — new landing copy ("Sell the books that sit and collect dust at home…" + Sell/Buy/Trade
+  points), less rounded corners everywhere (6–10px, no pills), new mascot: after two drawn attempts the owner supplied their own drawing — used exactly as is,
+  sitting on the first "o" of the BookBazz wordmark.
+- 2026-12-14: frontend part 1 — fonts self-hosted (no Google Fonts); currency ₪; demo covers are generated patterns
+  without text (Pillow can't draw Hebrew/Russian); mobile landing hides the 3 bullet points to keep the form visible.
 - 2026-12-14: libraries are **public**: clicking a user's name shows their active Selling + Buying libraries
   (`/api/users/<id>/`, `/api/users/<id>/listings/`); email and sold/bought history stay private.
 - 2026-12-14: TRADE — a wished single book found **inside** a buyer's bundle is a match ("match found in a bundle";
@@ -316,8 +323,21 @@ Market shows only `library=SELL, status=ACTIVE`.
 
 ## 9. Design
 
-- **Mascot / logo**: `design/logo_mascot.jpeg` — a round **orange** character with a smile reading an open white book,
-  thick **black** outlines, flat cartoon style. (The image is cropped at the left edge — ask for a clean version / redraw as SVG.)
+- **Mascot / logo**: the **owner's own drawings**, used exactly as drawn, in two poses that share one frame:
+  - `reading` — `design/mascot_original.jpg` → `frontend/src/assets/mascot.webp` (looks at you, holds a closed book)
+  - `hiding` — `design/mascot_hiding.png` → `frontend/src/assets/mascot-hiding.webp` (hides its face behind an open book)
+  Colours (owner's choice): fur **#F5A04A** (mascot orange), outline **#1A1A1A** (ink, like the rest of the UI),
+  book #FFFDF4 — both poses recoloured from the drawings' original orange/red. Cut out of the dark backgrounds,
+  transparent, 360px wide (~27 KB each). `components/Mascot.jsx` is an `<img>` with `pose`.
+  Favicons: `public/favicon.png` (64px), `public/apple-touch-icon.png` (180px).
+- **Logo = `components/Wordmark.jsx`**: the word "BookBazz" (Lilita One) with the mascot **sitting on top of the first
+  "o", its back towards the "B"** (owner's request). Positioned in em (measured from the font: top of "o" = 0.73em above
+  the text box bottom; mascot at bottom 0.76em / left -0.12em = a hair above the "o"), so it scales with font size.
+  Two placements: `placement="seat"` (landing page, mascot on the "o") and `placement="end"` (top bar, mascot
+  standing right after "BookBazz", feet on the baseline).
+  `hiding` prop swaps to the hiding pose (both images stacked, opacity swap = instant). **Landing page: the mascot hides
+  its face while the password box is focused (typing) or hovered.**
+  History: original jpeg -> SVG bookworm -> SVG fluffy reader -> owner's drawing (final, 2026-12-14).
 - **Font reference**: `design/font1.jpeg` — **"Ellak"** by Ideal Eksis, a chunky hand-drawn all-caps display font.
   It is a **commercial font** — only use it if the owner has a license file. Fallback for headings:
   a free Google Font with a similar feel (e.g. *Lilita One* or *Luckiest Guy*); body text: a readable sans (e.g. *Nunito*).
@@ -328,6 +348,12 @@ Market shows only `library=SELL, status=ACTIVE`.
   - Yellow `#F7C51E` (accents, buttons)
   - Mascot orange `#F5A04A`, outline black `#1A1A1A`
 - Friendly, playful, rounded UI; mobile-friendly (the scanner and chat camera are used on phones).
+- **Implemented (frontend):** tokens in `frontend/src/styles/global.css`. Fonts are self-hosted via `@fontsource`
+  (Lilita One for logo/headings, Rubik for body — Rubik has Hebrew + Cyrillic). Corners: `--radius` 10px (panels), `--radius-sm` 6px (buttons, inputs, tabs, stickers, badges) — **no pill shapes**
+  (owner asked for less rounded). Signature elements: 2px ink outlines,
+  hard offset shadow (`--pop`) only on pressable things, **yellow rotated price stickers** on every book,
+  book-shaped covers (squarer spine side). Prices shown in ₪ (`formatPrice` in `src/lib/labels.js`).
+  Sentence-case headings, no all-caps labels. Page CSS files are imported after `global.css` (see `main.jsx`).
 
 ---
 
@@ -354,7 +380,7 @@ py -m venv venv
 pip install -r requirements.txt
 copy .env.example .env
 python manage.py migrate
-python manage.py seed_demo        # genres + demo users/listings
+python manage.py seed_demo        # demo readers + books (password bookbazz-demo); --reset to recreate
 python manage.py runserver        # http://127.0.0.1:8000  (admin at /admin)
 
 # frontend (new terminal)
@@ -389,7 +415,14 @@ npm run dev                       # http://localhost:5173
   `/api/conversations/<id>/trade/`, `/api/trades/...`; `active_trade` on conversations; live `{"type":"trade"}` WS event;
   400 wrong state / 403 not your turn; matches inside bundles (`match_details`); 34 tests (145 total)
   + public profiles/libraries (`UserLibraryView`, `PublicProfileView`); 7 tests (152 total)
-- [ ] Step 9 — React frontend: landing/auth, profile, add-book form + scanner, market, messages + trade UI
+- [ ] Step 9 — React frontend (in parts)
+  - [x] **Part 1** — Vite + React 19 app (`frontend/`): axios client with JWT refresh-and-retry (`src/api/client.js`),
+    `AuthContext`, protected routes, top bar; Landing (log in / sign up), Market (search-as-you-type, filters in URL,
+    sort, 30/page), listing page (gallery, bundle contents, "Message <seller>"), public profile (`/users/:id`,
+    Selling / Wishlist tabs + sort); mascot + `Wordmark` logo (owner's drawing, `src/assets/mascot.webp`);
+    `seed_demo` command (4 demo readers, 22 listings, generated text-free covers)
+  - [ ] Part 2 — My profile: libraries, add book (+ ISBN scanner, bundles), edit/delete, Sold/Bought, stats
+  - [ ] Part 3 — Messages: chat list, chat, photos, live WebSocket, TRADE UI
 - [ ] Step 10 — Seed/demo data, tests, lint
 - [ ] Step 11 — Deploy to Render (Postgres, Redis, Cloudinary), put live link + demo accounts in README
 

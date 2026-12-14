@@ -1,0 +1,98 @@
+.market-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.75rem;
+}
+.market-head h1 {
+  margin: 0;
+}
+.market-search input {
+  border-radius: var(--radius-sm);
+  padding-left: 1.1rem;
+}
+.market-tools {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+.market-tools select {
+  width: auto;
+  border-radius: var(--radius-sm);
+}
+.filters-toggle {
+  display: none;
+}
+
+.market-body {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+.filters {
+  position: sticky;
+  top: 5rem;
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+}
+.filters fieldset {
+  border: 0;
+  margin: 0 0 1.25rem;
+  padding: 0;
+}
+.filters legend {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  color: var(--forest);
+  margin-bottom: 0.35rem;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 32px;
+  cursor: pointer;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--leaf);
+}
+.genre-list {
+  display: grid;
+}
+.results-count {
+  margin: 0 0 1.25rem;
+}
+
+@media (max-width: 860px) {
+  .market-head {
+    grid-template-columns: 1fr auto;
+  }
+  .market-head h1 {
+    font-size: var(--t-xl);
+  }
+  .market-search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .filters-toggle {
+    display: inline-flex;
+  }
+  .market-body {
+    grid-template-columns: 1fr;
+  }
+  .filters {
+    display: none;
+    position: static;
+    max-height: none;
+  }
+  .filters.open {
+    display: block;
+  }
+  .genre-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}

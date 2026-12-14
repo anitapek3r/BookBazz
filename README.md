@@ -19,7 +19,7 @@ with the books the other user wants.
 | Authentication | Email + password, hashed passwords, JWT (access + refresh tokens) |
 | Database | SQLite (development), PostgreSQL (production) |
 | Realtime chat | Django Channels + Daphne (WebSockets), Redis in production |
-| Frontend | React + Vite — *in progress* |
+| Frontend | React 19 + Vite, React Router, Axios; fonts bundled with `@fontsource` (Lilita One, Rubik) |
 
 ## Project structure
 
@@ -29,6 +29,19 @@ frontend/   React app
 docs/       Spec and API docs
 design/     Logo and font references
 ```
+
+## Demo accounts
+
+After `python manage.py seed_demo`, log in with any of these (password **`bookbazz-demo`**):
+
+| Email | Has |
+|---|---|
+| `noa@demo.bookbazz.app` | Selling: The Hobbit, Dune, Harry Potter bundle… Wishlist: Sapiens, The Little Prince |
+| `daniel@demo.bookbazz.app` | Selling: Sapiens, Lord of the Rings bundle, Hebrew + Russian books… Wishlist: Dune |
+| `maya@demo.bookbazz.app` | Selling: Matilda, 1984… Wishlist: The Two Towers, Gone Girl |
+| `alex@demo.bookbazz.app` | Selling: Brave New World… Wishlist: Matilda |
+
+Try a TRADE: log in as **Daniel**, open Noa's *Dune*, message her and press TRADE — Noa's wishlist has *Sapiens*, which Daniel sells.
 
 ## Running locally (Windows)
 
@@ -50,6 +63,23 @@ On macOS/Linux use `python3 -m venv venv`, `source venv/bin/activate` and `cp` i
 
 - API: http://127.0.0.1:8000/api/
 - Admin panel: http://127.0.0.1:8000/admin/
+
+Add demo readers and books (optional, recommended):
+```powershell
+python manage.py seed_demo          # add --reset to recreate them
+```
+
+### Frontend (second terminal)
+
+Requirements: Node.js 20+.
+
+```powershell
+cd BookBazz\frontend
+npm install
+copy .env.example .env
+npm run dev
+```
+Open **http://localhost:5173** — the backend must be running too.
 
 ### Run the tests
 

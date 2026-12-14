@@ -1,0 +1,215 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import api, { errorMessage } from "../api/client";
+import EmptyState from "../components/EmptyState";
+import ListingCard from "../components/ListingCard";
+import Pagination from "../components/Pagination";
+import Spinner from "../components/Spinner";
+import { CONDITIONS, LANGUAGES } from "../lib/labels";
+import "../styles/market.css";
+
+const SORTS = [
+  ["newest", "Newest first"],
+  ["price", "Price: low to high"],
+  ["-price", "Price: high to low"],
+];
+
+export default function Market() {
+  // All filters live in the URL, so Back/Forward and shared links keep them.
+  const [params, setParams] = useSearchParams();
+  const [genres, setGenres] = useState([]);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState(params.get("search") || "");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const page = Number(params.get("page") || 1);
+  const query = params.toString();
+
+  useEffect(() => {
+    api.get("/genres/").then((res) => setGenres(res.data));
+  }, []);
+
+  useEffect(() => {
+    setError("");
+    api
+      .get(`/market/?${query}`)
+      .then((res) => setData(res.data))
+      .catch((err) => setError(errorMessage(err)));
+  }, [query]);
+
+  // Search as you type (after a short pause).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if ((params.get("search") || "") !== search.trim()) change({ search: search.trim() || null });
+    }, 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+
+  function change(updates, keepPage = false) {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(updates)) {
+      next.delete(key);
+      if (Array.isArray(value)) value.forEach((v) => next.append(key, v));
+      else if (value !== null && value !== undefined && value !== "") next.set(key, value);
+    }
+    if (!keepPage) next.delete("page");
+    setParams(next);
+  }
+
+  function toggle(key, value) {
+    const current = params.getAll(key);
+    change({ [key]: current.includes(value) ? current.filter((v) => v !== value) : [...current, value] });
+  }
+
+  const activeFilters =
+    params.getAll("language").length + params.getAll("condition").length + params.getAll("genre").length +
+    (params.get("is_bundle") ? 1 : 0);
+
+  return (
+    <div className="page market">
+      <div className="market-head">
+        <h1>Book Market</h1>
+        <div className="market-search">
+          <label htmlFor="market-search" className="visually-hidden">
+            Search by title, series or author
+          </label>
+          <input
+            id="market-search"
+            type="search"
+            placeholder="Search by title, series or author"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="market-tools">
+          <button
+            type="button"
+            className="btn btn-small filters-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls="market-filters"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          >
+            Filters{activeFilters > 0 && <span className="badge">{activeFilters}</span>}
+          </button>
+          <label htmlFor="market-sort" className="visually-hidden">
+            Sort
+          </label>
+          <select
+            id="market-sort"
+            value={params.get("ordering") || "newest"}
+            onChange={(e) => change({ ordering: e.target.value === "newest" ? null : e.target.value })}
+          >
+            {SORTS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="market-body">
+        <aside id="market-filters" className={`filters panel ${filtersOpen ? "open" : ""}`} aria-label="Filters">
+          <fieldset>
+            <legend>Language</legend>
+            {LANGUAGES.map(([code, label]) => (
+              <label key={code} className="check">
+                <input type="checkbox" checked={params.getAll("language").includes(code)} onChange={() => toggle("language", code)} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+
+          <fieldset>
+            <legend>Condition</legend>
+            {CONDITIONS.map(([code, label]) => (
+              <label key={code} className="check">
+                <input type="checkbox" checked={params.getAll("condition").includes(code)} onChange={() => toggle("condition", code)} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+
+          <fieldset>
+            <legend>Bundles</legend>
+            {[
+              ["", "Books and bundles"],
+              ["true", "Only bundles"],
+              ["false", "Only single books"],
+            ].map(([value, label]) => (
+              <label key={label} className="check">
+                <input
+                  type="radio"
+                  name="is_bundle"
+                  checked={(params.get("is_bundle") || "") === value}
+                  onChange={() => change({ is_bundle: value || null })}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+
+          <fieldset>
+            <legend>Genre</legend>
+            <div className="genre-list">
+              {genres.map((g) => (
+                <label key={g.id} className="check">
+                  <input
+                    type="checkbox"
+                    checked={params.getAll("genre").includes(String(g.id))}
+                    onChange={() => toggle("genre", String(g.id))}
+                  />
+                  {g.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {activeFilters > 0 && (
+            <button
+              type="button"
+              className="btn btn-small"
+              onClick={() => change({ language: [], condition: [], genre: [], is_bundle: null })}
+            >
+              Clear filters
+            </button>
+          )}
+        </aside>
+
+        <section className="market-results" aria-live="polite">
+          {error && <p className="form-error">{error}</p>}
+          {!data && !error && <Spinner />}
+          {data && (
+            <>
+              <p className="muted results-count">
+                {data.count === 1 ? "1 listing" : `${data.count} listings`}
+                {params.get("search") && ` for “${params.get("search")}”`}
+              </p>
+              {data.results.length === 0 ? (
+                <EmptyState title="No books here yet">
+                  <p className="muted">Try another search, or remove some filters.</p>
+                </EmptyState>
+              ) : (
+                <div className="book-grid">
+                  {data.results.map((listing) => (
+                    <ListingCard key={listing.id} listing={listing} />
+                  ))}
+                </div>
+              )}
+              <Pagination
+                page={page}
+                count={data.count}
+                onChange={(p) => {
+                  change({ page: p > 1 ? p : null }, true);
+                  window.scrollTo({ top: 0 });
+                }}
+              />
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -118,6 +118,10 @@ class ListingSerializer(serializers.ModelSerializer):
         is_bundle = attrs.get("is_bundle", getattr(self.instance, "is_bundle", False))
 
         if not creating:
+            if self.instance.status != Listing.Status.ACTIVE:
+                raise serializers.ValidationError(
+                    "This listing is closed (sold/bought). Reopen it before editing."
+                )
             # Moving a listing between libraries or bundle/single after creation is not allowed.
             for field in ("library", "is_bundle"):
                 if field in attrs and attrs[field] != getattr(self.instance, field):
@@ -169,6 +173,20 @@ class ListingSerializer(serializers.ModelSerializer):
             for i, item in enumerate(items):
                 BundleItem.objects.create(listing=instance, position=i, **item)
         return instance
+
+
+class CloseListingSerializer(serializers.Serializer):
+    final_price = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0)
+
+
+class StatsSerializer(serializers.Serializer):
+    money_earned = serializers.DecimalField(max_digits=12, decimal_places=2)
+    money_spent = serializers.DecimalField(max_digits=12, decimal_places=2)
+    books_sold = serializers.IntegerField()
+    books_bought = serializers.IntegerField()
+    top_genre = serializers.CharField(allow_null=True)
+    active_selling = serializers.IntegerField()
+    active_wishlist = serializers.IntegerField()
 
 
 class PhotoUploadSerializer(serializers.Serializer):

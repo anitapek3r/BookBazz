@@ -209,7 +209,8 @@ GET  /api/auth/me/
 ```
 Profile & libraries
 ```
-GET    /api/profile/stats/                       spent, earned, bought_count, sold_count, top_genre
+GET    /api/profile/stats/                       money_earned, money_spent, books_sold, books_bought, top_genre,
+                                                 active_selling, active_wishlist
 GET    /api/listings/?library=SELL|BUY&status=&ordering=title|-title|author|-author|newest   (only MY listings)
 POST   /api/listings/                            multipart (fields + uploaded_photos[] + bundle_items JSON string)
 POST   /api/listings/{id}/photos/                {image}  (max 10)
@@ -218,6 +219,7 @@ GET    /api/listings/{id}/
 PATCH  /api/listings/{id}/
 DELETE /api/listings/{id}/
 POST   /api/listings/{id}/close/                 {final_price} -> SOLD (SELL) or BOUGHT (BUY)
+POST   /api/listings/{id}/reopen/                undo Sold/Bought -> ACTIVE (final_price cleared)
 GET    /api/isbn/{isbn}/                         proxy to Open Library, returns {title, author, genres}
 GET    /api/genres/
 ```
@@ -265,6 +267,7 @@ Only owners can edit/delete/close their listings. `library` and `is_bundle` can'
 - Hebrew text: render user content with `dir="auto"` so Hebrew titles display right-to-left.
 
 ### Decisions log
+- 2026-12-14: owner can **reopen** a Sold/Bought listing (mistake / deal cancelled); closed listings can't be edited.
 - 2026-12-14: photos required (1–10) for all listings incl. wishlist; bundle counts as N books in stats,
   shown as 1 card in market and found by its inner titles; Sold/Bought is set manually by the owner only.
 
@@ -327,7 +330,8 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 2** — Django project skeleton, custom User (email login), JWT auth endpoints (register/login/refresh/me), 8 tests, `.gitignore`, README
 - [x] **Step 3** — Books app: Genre (23 seeded via migration), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
   photos (1–10, add/remove endpoints), bundles (`bundle_items` JSON, ≥2), libraries + A–Z sorting; 28 tests (36 total)
-- [ ] Step 4 — Close listing (sold/bought) + profile stats
+- [x] **Step 4** — `books/services.py`: close (Sold/Bought + final price), reopen (undo), user stats;
+  `POST /api/listings/{id}/close/`, `/reopen/`, `GET /api/profile/stats/`; closed listings can't be edited; 14 tests (50 total)
 - [ ] Step 5 — Market endpoint: search, filters, price sort, pagination 30
 - [ ] Step 6 — ISBN lookup endpoint (Open Library)
 - [ ] Step 7 — Chat: conversations, messages, images, Channels WebSocket

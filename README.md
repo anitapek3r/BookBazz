@@ -74,6 +74,9 @@ pytest
 | PATCH / DELETE | `/api/listings/<id>/` | Owner | Edit / delete my listing |
 | POST | `/api/listings/<id>/photos/` | Owner | Add a photo (field `image`, max 10 per listing) |
 | DELETE | `/api/listings/<id>/photos/<photo_id>/` | Owner | Remove a photo (min 1 must stay) |
+| POST | `/api/listings/<id>/close/` | Owner | `{final_price}` → marks **Sold** (Selling) or **Bought** (Buying) |
+| POST | `/api/listings/<id>/reopen/` | Owner | Undo Sold/Bought (deal fell through) |
+| GET | `/api/profile/stats/` | Bearer | Money earned/spent, books sold/bought, top genre |
 
 **Add a listing** — `multipart/form-data` fields:
 `library` (SELL/BUY), `title`, `author`, `condition` (NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE),

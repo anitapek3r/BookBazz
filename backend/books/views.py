@@ -9,7 +9,15 @@ from rest_framework.response import Response
 
 from .models import MAX_PHOTOS, MIN_PHOTOS, Genre, Listing, ListingPhoto
 from .permissions import IsOwnerOrReadOnly
-from .serializers import GenreSerializer, ListingPhotoSerializer, ListingSerializer, PhotoUploadSerializer
+from . import services
+from .serializers import (
+    CloseListingSerializer,
+    GenreSerializer,
+    ListingPhotoSerializer,
+    ListingSerializer,
+    PhotoUploadSerializer,
+    StatsSerializer,
+)
 
 # ?ordering= values for a user's library (A-Z by title or author, case-insensitive)
 LIBRARY_ORDERING = {
@@ -39,6 +47,8 @@ class ListingViewSet(viewsets.ModelViewSet):
                             PATCH = edit my listing     DELETE = delete my listing
     /api/listings/<id>/photos/            POST   = add a photo (field: image)
     /api/listings/<id>/photos/<photo_id>/ DELETE = remove a photo
+    /api/listings/<id>/close/   POST {final_price} = mark Sold (Selling) / Bought (Buying)
+    /api/listings/<id>/reopen/  POST = undo Sold/Bought
     """
 
     serializer_class = ListingSerializer
@@ -80,6 +90,34 @@ class ListingViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
+    # ------------------------------------------------------------------ sold / bought
+
+    def _owned(self):
+        listing = self.get_object()
+        if listing.owner_id != self.request.user.id:
+            self.permission_denied(self.request, message="Only the owner can do this.")
+        return listing
+
+    @action(detail=True, methods=["post"])
+    def close(self, request, pk=None):
+        listing = self._owned()
+        serializer = CloseListingSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            services.close_listing(listing, serializer.validated_data["final_price"])
+        except services.ListingStateError as e:
+            raise ValidationError({"detail": str(e)})
+        return Response(self.get_serializer(listing).data)
+
+    @action(detail=True, methods=["post"])
+    def reopen(self, request, pk=None):
+        listing = self._owned()
+        try:
+            services.reopen_listing(listing)
+        except services.ListingStateError as e:
+            raise ValidationError({"detail": str(e)})
+        return Response(self.get_serializer(listing).data)
+
     # ------------------------------------------------------------------ photos
 
     @action(detail=True, methods=["post"], url_path="photos")
@@ -104,3 +142,12 @@ class ListingViewSet(viewsets.ModelViewSet):
         photo.image.delete(save=False)
         photo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class StatsView(generics.GenericAPIView):
+    """GET /api/profile/stats/ — the logged-in user's dashboard numbers."""
+
+    serializer_class = StatsSerializer
+
+    def get(self, request):
+        return Response(StatsSerializer(services.user_stats(request.user)).data)

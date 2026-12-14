@@ -1,0 +1,73 @@
+"""Business logic for listings: closing (Sold/Bought) and profile statistics."""
+
+from collections import Counter
+from decimal import Decimal
+
+from django.db import transaction
+from django.db.models import Count
+from django.utils import timezone
+
+from .models import Listing
+
+
+class ListingStateError(Exception):
+    """Raised when a listing can't move to the requested state."""
+
+
+@transaction.atomic
+def close_listing(listing: Listing, final_price: Decimal) -> Listing:
+    """Mark a listing as SOLD (Selling library) or BOUGHT (Buying library) with its final price."""
+    if listing.status != Listing.Status.ACTIVE:
+        raise ListingStateError(f"This listing is already marked as {listing.get_status_display().lower()}.")
+    listing.status = Listing.Status.SOLD if listing.library == Listing.Library.SELL else Listing.Status.BOUGHT
+    listing.final_price = final_price
+    listing.closed_at = timezone.now()
+    listing.save(update_fields=["status", "final_price", "closed_at", "updated_at"])
+    return listing
+
+
+@transaction.atomic
+def reopen_listing(listing: Listing) -> Listing:
+    """Undo Sold/Bought (e.g. pressed by mistake, or the deal fell through)."""
+    if listing.status == Listing.Status.ACTIVE:
+        raise ListingStateError("This listing is already active.")
+    listing.status = Listing.Status.ACTIVE
+    listing.final_price = None
+    listing.closed_at = None
+    listing.save(update_fields=["status", "final_price", "closed_at", "updated_at"])
+    return listing
+
+
+def _book_count(listings) -> int:
+    """A single book counts 1; a bundle counts the number of books inside it."""
+    rows = listings.annotate(items=Count("bundle_items")).values_list("is_bundle", "items")
+    return sum(items if is_bundle else 1 for is_bundle, items in rows)
+
+
+def _money(listings) -> Decimal:
+    total = sum((price for price in listings.values_list("final_price", flat=True) if price is not None), Decimal("0"))
+    return total.quantize(Decimal("0.01"))
+
+
+def top_genre(user):
+    """Most frequent genre across the user's Buying library (wishlist + bought). Ties -> alphabetical."""
+    names = Listing.objects.filter(owner=user, library=Listing.Library.BUY).values_list("genres__name", flat=True)
+    counts = Counter(name for name in names if name)
+    if not counts:
+        return None
+    return min(counts.items(), key=lambda kv: (-kv[1], kv[0]))[0]
+
+
+def user_stats(user) -> dict:
+    mine = Listing.objects.filter(owner=user)
+    sold = mine.filter(library=Listing.Library.SELL, status=Listing.Status.SOLD)
+    bought = mine.filter(library=Listing.Library.BUY, status=Listing.Status.BOUGHT)
+    return {
+        "money_earned": _money(sold),
+        "money_spent": _money(bought),
+        "books_sold": _book_count(sold),
+        "books_bought": _book_count(bought),
+        "top_genre": top_genre(user),
+        "active_selling": mine.filter(library=Listing.Library.SELL, status=Listing.Status.ACTIVE).count(),
+        "active_wishlist": mine.filter(library=Listing.Library.BUY, status=Listing.Status.ACTIVE).count(),
+    }

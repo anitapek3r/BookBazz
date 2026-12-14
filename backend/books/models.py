@@ -1,0 +1,112 @@
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+
+MIN_PHOTOS = 1
+MAX_PHOTOS = 10
+MAX_PHOTO_MB = 5
+
+
+class Genre(models.Model):
+    name = models.CharField(max_length=50, unique=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Listing(models.Model):
+    """One book, or one bundle of books, in a user's Selling or Buying library."""
+
+    class Library(models.TextChoices):
+        SELL = "SELL", "Selling library"
+        BUY = "BUY", "Buying library (wishlist)"
+
+    class Condition(models.TextChoices):
+        NEW = "NEW", "New"
+        LIKE_NEW = "LIKE_NEW", "Like new"
+        VERY_GOOD = "VERY_GOOD", "Very good"
+        GOOD = "GOOD", "Good"
+        ACCEPTABLE = "ACCEPTABLE", "Acceptable"
+
+    class Language(models.TextChoices):
+        EN = "EN", "English"
+        HE = "HE", "Hebrew"
+        RU = "RU", "Russian"
+        OTHER = "OTHER", "Other"
+
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", "Active"
+        SOLD = "SOLD", "Sold"
+        BOUGHT = "BOUGHT", "Bought"
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="listings")
+    library = models.CharField(max_length=4, choices=Library.choices)
+    is_bundle = models.BooleanField(default=False)
+    # For a bundle, `title` holds the series name.
+    title = models.CharField(max_length=200)
+    author = models.CharField(max_length=120)
+    condition = models.CharField(max_length=12, choices=Condition.choices)
+    language = models.CharField(max_length=5, choices=Language.choices)
+    genres = models.ManyToManyField(Genre, related_name="listings")
+    price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(0)])
+    details = models.TextField(blank=True)
+    isbn = models.CharField(max_length=13, blank=True)
+
+    status = models.CharField(max_length=6, choices=Status.choices, default=Status.ACTIVE)
+    final_price = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)]
+    )
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["library", "status"]),
+            models.Index(fields=["owner", "library"]),
+        ]
+
+    def __str__(self):
+        kind = "Bundle" if self.is_bundle else "Book"
+        return f"{kind}: {self.title} ({self.get_library_display()}, {self.owner.display_name})"
+
+    @property
+    def book_count(self):
+        """How many books this listing represents (used by the stats)."""
+        return self.bundle_items.count() if self.is_bundle else 1
+
+
+def listing_photo_path(instance, filename):
+    return f"listings/{instance.listing_id}/{filename}"
+
+
+class ListingPhoto(models.Model):
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="photos")
+    image = models.ImageField(upload_to=listing_photo_path)
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "id"]
+
+    def __str__(self):
+        return f"Photo {self.position} of {self.listing_id}"
+
+
+class BundleItem(models.Model):
+    """A single book inside a bundle listing."""
+
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="bundle_items")
+    title = models.CharField(max_length=200)
+    author = models.CharField(max_length=120, blank=True)
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "id"]
+
+    def __str__(self):
+        return self.title

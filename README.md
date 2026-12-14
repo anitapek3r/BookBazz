@@ -15,6 +15,7 @@ with the books the other user wants.
 | Layer | Technology |
 |---|---|
 | Backend / API | Python, Django, Django REST Framework |
+| Images | Pillow (validation), local `media/` folder in development |
 | Authentication | Email + password, hashed passwords, JWT (access + refresh tokens) |
 | Database | SQLite (development), PostgreSQL (production) |
 | Realtime chat | Django Channels (WebSockets) — *in progress* |
@@ -66,5 +67,19 @@ pytest
 | POST | `/api/auth/login/` | – | `{email, password}` → `{access, refresh, user}` |
 | POST | `/api/auth/refresh/` | – | `{refresh}` → new `access` token |
 | GET / PATCH | `/api/auth/me/` | Bearer | Current user / change display name |
+| GET | `/api/genres/` | – | List of genres |
+| GET | `/api/listings/?library=SELL\|BUY&ordering=title\|author\|-title\|-author\|newest&status=` | Bearer | My Selling or Buying library |
+| POST | `/api/listings/` | Bearer | Add a book or bundle (multipart form, see below) |
+| GET | `/api/listings/<id>/` | Bearer | One listing (mine, or anyone's active Selling listing) |
+| PATCH / DELETE | `/api/listings/<id>/` | Owner | Edit / delete my listing |
+| POST | `/api/listings/<id>/photos/` | Owner | Add a photo (field `image`, max 10 per listing) |
+| DELETE | `/api/listings/<id>/photos/<photo_id>/` | Owner | Remove a photo (min 1 must stay) |
+
+**Add a listing** — `multipart/form-data` fields:
+`library` (SELL/BUY), `title`, `author`, `condition` (NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE),
+`language` (EN, HE, RU, OTHER), `genres` (genre id, repeat for several), `price`,
+`uploaded_photos` (1–10 image files), optional `details`, `isbn`.
+For a bundle: `is_bundle=true`, `title` = series name, and
+`bundle_items` = JSON list such as `[{"title": "Book 1", "author": "..."}, {"title": "Book 2"}]` (at least 2).
 
 Send the access token as a header: `Authorization: Bearer <access>`.

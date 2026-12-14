@@ -1,0 +1,175 @@
+import json
+
+from django.db import transaction
+from rest_framework import serializers
+
+from .models import MAX_PHOTO_MB, MAX_PHOTOS, MIN_PHOTOS, BundleItem, Genre, Listing, ListingPhoto
+
+
+class GenreSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Genre
+        fields = ("id", "name")
+
+
+class ListingPhotoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ListingPhoto
+        fields = ("id", "image", "position")
+
+
+class BundleItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BundleItem
+        fields = ("id", "title", "author", "position")
+        read_only_fields = ("id", "position")
+
+
+def validate_photo_file(image):
+    if image.size > MAX_PHOTO_MB * 1024 * 1024:
+        raise serializers.ValidationError(f"Each photo must be at most {MAX_PHOTO_MB} MB.")
+    return image
+
+
+class BundleItemsField(serializers.Field):
+    """
+    Accepts the bundle's books as a JSON list, e.g.
+    [{"title": "Harry Potter 1", "author": "J.K. Rowling"}, {"title": "Harry Potter 2"}]
+    Works both in JSON bodies and as a single multipart form field (JSON string).
+    """
+
+    def to_internal_value(self, data):
+        if isinstance(data, str):
+            try:
+                data = json.loads(data)
+            except json.JSONDecodeError:
+                raise serializers.ValidationError("Must be a JSON list of books.")
+        if not isinstance(data, list):
+            raise serializers.ValidationError("Must be a list of books.")
+        items = []
+        for raw in data:
+            if isinstance(raw, str):
+                raw = {"title": raw}
+            item = BundleItemSerializer(data=raw)
+            item.is_valid(raise_exception=True)
+            items.append(item.validated_data)
+        return items
+
+    def to_representation(self, value):
+        return BundleItemSerializer(value.all(), many=True).data
+
+
+class ListingSerializer(serializers.ModelSerializer):
+    owner = serializers.SerializerMethodField()
+    genres = serializers.PrimaryKeyRelatedField(queryset=Genre.objects.all(), many=True)
+    genre_names = serializers.SlugRelatedField(source="genres", slug_field="name", many=True, read_only=True)
+    photos = ListingPhotoSerializer(many=True, read_only=True)
+    uploaded_photos = serializers.ListField(
+        child=serializers.ImageField(validators=[validate_photo_file]),
+        write_only=True,
+        required=False,
+        help_text=f"{MIN_PHOTOS}-{MAX_PHOTOS} image files (multipart field name: uploaded_photos)",
+    )
+    bundle_items = BundleItemsField(required=False)
+    book_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Listing
+        fields = (
+            "id", "owner", "library", "is_bundle", "title", "author", "condition", "language",
+            "genres", "genre_names", "price", "details", "isbn", "photos", "uploaded_photos",
+            "bundle_items", "book_count", "status", "final_price", "closed_at", "created_at", "updated_at",
+        )
+        read_only_fields = ("status", "final_price", "closed_at", "created_at", "updated_at")
+        # Allow hyphens/spaces in the input; they are stripped in validate_isbn.
+        extra_kwargs = {"isbn": {"max_length": 20}}
+
+    def get_owner(self, obj):
+        return {"id": obj.owner_id, "display_name": obj.owner.display_name}
+
+    # ------------------------------------------------------------------ validation
+
+    def validate_genres(self, value):
+        if not value:
+            raise serializers.ValidationError("Choose at least one genre.")
+        return value
+
+    def validate_title(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Title cannot be empty.")
+        return value
+
+    def validate_author(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Author cannot be empty.")
+        return value
+
+    def validate_isbn(self, value):
+        value = value.replace("-", "").replace(" ", "").upper()
+        valid_last = value[-1:].isdigit() or (len(value) == 10 and value.endswith("X"))
+        if value and (len(value) not in (10, 13) or not value[:-1].isdigit() or not valid_last):
+            raise serializers.ValidationError("ISBN must have 10 or 13 digits.")
+        return value
+
+    def validate(self, attrs):
+        creating = self.instance is None
+        is_bundle = attrs.get("is_bundle", getattr(self.instance, "is_bundle", False))
+
+        if not creating:
+            # Moving a listing between libraries or bundle/single after creation is not allowed.
+            for field in ("library", "is_bundle"):
+                if field in attrs and attrs[field] != getattr(self.instance, field):
+                    raise serializers.ValidationError({field: "This cannot be changed after the listing is created."})
+            if "uploaded_photos" in attrs:
+                raise serializers.ValidationError(
+                    {"uploaded_photos": "Use /api/listings/<id>/photos/ to add or remove photos."}
+                )
+
+        if creating:
+            photos = attrs.get("uploaded_photos", [])
+            if not (MIN_PHOTOS <= len(photos) <= MAX_PHOTOS):
+                raise serializers.ValidationError(
+                    {"uploaded_photos": f"Upload between {MIN_PHOTOS} and {MAX_PHOTOS} photos."}
+                )
+
+        items = attrs.get("bundle_items")
+        if is_bundle:
+            if (creating or items is not None) and (items is None or len(items) < 2):
+                raise serializers.ValidationError({"bundle_items": "A bundle needs at least 2 books."})
+        elif items:
+            raise serializers.ValidationError({"bundle_items": "Only bundles can contain books."})
+        return attrs
+
+    # ------------------------------------------------------------------ save
+
+    @transaction.atomic
+    def create(self, validated_data):
+        photos = validated_data.pop("uploaded_photos")
+        items = validated_data.pop("bundle_items", None) or []
+        genres = validated_data.pop("genres")
+        listing = Listing.objects.create(**validated_data)
+        listing.genres.set(genres)
+        for i, image in enumerate(photos):
+            ListingPhoto.objects.create(listing=listing, image=image, position=i)
+        for i, item in enumerate(items):
+            BundleItem.objects.create(listing=listing, position=i, **item)
+        return listing
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        items = validated_data.pop("bundle_items", None)
+        genres = validated_data.pop("genres", None)
+        instance = super().update(instance, validated_data)
+        if genres is not None:
+            instance.genres.set(genres)
+        if items is not None:
+            instance.bundle_items.all().delete()
+            for i, item in enumerate(items):
+                BundleItem.objects.create(listing=instance, position=i, **item)
+        return instance
+
+
+class PhotoUploadSerializer(serializers.Serializer):
+    image = serializers.ImageField(validators=[validate_photo_file])

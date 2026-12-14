@@ -210,8 +210,10 @@ GET  /api/auth/me/
 Profile & libraries
 ```
 GET    /api/profile/stats/                       spent, earned, bought_count, sold_count, top_genre
-GET    /api/listings/mine/?library=SELL|BUY&ordering=title|author
-POST   /api/listings/                            multipart (fields + photos[] + bundle_items[])
+GET    /api/listings/?library=SELL|BUY&status=&ordering=title|-title|author|-author|newest   (only MY listings)
+POST   /api/listings/                            multipart (fields + uploaded_photos[] + bundle_items JSON string)
+POST   /api/listings/{id}/photos/                {image}  (max 10)
+DELETE /api/listings/{id}/photos/{photo_id}/     (min 1 must remain)
 GET    /api/listings/{id}/
 PATCH  /api/listings/{id}/
 DELETE /api/listings/{id}/
@@ -236,7 +238,9 @@ POST   /api/trades/{id}/select/                  {listing_id}      (seller)
 POST   /api/trades/{id}/confirm/                 {approve: bool}   (buyer)
 WS     /ws/chat/{conversation_id}/?token=<access JWT>
 ```
-Only owners can edit/delete/close their listings. Market shows only `library=SELL, status=ACTIVE`.
+Only owners can edit/delete/close their listings. `library` and `is_bundle` can't change after creation;
+`status`/`final_price` are only set via `/close/`. Detail GET: own listings + others' ACTIVE SELL listings
+(other users' wishlists are private, 404). Market shows only `library=SELL, status=ACTIVE`.
 
 ---
 
@@ -321,8 +325,8 @@ npm run dev                       # http://localhost:5173
 
 - [x] **Step 1** — Check Git/Python/Node, create public GitHub repo, first push
 - [x] **Step 2** — Django project skeleton, custom User (email login), JWT auth endpoints (register/login/refresh/me), 8 tests, `.gitignore`, README
-  *(Node.js still needs installing before Step 9)*
-- [ ] Step 3 — Books app: models, add/edit/delete listing, photos, bundles, libraries + sorting
+- [x] **Step 3** — Books app: Genre (23 seeded via migration), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
+  photos (1–10, add/remove endpoints), bundles (`bundle_items` JSON, ≥2), libraries + A–Z sorting; 28 tests (36 total)
 - [ ] Step 4 — Close listing (sold/bought) + profile stats
 - [ ] Step 5 — Market endpoint: search, filters, price sort, pagination 30
 - [ ] Step 6 — ISBN lookup endpoint (Open Library)
@@ -336,5 +340,5 @@ npm run dev                       # http://localhost:5173
 - GitHub username: `anitapek3r`
 - Repo URL: https://github.com/anitapek3r/BookBazz (public, branch `main`)
 - Local folder: `C:\Users\qaz\Desktop\BookBazz` (Windows, uses `cmd`/PowerShell)
-- git 2.52.0 / Python 3.14.1 / Node: **not installed yet**
+- git 2.52.0 / Python 3.14.1 / Node 26.15.0
 - Live URL: _TBD_

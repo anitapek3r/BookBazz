@@ -1,0 +1,258 @@
+import io
+import json
+import shutil
+import tempfile
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
+from rest_framework.test import APIClient
+
+from books.models import Genre, Listing
+
+User = get_user_model()
+URL = "/api/listings/"
+
+
+@pytest.fixture(autouse=True)
+def temp_media(settings):
+    media = tempfile.mkdtemp()
+    settings.MEDIA_ROOT = media
+    yield
+    shutil.rmtree(media, ignore_errors=True)
+
+
+def photo(name="cover.png"):
+    buf = io.BytesIO()
+    Image.new("RGB", (10, 10), "orange").save(buf, format="PNG")
+    return SimpleUploadedFile(name, buf.getvalue(), content_type="image/png")
+
+
+@pytest.fixture
+def dana(db):
+    return User.objects.create_user(email="dana@example.com", password="x-Strong-pass-1", display_name="Dana")
+
+
+@pytest.fixture
+def omer(db):
+    return User.objects.create_user(email="omer@example.com", password="x-Strong-pass-1", display_name="Omer")
+
+
+@pytest.fixture
+def api(dana):
+    client = APIClient()
+    client.force_authenticate(dana)
+    return client
+
+
+@pytest.fixture
+def fantasy(db):
+    return Genre.objects.get(name="Fantasy")
+
+
+def book_data(genre, n_photos=1, **overrides):
+    data = {
+        "library": "SELL",
+        "title": "The Hobbit",
+        "author": "J.R.R. Tolkien",
+        "condition": "GOOD",
+        "language": "EN",
+        "genres": [genre.id],
+        "price": "35.00",
+        "uploaded_photos": [photo(f"p{i}.png") for i in range(n_photos)],
+    }
+    data.update(overrides)
+    return data
+
+
+def create(api, genre, **kw):
+    return api.post(URL, book_data(genre, **kw), format="multipart")
+
+
+# ---------------------------------------------------------------- genres
+
+
+@pytest.mark.django_db
+def test_genres_are_seeded_and_public():
+    res = APIClient().get("/api/genres/")
+    assert res.status_code == 200
+    assert "Fantasy" in [g["name"] for g in res.data]
+
+
+# ---------------------------------------------------------------- create
+
+
+def test_create_book_with_photos(api, fantasy, dana):
+    res = create(api, fantasy, n_photos=3, details="Small coffee stain on page 3", isbn="978-0-261-10295-4")
+    assert res.status_code == 201, res.data
+    assert res.data["owner"]["display_name"] == "Dana"
+    assert len(res.data["photos"]) == 3
+    assert res.data["genre_names"] == ["Fantasy"]
+    assert res.data["status"] == "ACTIVE"
+    assert res.data["book_count"] == 1
+    assert res.data["isbn"] == "9780261102954"
+    assert Listing.objects.get().owner == dana
+
+
+def test_create_requires_at_least_one_photo(api, fantasy):
+    res = create(api, fantasy, n_photos=0)
+    assert res.status_code == 400
+    assert "uploaded_photos" in res.data
+
+
+def test_create_rejects_more_than_ten_photos(api, fantasy):
+    res = create(api, fantasy, n_photos=11)
+    assert res.status_code == 400
+    assert "uploaded_photos" in res.data
+
+
+def test_wishlist_listing_also_needs_photo(api, fantasy):
+    assert create(api, fantasy, library="BUY", n_photos=0).status_code == 400
+    assert create(api, fantasy, library="BUY", n_photos=1).status_code == 201
+
+
+@pytest.mark.parametrize("field", ["title", "author", "condition", "language", "genres", "price", "library"])
+def test_required_fields(api, fantasy, field):
+    data = book_data(fantasy)
+    data.pop(field)
+    res = api.post(URL, data, format="multipart")
+    assert res.status_code == 400
+    assert field in res.data
+
+
+def test_rejects_non_image_file(api, fantasy):
+    fake = SimpleUploadedFile("virus.png", b"not an image", content_type="image/png")
+    res = api.post(URL, book_data(fantasy, uploaded_photos=[fake]), format="multipart")
+    assert res.status_code == 400
+
+
+def test_negative_price_rejected(api, fantasy):
+    assert create(api, fantasy, price="-5").status_code == 400
+
+
+def test_must_be_logged_in(fantasy):
+    res = APIClient().post(URL, book_data(fantasy), format="multipart")
+    assert res.status_code == 401
+
+
+# ---------------------------------------------------------------- bundles
+
+
+def test_create_bundle(api, fantasy):
+    items = [
+        {"title": "The Fellowship of the Ring", "author": "J.R.R. Tolkien"},
+        {"title": "The Two Towers"},
+        {"title": "The Return of the King"},
+    ]
+    res = create(api, fantasy, is_bundle=True, title="The Lord of the Rings", bundle_items=json.dumps(items))
+    assert res.status_code == 201, res.data
+    assert [b["title"] for b in res.data["bundle_items"]] == [i["title"] for i in items]
+    assert res.data["book_count"] == 3
+
+
+def test_bundle_needs_two_books(api, fantasy):
+    res = create(api, fantasy, is_bundle=True, bundle_items=json.dumps([{"title": "Only one"}]))
+    assert res.status_code == 400
+    assert "bundle_items" in res.data
+    assert create(api, fantasy, is_bundle=True).status_code == 400
+
+
+def test_single_book_cannot_have_bundle_items(api, fantasy):
+    res = create(api, fantasy, bundle_items=json.dumps(["A", "B"]))
+    assert res.status_code == 400
+
+
+# ---------------------------------------------------------------- libraries & sorting
+
+
+def test_my_libraries_are_separate_and_private(api, fantasy, omer):
+    create(api, fantasy, library="SELL", title="Sell me")
+    create(api, fantasy, library="BUY", title="Want me")
+    other = APIClient()
+    other.force_authenticate(omer)
+    create(other, fantasy, title="Omer's book")
+
+    sell = api.get(URL, {"library": "SELL"}).data["results"]
+    buy = api.get(URL, {"library": "BUY"}).data["results"]
+    assert [b["title"] for b in sell] == ["Sell me"]
+    assert [b["title"] for b in buy] == ["Want me"]
+
+
+def test_sort_by_title_and_author(api, fantasy):
+    create(api, fantasy, title="banana", author="Zed")
+    create(api, fantasy, title="Apple", author="amy")
+    create(api, fantasy, title="cherry", author="Bob")
+
+    titles = [b["title"] for b in api.get(URL, {"library": "SELL", "ordering": "title"}).data["results"]]
+    assert titles == ["Apple", "banana", "cherry"]  # case-insensitive A-Z
+
+    authors = [b["author"] for b in api.get(URL, {"library": "SELL", "ordering": "author"}).data["results"]]
+    assert authors == ["amy", "Bob", "Zed"]
+
+
+def test_bad_query_params(api):
+    assert api.get(URL, {"library": "X"}).status_code == 400
+    assert api.get(URL, {"ordering": "price"}).status_code == 400
+
+
+# ---------------------------------------------------------------- detail / edit / delete
+
+
+def test_others_can_view_selling_listing_but_not_wishlist(api, fantasy, omer):
+    sell_id = create(api, fantasy, library="SELL").data["id"]
+    buy_id = create(api, fantasy, library="BUY").data["id"]
+    other = APIClient()
+    other.force_authenticate(omer)
+    assert other.get(f"{URL}{sell_id}/").status_code == 200
+    assert other.get(f"{URL}{buy_id}/").status_code == 404
+
+
+def test_owner_can_edit_and_delete(api, fantasy):
+    lid = create(api, fantasy).data["id"]
+    res = api.patch(f"{URL}{lid}/", {"price": "20.00", "details": "Price drop!"}, format="json")
+    assert res.status_code == 200
+    assert res.data["price"] == "20.00"
+    assert api.delete(f"{URL}{lid}/").status_code == 204
+    assert not Listing.objects.filter(id=lid).exists()
+
+
+def test_cannot_move_listing_between_libraries(api, fantasy):
+    lid = create(api, fantasy).data["id"]
+    assert api.patch(f"{URL}{lid}/", {"library": "BUY"}, format="json").status_code == 400
+
+
+def test_status_cannot_be_set_by_edit(api, fantasy):
+    lid = create(api, fantasy).data["id"]
+    api.patch(f"{URL}{lid}/", {"status": "SOLD"}, format="json")
+    assert Listing.objects.get(id=lid).status == "ACTIVE"
+
+
+def test_other_user_cannot_edit_or_delete(api, fantasy, omer):
+    lid = create(api, fantasy).data["id"]
+    other = APIClient()
+    other.force_authenticate(omer)
+    assert other.patch(f"{URL}{lid}/", {"price": "1"}, format="json").status_code == 403
+    assert other.delete(f"{URL}{lid}/").status_code == 403
+
+
+# ---------------------------------------------------------------- photos
+
+
+def test_add_and_remove_photos_within_limits(api, fantasy):
+    res = create(api, fantasy, n_photos=1)
+    lid, first_photo = res.data["id"], res.data["photos"][0]["id"]
+
+    # can't remove the last photo
+    assert api.delete(f"{URL}{lid}/photos/{first_photo}/").status_code == 400
+
+    added = api.post(f"{URL}{lid}/photos/", {"image": photo()}, format="multipart")
+    assert added.status_code == 201
+    assert api.delete(f"{URL}{lid}/photos/{first_photo}/").status_code == 204
+    assert len(api.get(f"{URL}{lid}/").data["photos"]) == 1
+
+
+def test_cannot_exceed_ten_photos(api, fantasy):
+    lid = create(api, fantasy, n_photos=10).data["id"]
+    res = api.post(f"{URL}{lid}/photos/", {"image": photo()}, format="multipart")
+    assert res.status_code == 400

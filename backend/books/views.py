@@ -1,0 +1,106 @@
+from django.db.models import Q
+from django.db.models.functions import Lower
+from django.shortcuts import get_object_or_404
+from rest_framework import generics, permissions, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.response import Response
+
+from .models import MAX_PHOTOS, MIN_PHOTOS, Genre, Listing, ListingPhoto
+from .permissions import IsOwnerOrReadOnly
+from .serializers import GenreSerializer, ListingPhotoSerializer, ListingSerializer, PhotoUploadSerializer
+
+# ?ordering= values for a user's library (A-Z by title or author, case-insensitive)
+LIBRARY_ORDERING = {
+    "title": [Lower("title").asc()],
+    "-title": [Lower("title").desc()],
+    "author": [Lower("author").asc(), Lower("title").asc()],
+    "-author": [Lower("author").desc(), Lower("title").asc()],
+    "newest": ["-created_at"],
+    "oldest": ["created_at"],
+}
+
+
+class GenreListView(generics.ListAPIView):
+    """GET /api/genres/ — the fixed list of genres for the Add Book form and filters."""
+
+    queryset = Genre.objects.all()
+    serializer_class = GenreSerializer
+    permission_classes = [permissions.AllowAny]
+    pagination_class = None
+
+
+class ListingViewSet(viewsets.ModelViewSet):
+    """
+    /api/listings/          GET   = my listings (?library=SELL|BUY &status= &ordering=title|-title|author|-author|newest)
+                            POST  = add a book or bundle (multipart, with uploaded_photos)
+    /api/listings/<id>/     GET   = one listing (mine, or any active Selling listing)
+                            PATCH = edit my listing     DELETE = delete my listing
+    /api/listings/<id>/photos/            POST   = add a photo (field: image)
+    /api/listings/<id>/photos/<photo_id>/ DELETE = remove a photo
+    """
+
+    serializer_class = ListingSerializer
+    permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def base_queryset(self):
+        return Listing.objects.select_related("owner").prefetch_related("genres", "photos", "bundle_items")
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = self.base_queryset()
+
+        if self.action != "list":
+            # Detail views: my own listings, plus other people's active Selling listings (market).
+            return qs.filter(Q(owner=user) | Q(library=Listing.Library.SELL, status=Listing.Status.ACTIVE))
+
+        qs = qs.filter(owner=user)
+        params = self.request.query_params
+
+        library = params.get("library")
+        if library:
+            if library not in Listing.Library.values:
+                raise ValidationError({"library": "Use SELL or BUY."})
+            qs = qs.filter(library=library)
+
+        listing_status = params.get("status")
+        if listing_status:
+            if listing_status not in Listing.Status.values:
+                raise ValidationError({"status": "Use ACTIVE, SOLD or BOUGHT."})
+            qs = qs.filter(status=listing_status)
+
+        ordering = params.get("ordering", "newest")
+        if ordering not in LIBRARY_ORDERING:
+            raise ValidationError({"ordering": f"Use one of: {', '.join(LIBRARY_ORDERING)}."})
+        return qs.order_by(*LIBRARY_ORDERING[ordering])
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+    # ------------------------------------------------------------------ photos
+
+    @action(detail=True, methods=["post"], url_path="photos")
+    def add_photo(self, request, pk=None):
+        listing = self.get_object()
+        if listing.photos.count() >= MAX_PHOTOS:
+            raise ValidationError({"image": f"A listing can have at most {MAX_PHOTOS} photos."})
+        serializer = PhotoUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        last = listing.photos.order_by("-position").first()
+        photo = ListingPhoto.objects.create(
+            listing=listing, image=serializer.validated_data["image"], position=(last.position + 1) if last else 0
+        )
+        return Response(ListingPhotoSerializer(photo, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["delete"], url_path=r"photos/(?P<photo_id>\d+)")
+    def delete_photo(self, request, pk=None, photo_id=None):
+        listing = self.get_object()
+        photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=listing)
+        if listing.photos.count() <= MIN_PHOTOS:
+            raise ValidationError({"image": f"A listing must keep at least {MIN_PHOTOS} photo."})
+        photo.image.delete(save=False)
+        photo.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -27,7 +27,7 @@ export default function Layout({ unread = 0 }) {
             <NavLink to="/profile" title={user?.display_name}>
               Profile
             </NavLink>
-            <button type="button" className="btn btn-ghost btn-small" style={{ color: "var(--cream)" }} onClick={logout}>
+            <button type="button" className="btn btn-ghost btn-small nav-logout" onClick={logout}>
               Log out
             </button>
           </nav>

@@ -124,6 +124,7 @@ a {
   background: var(--paper);
   color: var(--ink);
   font: 500 var(--t-base) / 1 var(--font-body);
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   box-shadow: var(--pop);
@@ -253,6 +254,15 @@ textarea {
 .nav button {
   white-space: nowrap;
 }
+.nav .nav-logout {
+  color: var(--cream);
+}
+/* on narrow phones the top bar has no room for "Log out": it moves to the profile page */
+@media (max-width: 480px) {
+  .nav .nav-logout {
+    display: none;
+  }
+}
 .nav a {
   position: relative;
   padding: 0.5rem 0.85rem;
@@ -348,11 +358,8 @@ textarea {
   user-select: none;
 }
 
-/* two poses stacked in the same spot; only one is visible */
-.wordmark-mascot.pose-reading,
-.wordmark-mascot.pose-hiding {
-  transition: opacity 0.12s ease, transform 0.12s ease;
-}
+/* two poses stacked in the same spot; only one is visible. The swap is instant (no fade),
+   so only the pose changes — the colours are identical in both images. */
 .wordmark-mascot.pose-hiding,
 .wordmark.is-hiding .wordmark-mascot.pose-reading {
   opacity: 0;
@@ -466,6 +473,10 @@ textarea {
 .tag-bundle {
   background: var(--mascot);
 }
+.tag-closed {
+  background: var(--leaf);
+  color: var(--paper);
+}
 .book-card .tag-bundle {
   position: absolute;
   left: 0.5rem;
@@ -525,4 +536,53 @@ textarea {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Modal (native <dialog>)
+   -------------------------------------------------------------------------- */
+.modal {
+  width: min(460px, calc(100vw - 2rem));
+  padding: 0;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.modal-wide {
+  width: min(640px, calc(100vw - 2rem));
+}
+.modal::backdrop {
+  background: rgba(26, 26, 26, 0.55);
+}
+.modal-body {
+  padding: 1.25rem 1.4rem 1.4rem;
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+.modal-head h2 {
+  margin: 0;
+}
+.modal .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.owner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.owner-actions .tag-closed {
+  margin: 0;
+  font-size: var(--t-sm);
+  padding: 0.35rem 0.7rem;
 }

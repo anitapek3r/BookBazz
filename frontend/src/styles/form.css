@@ -1,0 +1,248 @@
+.form-page {
+  max-width: 820px;
+}
+.back-link {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  font-weight: 500;
+}
+.form-notice {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.8rem;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sticker);
+  font-size: var(--t-sm);
+}
+.listing-form {
+  display: grid;
+  gap: 1.25rem;
+}
+.form-section h2 {
+  margin: 0;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+fieldset.field,
+.choice-row {
+  border: 0;
+  padding: 0;
+  margin: 0 0 1rem;
+  min-width: 0;
+}
+.choice-row legend,
+fieldset.field legend {
+  font-weight: 500;
+  font-size: var(--t-sm);
+  margin-bottom: 0.4rem;
+}
+.choice-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.choice-row legend {
+  grid-column: 1 / -1;
+}
+.choice {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem 0.9rem;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  cursor: pointer;
+}
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.choice.selected {
+  background: var(--leaf);
+  color: var(--paper);
+  box-shadow: var(--pop);
+}
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--sticker);
+  outline-offset: 2px;
+}
+.choice-label {
+  font-weight: 700;
+}
+.choice-hint {
+  font-size: var(--t-sm);
+  opacity: 0.85;
+}
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+
+/* genres as toggle chips */
+.genre-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0.3rem 0.7rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.chip.on {
+  background: var(--sticker);
+  border-width: 2px;
+  font-weight: 500;
+}
+.chip:has(input:focus-visible) {
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
+}
+
+/* bundle books */
+.bundle-row {
+  display: grid;
+  grid-template-columns: 1.6rem 1.4fr 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.bundle-num {
+  font-family: var(--font-display);
+  color: var(--forest);
+  text-align: center;
+}
+
+/* photos */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 0.75rem;
+}
+.photo-tile,
+.photo-add {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  margin: 0;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--paper);
+}
+.photo-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-tile .tag {
+  position: absolute;
+  left: 0.35rem;
+  bottom: 0.35rem;
+  background: var(--sticker);
+}
+.photo-remove {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  cursor: pointer;
+  font-weight: 700;
+}
+.photo-add {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.2rem;
+  border-style: dashed;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: var(--t-sm);
+  text-align: center;
+}
+.photo-add span {
+  font-size: 2rem;
+  line-height: 1;
+}
+.photo-add:focus-within {
+  outline: 3px solid var(--sticker);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* barcode scanner */
+.scanner-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+.scanner-tabs button {
+  min-height: 40px;
+  border: 0;
+  background: var(--paper);
+  font: 500 var(--t-base) var(--font-body);
+  cursor: pointer;
+}
+.scanner-tabs button[aria-selected="true"] {
+  background: var(--leaf);
+  color: var(--paper);
+}
+.scanner-view {
+  width: 100%;
+  min-height: 220px;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  overflow: hidden;
+}
+.scanner-view video {
+  width: 100% !important;
+  display: block;
+}
+.scanner-upload {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .field-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .field-row .field:last-child {
+    grid-column: 1 / -1;
+  }
+  .bundle-row {
+    grid-template-columns: 1.4rem 1fr auto;
+  }
+  .bundle-row input:nth-of-type(2) {
+    grid-column: 2;
+  }
+}

@@ -122,7 +122,7 @@ export default function ListingDetail() {
         {listing.is_bundle && (
           <div className="bundle-contents">
             <h2>Books in this bundle</h2>
-            <p className="muted">Sold together only.</p>
+            <p className="muted">{wishlist ? "Wanted as a complete set." : "Sold together only."}</p>
             <ol>
               {listing.bundle_items.map((b) => (
                 <li key={b.id} dir="auto">
@@ -149,9 +149,20 @@ export default function ListingDetail() {
           </p>
           {error && <p className="form-error">{error}</p>}
           {mine ? (
-            <Link to="/profile" className="btn">
-              Manage in your profile
-            </Link>
+            <div className="owner-actions">
+              {listing.status === "ACTIVE" ? (
+                <Link to={`/listings/${listing.id}/edit`} className="btn">
+                  Edit
+                </Link>
+              ) : (
+                <p className="tag tag-closed">
+                  {listing.status === "SOLD" ? "Sold" : "Bought"} for {formatPrice(listing.final_price)}
+                </p>
+              )}
+              <Link to={`/profile?library=${listing.library}`} className="btn btn-ghost">
+                Your {listing.library === "SELL" ? "selling library" : "wishlist"}
+              </Link>
+            </div>
           ) : (
             !wishlist && (
               <button type="button" className="btn btn-primary" onClick={messageSeller} disabled={busy}>

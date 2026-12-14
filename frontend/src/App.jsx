@@ -9,6 +9,8 @@ import Market from "./pages/Market";
 import NotFound from "./pages/NotFound";
 import UserProfile from "./pages/UserProfile";
 import ComingSoon from "./pages/ComingSoon";
+import ListingForm from "./pages/ListingForm";
+import Profile from "./pages/Profile";
 
 export default function App() {
   const { user, checking } = useAuth();
@@ -27,7 +29,9 @@ export default function App() {
         <Route path="/market" element={<Market />} />
         <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/users/:id" element={<UserProfile />} />
-        <Route path="/profile" element={<ComingSoon what="Your profile" part={2} />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/profile/add" element={<ListingForm />} />
+        <Route path="/listings/:id/edit" element={<ListingForm />} />
         <Route path="/messages" element={<ComingSoon what="Messages" part={3} />} />
         <Route path="/messages/:id" element={<ComingSoon what="Messages" part={3} />} />
         <Route path="*" element={<NotFound />} />

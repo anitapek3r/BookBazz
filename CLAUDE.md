@@ -300,6 +300,10 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Note: SQLite's case-insensitive search only folds ASCII (Russian `Война` ≠ `война` locally); PostgreSQL in production handles it.
 
 ### Decisions log
+- 2026-12-14: owner — when the mascot hides its face only the pose may change, not the colour: both poses flattened
+  to identical flat colours, fade removed.
+- 2026-12-14: frontend part 2 — profile manages both libraries in rows (not cards); scanner offers camera, barcode
+  photo upload and typed ISBN (works on desktops without a camera); scanner JS is lazy-loaded (~370 KB).
 - 2026-12-14: mascot hides its face behind its book while the password box is focused or hovered (owner's second
   drawing); both poses recoloured to orange #F5A04A with a black #1A1A1A outline (owner's choice).
 - 2026-12-14: owner feedback — new landing copy ("Sell the books that sit and collect dust at home…" + Sell/Buy/Trade
@@ -327,15 +331,16 @@ Market shows only `library=SELL, status=ACTIVE`.
   - `reading` — `design/mascot_original.jpg` → `frontend/src/assets/mascot.webp` (looks at you, holds a closed book)
   - `hiding` — `design/mascot_hiding.png` → `frontend/src/assets/mascot-hiding.webp` (hides its face behind an open book)
   Colours (owner's choice): fur **#F5A04A** (mascot orange), outline **#1A1A1A** (ink, like the rest of the UI),
-  book #FFFDF4 — both poses recoloured from the drawings' original orange/red. Cut out of the dark backgrounds,
-  transparent, 360px wide (~27 KB each). `components/Mascot.jsx` is an `<img>` with `pose`.
+  book #FFFDF4 — both poses recoloured from the drawings' original orange/red and **flattened to exactly these 3
+  colours** (the drawings' shading removed; only edge anti-aliasing kept), so the two poses are identical in colour.
+  Cut out of the dark backgrounds, transparent, 360px wide, lossless WebP (~48 KB each). `components/Mascot.jsx` is an `<img>` with `pose`.
   Favicons: `public/favicon.png` (64px), `public/apple-touch-icon.png` (180px).
 - **Logo = `components/Wordmark.jsx`**: the word "BookBazz" (Lilita One) with the mascot **sitting on top of the first
   "o", its back towards the "B"** (owner's request). Positioned in em (measured from the font: top of "o" = 0.73em above
   the text box bottom; mascot at bottom 0.76em / left -0.12em = a hair above the "o"), so it scales with font size.
   Two placements: `placement="seat"` (landing page, mascot on the "o") and `placement="end"` (top bar, mascot
   standing right after "BookBazz", feet on the baseline).
-  `hiding` prop swaps to the hiding pose (both images stacked, opacity swap = instant). **Landing page: the mascot hides
+  `hiding` prop swaps to the hiding pose (both images stacked; instant swap, **no fade**, only the pose changes). **Landing page: the mascot hides
   its face while the password box is focused (typing) or hovered.**
   History: original jpeg -> SVG bookworm -> SVG fluffy reader -> owner's drawing (final, 2026-12-14).
 - **Font reference**: `design/font1.jpeg` — **"Ellak"** by Ideal Eksis, a chunky hand-drawn all-caps display font.
@@ -421,7 +426,13 @@ npm run dev                       # http://localhost:5173
     sort, 30/page), listing page (gallery, bundle contents, "Message <seller>"), public profile (`/users/:id`,
     Selling / Wishlist tabs + sort); mascot + `Wordmark` logo (owner's drawing, `src/assets/mascot.webp`);
     `seed_demo` command (4 demo readers, 22 listings, generated text-free covers)
-  - [ ] Part 2 — My profile: libraries, add book (+ ISBN scanner, bundles), edit/delete, Sold/Bought, stats
+  - [x] **Part 2** — My profile (`pages/Profile.jsx`): stats panel, Selling / Wishlist tabs, For sale|Sold (Still
+    wanted|Bought) filter, A–Z sort, management rows with Sold/Bought (final-price modal), Reopen, Edit, Delete (confirm
+    modal), toasts. `pages/ListingForm.jsx` = add (`/profile/add?library=`) + edit (`/listings/:id/edit`): library +
+    single/bundle choice, bundle book rows, genre chips, photos with previews (1–10, 5 MB, first = cover; on edit
+    photos upload/delete immediately), client-side validation. `components/IsbnScanner.jsx` (lazy-loaded, html5-qrcode
+    EAN-13): camera scan, upload a photo of the barcode, or type the ISBN → `/api/isbn/` fills title/author/genres/ISBN.
+    `components/Modal.jsx` (native `<dialog>`). On phones ≤480px "Log out" moves from the top bar to the profile page.
   - [ ] Part 3 — Messages: chat list, chat, photos, live WebSocket, TRADE UI
 - [ ] Step 10 — Seed/demo data, tests, lint
 - [ ] Step 11 — Deploy to Render (Postgres, Redis, Cloudinary), put live link + demo accounts in README

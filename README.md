@@ -77,6 +77,7 @@ pytest
 | POST | `/api/listings/<id>/close/` | Owner | `{final_price}` → marks **Sold** (Selling) or **Bought** (Buying) |
 | POST | `/api/listings/<id>/reopen/` | Owner | Undo Sold/Bought (deal fell through) |
 | GET | `/api/profile/stats/` | Bearer | Money earned/spent, books sold/bought, top genre |
+| GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 30 per page (see below) |
 
 **Add a listing** — `multipart/form-data` fields:
 `library` (SELL/BUY), `title`, `author`, `condition` (NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE),
@@ -86,3 +87,16 @@ For a bundle: `is_bundle=true`, `title` = series name, and
 `bundle_items` = JSON list such as `[{"title": "Book 1", "author": "..."}, {"title": "Book 2"}]` (at least 2).
 
 Send the access token as a header: `Authorization: Bearer <access>`.
+
+**Book Market** query parameters (combine freely; repeat a parameter for several values):
+
+| Parameter | Example | Meaning |
+|---|---|---|
+| `search` | `search=two towers` | Title, series name or author — also matches books **inside bundles** |
+| `language` | `language=HE&language=RU` | EN, HE, RU, OTHER |
+| `genre` | `genre=7` | Genre id from `/api/genres/` |
+| `condition` | `condition=NEW` | NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE |
+| `is_bundle` | `is_bundle=true` | Only bundles (`true`) or only single books (`false`) |
+| `min_price`, `max_price` | `max_price=50` | Price range |
+| `ordering` | `ordering=price` | `price` (low→high), `-price` (high→low), `newest` (default) |
+| `page` | `page=2` | 30 listings per page |

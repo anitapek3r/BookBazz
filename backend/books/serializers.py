@@ -175,6 +175,37 @@ class ListingSerializer(serializers.ModelSerializer):
         return instance
 
 
+class MarketListingSerializer(serializers.ModelSerializer):
+    """Compact card for the Market grid: cover photo + bundle contents. Full details: /api/listings/<id>/."""
+
+    owner = serializers.SerializerMethodField()
+    genre_names = serializers.SlugRelatedField(source="genres", slug_field="name", many=True, read_only=True)
+    cover_photo = serializers.SerializerMethodField()
+    bundle_items = BundleItemSerializer(many=True, read_only=True)
+    book_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Listing
+        fields = (
+            "id", "owner", "is_bundle", "title", "author", "condition", "language", "genre_names",
+            "price", "cover_photo", "bundle_items", "book_count", "created_at",
+        )
+
+    def get_owner(self, obj):
+        return {"id": obj.owner_id, "display_name": obj.owner.display_name}
+
+    def get_cover_photo(self, obj):
+        photos = list(obj.photos.all())  # prefetched, already ordered by position
+        if not photos:
+            return None
+        request = self.context.get("request")
+        url = photos[0].image.url
+        return request.build_absolute_uri(url) if request else url
+
+    def get_book_count(self, obj):
+        return len(obj.bundle_items.all()) if obj.is_bundle else 1
+
+
 class CloseListingSerializer(serializers.Serializer):
     final_price = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0)
 

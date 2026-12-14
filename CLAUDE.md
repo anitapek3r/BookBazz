@@ -225,7 +225,8 @@ GET    /api/genres/
 ```
 Market
 ```
-GET /api/market/?page=&search=&language=&genre=&condition=&is_bundle=&ordering=price|-price
+GET /api/market/?page=&search=&language=&genre=&condition=&is_bundle=&min_price=&max_price=&ordering=price|-price|newest
+    (language/genre/condition can repeat: ?language=HE&language=RU; requires login)
 ```
 Chat
 ```
@@ -265,6 +266,7 @@ Only owners can edit/delete/close their listings. `library` and `is_bundle` can'
   on their own listing and enters the final price.
 - Market pagination: `PageNumberPagination`, `page_size = 30`.
 - Hebrew text: render user content with `dir="auto"` so Hebrew titles display right-to-left.
+- Note: SQLite's case-insensitive search only folds ASCII (Russian `Война` ≠ `война` locally); PostgreSQL in production handles it.
 
 ### Decisions log
 - 2026-12-14: owner can **reopen** a Sold/Bought listing (mistake / deal cancelled); closed listings can't be edited.
@@ -332,7 +334,9 @@ npm run dev                       # http://localhost:5173
   photos (1–10, add/remove endpoints), bundles (`bundle_items` JSON, ≥2), libraries + A–Z sorting; 28 tests (36 total)
 - [x] **Step 4** — `books/services.py`: close (Sold/Bought + final price), reopen (undo), user stats;
   `POST /api/listings/{id}/close/`, `/reopen/`, `GET /api/profile/stats/`; closed listings can't be edited; 14 tests (50 total)
-- [ ] Step 5 — Market endpoint: search, filters, price sort, pagination 30
+- [x] **Step 5** — `GET /api/market/` (`MarketView`, `books/filters.py`): search incl. bundle items (bundle once),
+  filters language/condition/genre (multi-value), is_bundle, min/max price; ordering price/-price/newest (+ id tiebreak);
+  30/page; compact `MarketListingSerializer` (cover photo); no N+1; 18 tests (68 total)
 - [ ] Step 6 — ISBN lookup endpoint (Open Library)
 - [ ] Step 7 — Chat: conversations, messages, images, Channels WebSocket
 - [ ] Step 8 — TRADE workflow + tests

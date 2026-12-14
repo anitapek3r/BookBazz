@@ -5,16 +5,20 @@ from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.filters import SearchFilter
 from rest_framework.response import Response
+from django_filters.rest_framework import DjangoFilterBackend
 
 from .models import MAX_PHOTOS, MIN_PHOTOS, Genre, Listing, ListingPhoto
 from .permissions import IsOwnerOrReadOnly
 from . import services
+from .filters import MarketFilter, MarketOrderingFilter
 from .serializers import (
     CloseListingSerializer,
     GenreSerializer,
     ListingPhotoSerializer,
     ListingSerializer,
+    MarketListingSerializer,
     PhotoUploadSerializer,
     StatsSerializer,
 )
@@ -151,3 +155,28 @@ class StatsView(generics.GenericAPIView):
 
     def get(self, request):
         return Response(StatsSerializer(services.user_stats(request.user)).data)
+
+
+class MarketView(generics.ListAPIView):
+    """
+    GET /api/market/ — every ACTIVE listing in anyone's Selling library, 30 per page.
+
+    ?search=     title, series name, author — also the books *inside* bundles (bundle returned once)
+    ?language= ?condition= ?genre= ?is_bundle= ?min_price= ?max_price=   (see books/filters.py)
+    ?ordering=price | -price | newest (default)
+    ?page=2
+    """
+
+    serializer_class = MarketListingSerializer
+    filter_backends = [DjangoFilterBackend, SearchFilter, MarketOrderingFilter]
+    filterset_class = MarketFilter
+    search_fields = ["title", "author", "bundle_items__title", "bundle_items__author"]
+    ordering_fields = ["price", "created_at"]
+    ordering = ["-created_at"]
+
+    def get_queryset(self):
+        return (
+            Listing.objects.filter(library=Listing.Library.SELL, status=Listing.Status.ACTIVE)
+            .select_related("owner")
+            .prefetch_related("genres", "photos", "bundle_items")
+        )

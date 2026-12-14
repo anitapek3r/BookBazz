@@ -78,6 +78,7 @@ pytest
 | POST | `/api/listings/<id>/reopen/` | Owner | Undo Sold/Bought (deal fell through) |
 | GET | `/api/profile/stats/` | Bearer | Money earned/spent, books sold/bought, top genre |
 | GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 30 per page (see below) |
+| GET | `/api/isbn/<isbn>/` | Bearer | Look up a scanned ISBN on [Open Library](https://openlibrary.org) → title, author, suggested genres, cover |
 
 **Add a listing** — `multipart/form-data` fields:
 `library` (SELL/BUY), `title`, `author`, `condition` (NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE),

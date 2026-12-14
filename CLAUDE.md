@@ -36,7 +36,7 @@ Original spec: `docs/BookBazzInfo.txt`.
 | Filtering | `django-filter` + DRF `SearchFilter` / `OrderingFilter` |
 | CORS | `django-cors-headers` |
 | Frontend | **React + Vite** (JavaScript), `react-router-dom`, `axios` |
-| Barcode scanner | `html5-qrcode` (camera, EAN-13) → ISBN → **Open Library API** (`https://openlibrary.org/isbn/{isbn}.json`) |
+| Barcode scanner | `html5-qrcode` (camera, EAN-13) → ISBN → backend `/api/isbn/` → **Open Library Books API** (`/api/books?bibkeys=ISBN:…&jscmd=data`) |
 | Tests | `pytest` + `pytest-django` (backend), Vitest (frontend, optional) |
 | Lint/format | `ruff` + `black` (Python), ESLint + Prettier (JS) |
 | Hosting | **Render** (free tier): Django web service + PostgreSQL + Redis; React built as a static site |
@@ -220,7 +220,8 @@ PATCH  /api/listings/{id}/
 DELETE /api/listings/{id}/
 POST   /api/listings/{id}/close/                 {final_price} -> SOLD (SELL) or BOUGHT (BUY)
 POST   /api/listings/{id}/reopen/                undo Sold/Bought -> ACTIVE (final_price cleared)
-GET    /api/isbn/{isbn}/                         proxy to Open Library, returns {title, author, genres}
+GET    /api/isbn/{isbn}/                         Open Library lookup -> {isbn, title, author, authors, genre_ids,
+                                                 genre_names, subjects, cover_url, publish_date, number_of_pages}
 GET    /api/genres/
 ```
 Market
@@ -337,7 +338,9 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 5** — `GET /api/market/` (`MarketView`, `books/filters.py`): search incl. bundle items (bundle once),
   filters language/condition/genre (multi-value), is_bundle, min/max price; ordering price/-price/newest (+ id tiebreak);
   30/page; compact `MarketListingSerializer` (cover photo); no N+1; 18 tests (68 total)
-- [ ] Step 6 — ISBN lookup endpoint (Open Library)
+- [x] **Step 6** — `GET /api/isbn/<isbn>/` (`books/isbn.py`): ISBN-10/13 checksum validation, Open Library Books API
+  (`jscmd=data`, stdlib urllib, 6 s timeout, User-Agent), subjects → our genres by keyword, cached 24 h;
+  400 invalid / 404 not found / 503 Open Library down; tests mock the HTTP call; max 3 genres ranked by subject hits; 20 tests (88 total)
 - [ ] Step 7 — Chat: conversations, messages, images, Channels WebSocket
 - [ ] Step 8 — TRADE workflow + tests
 - [ ] Step 9 — React frontend: landing/auth, profile, add-book form + scanner, market, messages + trade UI

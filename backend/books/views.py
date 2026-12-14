@@ -11,6 +11,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 
 from .models import MAX_PHOTOS, MIN_PHOTOS, Genre, Listing, ListingPhoto
 from .permissions import IsOwnerOrReadOnly
+from . import isbn as isbn_lookup
 from . import services
 from .filters import MarketFilter, MarketOrderingFilter
 from .serializers import (
@@ -180,3 +181,20 @@ class MarketView(generics.ListAPIView):
             .select_related("owner")
             .prefetch_related("genres", "photos", "bundle_items")
         )
+
+
+class IsbnLookupView(generics.GenericAPIView):
+    """
+    GET /api/isbn/<isbn>/ — look up a scanned/typed ISBN on Open Library to pre-fill the Add Book form.
+    400 invalid ISBN · 404 not found · 503 Open Library unavailable.
+    """
+
+    def get(self, request, isbn):
+        try:
+            return Response(isbn_lookup.lookup_isbn(isbn))
+        except isbn_lookup.InvalidIsbn as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except isbn_lookup.IsbnNotFound as e:
+            return Response({"detail": str(e)}, status=status.HTTP_404_NOT_FOUND)
+        except isbn_lookup.LookupUnavailable as e:
+            return Response({"detail": str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)

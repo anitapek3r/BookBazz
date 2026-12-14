@@ -102,6 +102,13 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 30,
 }
 
+# Development convenience: after logging in at /admin/, the browsable API at /api/... works in the browser too.
+# Production uses JWT only.
+if DEBUG:
+    REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"].append(
+        "rest_framework.authentication.SessionAuthentication"
+    )
+
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),

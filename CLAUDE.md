@@ -1,0 +1,338 @@
+# CLAUDE.md — BookBazz
+
+Context file for Claude (and any developer) working on this repo. Read this first.
+Keep it up to date: when a decision changes or a step is finished, edit this file in the same commit.
+
+---
+
+## 1. Project summary
+
+**BookBazz** is a web platform for buying, selling and **trading** secondhand books.
+It is a **3rd-year Computer Science school project**. The professor will review it through a
+**public GitHub repo** (`bookbazz`) **and** a public deployed link, so:
+
+- The README must let someone clone and run it in a few commands.
+- The deployed site must work for a stranger (seed/demo data, demo accounts).
+- Code quality, structure, tests and docs are graded alongside features.
+
+Owner: 3rd-year CS student (comfortable with code — explain decisions briefly, don't over-explain basics).
+Original spec: `docs/BookBazzInfo.txt` (currently `BookBazzInfo.txt` in repo root — move it to `docs/`).
+
+---
+
+## 2. Tech stack (decided)
+
+| Layer | Choice |
+|---|---|
+| Language (backend) | **Python 3.11+** (required by the school) |
+| Web framework | **Django 5.x** |
+| API | **Django REST Framework** (JSON REST API under `/api/`) |
+| Auth | Custom `User` model, **email + password** login, **JWT** via `djangorestframework-simplejwt` (access + refresh tokens) |
+| Realtime chat / TRADE | **Django Channels** + **Daphne** (ASGI), WebSockets under `/ws/` |
+| Channel layer | In-memory in dev, **Redis** in production |
+| Database | **SQLite** in dev, **PostgreSQL** in production (`dj-database-url`) |
+| Images | `ImageField`; **Cloudinary** storage in production (`django-cloudinary-storage`), local `media/` in dev |
+| Config | Environment variables (`.env`, loaded with `django-environ`); never commit secrets |
+| Filtering | `django-filter` + DRF `SearchFilter` / `OrderingFilter` |
+| CORS | `django-cors-headers` |
+| Frontend | **React + Vite** (JavaScript), `react-router-dom`, `axios` |
+| Barcode scanner | `html5-qrcode` (camera, EAN-13) → ISBN → **Open Library API** (`https://openlibrary.org/isbn/{isbn}.json`) |
+| Tests | `pytest` + `pytest-django` (backend), Vitest (frontend, optional) |
+| Lint/format | `ruff` + `black` (Python), ESLint + Prettier (JS) |
+| Hosting | **Render** (free tier): Django web service + PostgreSQL + Redis; React built as a static site |
+| Version control | Git + GitHub, public repo `bookbazz`, branch `main` |
+
+---
+
+## 3. Repository layout (target)
+
+```
+bookbazz/
+├── CLAUDE.md
+├── README.md                 # setup + run + demo accounts + live link (for the professor)
+├── .gitignore
+├── docs/
+│   ├── BookBazzInfo.txt      # original spec
+│   └── api.md                # endpoint reference
+├── design/
+│   ├── logo_mascot.jpeg
+│   └── font1.jpeg            # font reference sheet ("Ellak")
+├── backend/
+│   ├── manage.py
+│   ├── requirements.txt
+│   ├── .env.example
+│   ├── config/               # Django project: settings, urls, asgi, wsgi
+│   ├── users/                # custom User, register/login/me, profile stats
+│   ├── books/                # Listing, Photo, BundleItem, Genre; libraries + market
+│   └── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
+└── frontend/
+    ├── package.json
+    ├── .env.example          # VITE_API_URL, VITE_WS_URL
+    └── src/
+        ├── api/              # axios client + JWT refresh interceptor
+        ├── pages/            # Landing (login/signup), Profile, Market, Messages
+        ├── components/
+        └── styles/
+```
+
+---
+
+## 4. Features (from the spec)
+
+### 4.1 Login / Sign Up (landing page)
+- First page a visitor sees. BookBazz logo + short intro paragraph about the platform.
+- Sign Up and Log In with **email + password**. Logged-in users are redirected to the Market/Profile.
+
+### 4.2 Profile
+- **Two libraries**: **Selling Library** (books I sell) and **Buying Library** (my wishlist).
+- **Add Book**: user chooses the target library, then fills **required** fields:
+  Title, Author, Condition, Language, Genre(s), Price, Photos (**min 1, max 10**).
+  Optional: Details (free text).
+- **ISBN barcode scanner**: scan with device camera → look up ISBN → pre-fill title/author (and genre if available).
+- **Bundle upload**: several books listed as one set (e.g. a full series), **cannot be bought separately**.
+  Choosing "Bundle" asks for **Series Name** + the list of individual titles in it.
+- **Library management**: open the full Selling or Buying library, sort **A–Z by Title or by Author**, delete listings.
+- **Transactions**: mark a book as **Sold** (selling library) or **Bought** (buying library) and record the **final price**.
+- **Stats dashboard** (auto-calculated):
+  total money spent, total money earned, number of books bought, number of books sold, top favorite genre.
+
+### 4.3 Book Market
+- All **active** listings from the **Selling** libraries of all users (books + bundles).
+- **30 listings per page.**
+- Search by **Book Title, Series Title, Author Name** — including titles/authors of books **inside bundles**
+  (the bundle is returned as one result).
+- Filters: **Language** (English, Hebrew, Russian, Other), **Genre**, **Condition**, **Bundles** (only bundles / exclude bundles).
+- Sort by **price** low→high, high→low.
+- From a listing, a user can **message the seller** (opens/creates a conversation linked to that listing).
+
+### 4.4 Messages
+- Conversation list with all active chats; a user can **delete a chat** (hides it for that user only).
+- Text messages + **photos** (upload from device or take with camera — `<input type="file" accept="image/*" capture>`).
+- Realtime via WebSocket.
+- **TRADE workflow (core feature)** — see section 6.
+
+---
+
+## 5. Data model (planned)
+
+```
+User (custom, AbstractUser, USERNAME_FIELD = "email")
+  email (unique), display_name, password (hashed), date_joined
+
+Genre
+  name (unique)                       # seeded fixed list
+
+Listing                               # one row per book OR bundle
+  owner          FK User
+  library        "SELL" | "BUY"
+  is_bundle      bool
+  title          str                  # for bundles = series name
+  author         str
+  condition      "NEW" | "LIKE_NEW" | "VERY_GOOD" | "GOOD" | "ACCEPTABLE"
+  language       "EN" | "HE" | "RU" | "OTHER"
+  genres         M2M Genre (≥1)
+  price          Decimal(8,2)
+  details        text, optional
+  isbn           str, optional
+  status         "ACTIVE" | "SOLD" | "BOUGHT"
+  final_price    Decimal, nullable    # set when marked SOLD/BOUGHT
+  closed_at      datetime, nullable
+  created_at, updated_at
+
+ListingPhoto
+  listing FK Listing, image, position  # 1..10 per listing (validated in serializer)
+
+BundleItem
+  listing FK Listing (is_bundle=True), title, author (optional), position
+
+Conversation
+  participants   M2M User (exactly 2)
+  listing        FK Listing, nullable  # the listing the chat started from
+  hidden_for     M2M User              # "delete chat" = hide for that user
+  created_at, last_message_at
+
+Message
+  conversation FK, sender FK User (null for system messages)
+  kind   "TEXT" | "IMAGE" | "SYSTEM" | "TRADE_REQUEST" | "TRADE_MATCHES" | "TRADE_SELECTION" | "TRADE_CONFIRMED"
+  text, image (optional), payload JSON (optional), created_at
+
+TradeRequest
+  conversation FK, initiator FK User, buyer FK User, seller FK User
+  status  "PENDING" | "DECLINED" | "MATCHING" | "AWAITING_BUYER" | "CONFIRMED" | "REJECTED" | "CANCELLED"
+  matched_listings  M2M Listing        # snapshot of matches at accept time
+  selected_listing  FK Listing, nullable
+  created_at, updated_at
+```
+
+**Buyer / seller in a conversation**: the **seller** is the owner of the conversation's `listing`;
+the **buyer** is the other participant. If a conversation has no listing, TRADE is disabled.
+
+---
+
+## 6. TRADE workflow (core feature — get this right)
+
+State machine on `TradeRequest`:
+
+1. **Request** — buyer *or* seller clicks **TRADE** in the chat → `TradeRequest(status=PENDING)` and a
+   `TRADE_REQUEST` message with **Yes / No** buttons is shown to the other participant.
+   Only one open (non-final) trade request per conversation at a time.
+2. **Response** — only the recipient can answer.
+   - **No** → `DECLINED`, system message: "<name> declined the trade request."
+   - **Yes** → match:
+     **buyer's SELLING library (ACTIVE) ∩ seller's BUYING library (ACTIVE)**,
+     matched on normalized **title** (case-insensitive, trimmed, extra spaces collapsed);
+     a bundle matches a bundle by series name.
+     Post a `TRADE_MATCHES` message listing the matching books → status `MATCHING`.
+     If there are **no matches** → system message "No matching books found", status `CANCELLED`.
+3. **Selection** — only the **seller** picks one book from the matched list →
+   `TRADE_SELECTION` message with a confirm prompt to the buyer → status `AWAITING_BUYER`.
+4. **Confirmation** — only the **buyer** approves (or rejects):
+   - Approve → `CONFIRMED`, `TRADE_CONFIRMED` message finalizing the agreement.
+   - Reject → `REJECTED`, system message.
+
+All transitions are validated **server-side** (correct user, correct current status).
+Each transition is a REST endpoint; after saving, the server broadcasts the new message over the
+conversation's WebSocket group so both users see it instantly.
+Confirming a trade does **not** change any listing's status (decided by owner — the trade may still fall through).
+Users mark their own books Sold/Bought manually.
+
+---
+
+## 7. API (planned)
+
+Auth
+```
+POST /api/auth/register/          {email, display_name, password}
+POST /api/auth/login/             {email, password} -> {access, refresh}
+POST /api/auth/refresh/           {refresh} -> {access}
+GET  /api/auth/me/
+```
+Profile & libraries
+```
+GET    /api/profile/stats/                       spent, earned, bought_count, sold_count, top_genre
+GET    /api/listings/mine/?library=SELL|BUY&ordering=title|author
+POST   /api/listings/                            multipart (fields + photos[] + bundle_items[])
+GET    /api/listings/{id}/
+PATCH  /api/listings/{id}/
+DELETE /api/listings/{id}/
+POST   /api/listings/{id}/close/                 {final_price} -> SOLD (SELL) or BOUGHT (BUY)
+GET    /api/isbn/{isbn}/                         proxy to Open Library, returns {title, author, genres}
+GET    /api/genres/
+```
+Market
+```
+GET /api/market/?page=&search=&language=&genre=&condition=&is_bundle=&ordering=price|-price
+```
+Chat
+```
+GET    /api/conversations/
+POST   /api/conversations/                       {listing_id} -> get-or-create with listing owner
+DELETE /api/conversations/{id}/                  hide for current user
+GET    /api/conversations/{id}/messages/?before=
+POST   /api/conversations/{id}/messages/         text and/or image
+POST   /api/conversations/{id}/trade/            start trade
+POST   /api/trades/{id}/respond/                 {accept: bool}
+POST   /api/trades/{id}/select/                  {listing_id}      (seller)
+POST   /api/trades/{id}/confirm/                 {approve: bool}   (buyer)
+WS     /ws/chat/{conversation_id}/?token=<access JWT>
+```
+Only owners can edit/delete/close their listings. Market shows only `library=SELL, status=ACTIVE`.
+
+---
+
+## 8. Business rules & stats
+
+- Photos: **every listing** (Selling **and** Buying library) needs **at least 1 and at most 10** photos.
+  Images only, max ~5 MB each.
+- Price ≥ 0. Genres ≥ 1. Bundle needs a series name + ≥ 2 titles.
+- **Money earned** = sum of `final_price` of the user's SELL listings with status SOLD.
+- **Money spent** = sum of `final_price` of the user's BUY listings with status BOUGHT.
+- **Books sold / bought** = count of books in those listings, where **a bundle counts as the number of
+  books inside it** (a single book = 1, a 7-book bundle = 7).
+- **Top favorite genre** = most frequent genre across the user's BOUGHT + BUY-library listings (tie → alphabetical).
+- **Bundles in the Market**: a bundle is shown as **one card** (one listing). Its detail page lists every book inside it.
+  **Search also matches the books inside a bundle**: searching for a title or author that is, e.g., the 2nd book of a
+  bundle returns the bundle. (Search fields: `title`, `author`, `bundle_items__title`, `bundle_items__author`;
+  use `.distinct()` so the bundle appears once.)
+- **Sold / Bought is manual only.** Nothing (not a confirmed trade, not a chat) changes a listing's status
+  automatically — the deal may still be cancelled. Only the listing's owner presses **Sold** / **Bought**
+  on their own listing and enters the final price.
+- Market pagination: `PageNumberPagination`, `page_size = 30`.
+- Hebrew text: render user content with `dir="auto"` so Hebrew titles display right-to-left.
+
+### Decisions log
+- 2026-12-14: photos required (1–10) for all listings incl. wishlist; bundle counts as N books in stats,
+  shown as 1 card in market and found by its inner titles; Sold/Bought is set manually by the owner only.
+
+---
+
+## 9. Design
+
+- **Mascot / logo**: `design/logo_mascot.jpeg` — a round **orange** character with a smile reading an open white book,
+  thick **black** outlines, flat cartoon style. (The image is cropped at the left edge — ask for a clean version / redraw as SVG.)
+- **Font reference**: `design/font1.jpeg` — **"Ellak"** by Ideal Eksis, a chunky hand-drawn all-caps display font.
+  It is a **commercial font** — only use it if the owner has a license file. Fallback for headings:
+  a free Google Font with a similar feel (e.g. *Lilita One* or *Luckiest Guy*); body text: a readable sans (e.g. *Nunito*).
+  Use the display font for logo/headings only.
+- **Palette (taken from the references)**:
+  - Green `#2F8A43` (primary), dark green `#1E5E34`
+  - Cream `#F2F0C4` (background / text on green)
+  - Yellow `#F7C51E` (accents, buttons)
+  - Mascot orange `#F5A04A`, outline black `#1A1A1A`
+- Friendly, playful, rounded UI; mobile-friendly (the scanner and chat camera are used on phones).
+
+---
+
+## 10. Conventions
+
+- Backend apps: `users`, `books`, `chat`. Business logic (matching, stats, trade transitions) lives in
+  `services.py` per app, not in views — keeps it testable.
+- Every API view has permission classes; default `IsAuthenticated`, except register/login.
+- Write tests for: auth, listing validation, market filters/pagination, stats, **every trade transition**.
+- Commits: small, descriptive, present tense ("Add listing photo validation"). Push to `main` after each step.
+- Never commit: `.env`, `db.sqlite3`, `media/`, `node_modules/`, `venv/`, `__pycache__/`, `dist/`.
+- Owner is on **Windows** (PowerShell) — give Windows commands (`py`, `.\venv\Scripts\activate`).
+
+---
+
+## 11. Local development (target commands)
+
+```powershell
+# backend
+cd backend
+py -m venv venv
+.\venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+python manage.py migrate
+python manage.py seed_demo        # genres + demo users/listings
+python manage.py runserver        # http://127.0.0.1:8000  (admin at /admin)
+
+# frontend (new terminal)
+cd frontend
+npm install
+copy .env.example .env
+npm run dev                       # http://localhost:5173
+```
+
+---
+
+## 12. Roadmap / status
+
+- [ ] **Step 1** — Check Git/Python/Node, create public GitHub repo `bookbazz`, first push *(in progress)*
+- [ ] Step 2 — Django project skeleton, custom User, JWT auth endpoints, `.gitignore`, README
+- [ ] Step 3 — Books app: models, add/edit/delete listing, photos, bundles, libraries + sorting
+- [ ] Step 4 — Close listing (sold/bought) + profile stats
+- [ ] Step 5 — Market endpoint: search, filters, price sort, pagination 30
+- [ ] Step 6 — ISBN lookup endpoint (Open Library)
+- [ ] Step 7 — Chat: conversations, messages, images, Channels WebSocket
+- [ ] Step 8 — TRADE workflow + tests
+- [ ] Step 9 — React frontend: landing/auth, profile, add-book form + scanner, market, messages + trade UI
+- [ ] Step 10 — Seed/demo data, tests, lint
+- [ ] Step 11 — Deploy to Render (Postgres, Redis, Cloudinary), put live link + demo accounts in README
+
+**Environment facts (fill in):**
+- GitHub username: _TBD_
+- Repo URL: _TBD_
+- git / python / node versions: _TBD_
+- Live URL: _TBD_

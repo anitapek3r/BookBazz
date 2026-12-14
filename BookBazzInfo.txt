@@ -1,0 +1,93 @@
+BOOKBAZZ — Secondhand Book Buying, Selling, and Trading Platform
+================================================================================
+MAIN PAGES
+
+1. Login / Sign Up
+
+2. Profile
+
+3. Book Market
+
+4. Messages
+================================================================================
+1. LOGIN / SIGN UP PAGE
+================================================================================
+- Serves as the landing page when entering the website.
+
+- Displays the BookBazz logo alongside a brief introductory paragraph explaining the platform.
+
+- Provides options to either Sign Up for a new account or Log In using an email address and password.
+================================================================================
+2. PROFILE PAGE
+================================================================================
+- Dual Libraries: Divided into two distinct sections: a Selling Library and a Buying Library (wishlist).
+
+- Add Book Feature: Users select which library to upload a listing to and provide the following required fields:
+
+  * Book Title
+
+  * Author Name
+
+  * Condition
+
+  * Language
+
+  * Genre(s)
+
+  * Price
+
+  * Photos (minimum of 1 photo, up to 10 photos)
+
+  * Details Text Box: An optional description field for additional notes about the listing.
+
+- ISBN Barcode Scanner: An option to scan a book's barcode using a device camera to automatically populate the book's metadata.
+
+- Bundle Upload Feature: Allows sellers to list multiple books together as a single set (such as a complete book series) that cannot be purchased individually. Selecting the Bundle option prompts the user to enter the Series Name along with the individual titles included in the bundle.
+
+- Library Management & Sorting: Users can open either their full Selling or Buying Library and sort listings alphabetically (A–Z) by Book Title or Author Name, as well as delete existing listings.
+
+- Transaction Tracking & User Statistics: Users can mark specific books as Sold or Bought and record the final transaction price. The profile dashboard automatically calculates and displays personal analytics, including:
+
+  * Total money spent and total money earned
+
+  * Total number of books bought and sold
+
+  * Top favorite genre
+================================================================================
+3. BOOK MARKET
+================================================================================
+- Displays all active books and bundles listed for sale across the platform, paginated at 30 listings per page.
+
+- Search: Users can search listings by Book Title, Series Title, or Author Name.
+
+- Filtering & Sorting:
+
+  * Language: English, Hebrew, Russian, and Other
+
+  * Genre
+
+  * Condition
+
+  * Price Sort: Low to High, and High to Low
+  
+  * bundles
+================================================================================
+4. MESSAGES
+================================================================================
+- Chat Overview: Displays all active conversations, with an option to delete any chat thread.
+
+- Media Sharing: Users can upload existing photos or take new photos directly within a chat.
+
+- The TRADE Workflow (Core Feature):
+
+  1. Either the buyer or the seller can click the TRADE button inside a chat to send an interactive trade request.
+
+  2. The recipient can respond by clicking Yes or No:
+
+     * If No: An automated message is posted in the chat stating that the user declined the trade request.
+
+     * If Yes: The system automatically cross-references the Buyer's Selling Library against the Seller's Buying Library and posts all matching book titles directly into the chat.
+
+  3. The seller selects a desired book from the matched list, which sends a final confirmation prompt to the buyer.
+
+  4. Once the buyer approves the selection, a confirmation message is sent in the chat finalizing the trade agreement.

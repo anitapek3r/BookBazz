@@ -28,3 +28,6 @@ Thumbs.db
 
 # Any env file
 .env
+
+# screenshots saved by the Claude desktop app (not part of the project)
+Claude outputs/

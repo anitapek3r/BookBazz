@@ -10,12 +10,26 @@ on:
 
 jobs:
   backend:
-    name: Backend (Python ${{ matrix.python }})
+    name: Backend (Python ${{ matrix.python }}, ${{ matrix.db }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.14"] # the school's minimum and the version on the owner's computer
+        include:
+          - python: "3.12" # the school's minimum, on SQLite (the development database)
+            db: sqlite
+          - python: "3.14" # the version on Render and the owner's computer, on PostgreSQL (like production)
+            db: postgres
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bookbazz
+          POSTGRES_PASSWORD: bookbazz
+          POSTGRES_DB: bookbazz
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: backend
@@ -25,14 +39,19 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-          cache-dependency-path: backend/requirements-dev.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - name: Lint (ruff)
         run: ruff check .
       - name: Format check (black)
         run: black --check .
-      - name: Settings from .env.example (no secrets needed; SQLite, no AI key)
+      - name: Settings from .env.example (no secrets needed; no AI key)
         run: cp .env.example .env
+      - name: Use PostgreSQL
+        if: matrix.db == 'postgres'
+        run: echo "DATABASE_URL=postgresql://bookbazz:bookbazz@localhost:5432/bookbazz" >> .env
       - name: Migrations are up to date
         run: python manage.py makemigrations --check --dry-run
       - name: Tests (pytest)

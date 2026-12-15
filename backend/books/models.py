@@ -48,10 +48,11 @@ class Listing(models.Model):
     # For a bundle, `title` holds the series name.
     title = models.CharField(max_length=200)
     author = models.CharField(max_length=120)
-    condition = models.CharField(max_length=12, choices=Condition.choices)
+    condition = models.CharField(max_length=12, choices=Condition.choices, blank=True)  # required for books for sale
     language = models.CharField(max_length=5, choices=Language.choices)
     genres = models.ManyToManyField(Genre, related_name="listings")
-    price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(0)])
+    # Required for books for sale; the wishlist form only asks for cover, title, author, genres and language.
+    price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(0)], null=True, blank=True)
     details = models.TextField(blank=True)
     isbn = models.CharField(max_length=13, blank=True)
     # Wishlist (BUY) books: cover image from the Open Library Covers API (books/covers.py), "" if none found.

@@ -166,8 +166,11 @@ class Command(BaseCommand):
         genres = {g.name: g for g in Genre.objects.all()}
         for n, (owner, library, title, author, genre_names, price, condition, language, items) in enumerate(BOOKS):
             listing = Listing.objects.create(
-                owner=users[owner], library=library, title=title, author=author, price=Decimal(price),
-                condition=condition, language=language, is_bundle=bool(items),
+                owner=users[owner], library=library, title=title, author=author, language=language,
+                is_bundle=bool(items),
+                # the wishlist form has no price or condition (only cover, title, author, genres, language)
+                price=Decimal(price) if library == "SELL" else None,
+                condition=condition if library == "SELL" else "",
                 details="Demo listing — generated cover." if library == "SELL" else "",
                 **(wishlist_cover(title) if library == "BUY" else {}),
             )
@@ -184,8 +187,10 @@ class Command(BaseCommand):
         now = timezone.now()
         for n, (library, title, author, genre_names, price, months_ago, items) in enumerate(HISTORY):
             listing = Listing.objects.create(
-                owner=users["noa"], library=library, title=title, author=author, price=Decimal(price),
-                condition="GOOD", language="EN", is_bundle=bool(items),
+                owner=users["noa"], library=library, title=title, author=author, language="EN",
+                is_bundle=bool(items),
+                price=Decimal(price) if library == "SELL" else None,
+                condition="GOOD" if library == "SELL" else "",
                 status="SOLD" if library == "SELL" else "BOUGHT", final_price=Decimal(price),
                 closed_at=now - timedelta(days=30 * months_ago + 3),
                 **(wishlist_cover(title) if library == "BUY" else {}),

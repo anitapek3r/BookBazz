@@ -3,6 +3,7 @@ import json
 from django.db import transaction
 from rest_framework import serializers
 
+from .covers import COVER_HOST
 from .models import MAX_PHOTO_MB, MAX_PHOTOS, MIN_PHOTOS, BundleItem, Genre, Listing, ListingPhoto
 
 
@@ -90,9 +91,14 @@ class ListingSerializer(serializers.ModelSerializer):
             "genres", "genre_names", "price", "details", "isbn", "cover_url", "photos", "uploaded_photos",
             "bundle_items", "book_count", "status", "final_price", "closed_at", "created_at", "updated_at",
         )
-        read_only_fields = ("status", "final_price", "closed_at", "cover_url", "created_at", "updated_at")
+        read_only_fields = ("status", "final_price", "closed_at", "created_at", "updated_at")
         # Allow hyphens/spaces in the input; they are stripped in validate_isbn.
-        extra_kwargs = {"isbn": {"max_length": 20}}
+        extra_kwargs = {
+            "isbn": {"max_length": 20},
+            "condition": {"required": False},
+            "price": {"required": False},
+            "cover_url": {"required": False},
+        }
 
     def get_owner(self, obj):
         return owner_summary(obj)
@@ -123,8 +129,28 @@ class ListingSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("ISBN must have 10 or 13 digits.")
         return value
 
+    def validate_cover_url(self, value):
+        """Only covers picked from Open Library (GET /api/covers/search/) — never an arbitrary link."""
+        if value and not value.startswith(COVER_HOST):
+            raise serializers.ValidationError("Pick a cover from the Open Library results.")
+        return value
+
     def validate(self, attrs):
         creating = self.instance is None
+        library = attrs.get("library", getattr(self.instance, "library", None))
+        if library == Listing.Library.SELL:
+            # A book for sale needs a condition and a price; a wishlist book doesn't (and gets no Open Library cover).
+            condition = attrs.get("condition", getattr(self.instance, "condition", ""))
+            price = attrs["price"] if "price" in attrs else getattr(self.instance, "price", None)
+            missing = {}
+            if not condition:
+                missing["condition"] = "Choose the condition of your copy."
+            if price is None:
+                missing["price"] = "Enter a price."
+            if missing:
+                raise serializers.ValidationError(missing)
+            if attrs.get("cover_url"):
+                raise serializers.ValidationError({"cover_url": "Books for sale use your own photos."})
         is_bundle = attrs.get("is_bundle", getattr(self.instance, "is_bundle", False))
 
         if not creating:

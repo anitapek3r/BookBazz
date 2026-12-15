@@ -38,8 +38,12 @@ MAIN PAGES
 
   * Price
 
-  * Photos (minimum of 1 photo, up to 10 photos) — for books in the Selling Library. For the Buying Library
-    (wishlist) photos are optional: the book's cover is taken automatically from the Open Library Covers API.
+  * Photos (minimum of 1 photo, up to 10 photos)
+
+  Adding a book to the Buying Library (wishlist) is simpler: only a cover picture, the book name, the author,
+  the genre(s) and the language. While typing the title (or title + author), the site shows covers from the
+  Open Library Covers API and the user chooses one (or uploads their own picture). The Open Library covers are
+  used only for the wishlist.
 
   * Details Text Box: An optional description field for additional notes about the listing.
 
@@ -127,7 +131,9 @@ MAIN PAGES
   chat in that panel.
 
   1. Bazz asks what the user wants: "Something I'll like" (based on the wishlist and the genres they buy)
-     or "Try a new genre" (a genre they haven't read yet).
+     or "Try a new genre" (a genre they haven't read yet), or "Random books": Bazz asks for a genre
+     (a specific genre or any genre) and then the language, and shows 3 random books from the Market in that
+     genre and language (picked at random by the server, no AI needed; "Show me more" draws 3 others).
 
   2. Bazz asks in what language they want the book: English, Hebrew, Russian, Other or Any.
 

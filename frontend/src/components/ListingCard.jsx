@@ -10,7 +10,7 @@ export default function ListingCard({ listing, showPrice = true }) {
         <BookCover src={listing.cover_photo} size={70} />
         {listing.is_bundle && <span className="tag tag-bundle">Bundle of {listing.book_count}</span>}
       </div>
-      {showPrice && <span className="sticker">{formatPrice(listing.price)}</span>}
+      {showPrice && listing.price != null && <span className="sticker">{formatPrice(listing.price)}</span>}
       <p className="title" dir="auto">
         {listing.title}
       </p>

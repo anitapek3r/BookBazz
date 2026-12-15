@@ -1,6 +1,6 @@
-import LOGO_MASCOT_HIDING_SRC from "../assets/logo-mascot-hiding.webp";
-import LOGO_MASCOT_SRC from "../assets/logo-mascot.webp";
-import MASCOT_SRC from "../assets/mascot.webp";
+import LOGO_MASCOT_HIDING_SRC from "../assets/logo-mascot-hiding.png";
+import LOGO_MASCOT_SRC from "../assets/logo-mascot.png";
+import MASCOT_SRC from "../assets/mascot.png";
 
 /**
  * The BookBazz logo. Two layouts:

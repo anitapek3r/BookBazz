@@ -1,5 +1,5 @@
-import hidingUrl from "../assets/mascot-hiding.webp";
-import readingUrl from "../assets/mascot.webp";
+import hidingUrl from "../assets/mascot-hiding.png";
+import readingUrl from "../assets/mascot.png";
 
 /**
  * Bazz, the BookBazz mascot on its own (everywhere except the logo): the owner's standalone drawings.

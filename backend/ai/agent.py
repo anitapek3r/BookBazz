@@ -3,8 +3,9 @@ The AI book agent ("Find me a book" on the Explore My Stats page).
 
 It only ever recommends listings that are for sale in the BookBazz Market right now:
 
-1. The user picks a mode — "like" (something I'll like) or "new" (try a genre I haven't read) — and a language
-   ("Show me more" repeats it with the ids already shown in `exclude`).
+1. The user picks a mode — "like" (something I'll like), "new" (try a genre I haven't read) or "random" (surprise
+   me, optionally in one genre) — and a language ("Show me more" repeats it with the ids already shown in `exclude`).
+   "random" needs no AI: random_suggest() draws 3 books at random from the same Market candidates.
 2. We build a taste profile from their Buying library: wishlist titles/authors, genres they buy, what they bought.
 3. Gemini gets the profile and two tools:
      search_market(text?, genre?)  -> runs a real Market search (language and the user's own books enforced here)
@@ -20,6 +21,7 @@ Result: {"source": "gemini"|"builtin", "message": str, "suggestions": [{"listing
 
 import json
 import logging
+import random
 import re
 from collections import Counter
 
@@ -31,7 +33,7 @@ from . import gemini
 
 log = logging.getLogger(__name__)
 
-MODES = ("like", "new")
+MODES = ("like", "new", "random")
 LANGUAGES = ("EN", "HE", "RU", "OTHER", "ANY")
 MAX_SUGGESTIONS = 3
 MAX_SEARCHES = 4
@@ -310,10 +312,36 @@ def builtin_suggest(user, mode: str, language: str, profile: dict, exclude=()) -
 # --------------------------------------------------------------------------- entry point
 
 
-def suggest(user, mode: str, language: str, exclude=()) -> dict:
-    """`exclude`: listing ids already shown in this chat ("Show me more")."""
+def random_suggest(user, language: str, genre: Genre | None, profile: dict, exclude=()) -> dict:
+    """Up to 3 random Market books (optionally in one genre) — same rules: for sale now, not mine, not bought."""
+    qs = market_candidates(user, language, exclude)
+    if genre is not None:
+        qs = qs.filter(genres=genre).distinct()
+    ids = [pk for pk, title in qs.values_list("id", "title") if normalize(title) not in profile["_bought_titles"]]
+    picked = random.sample(ids, min(MAX_SUGGESTIONS, len(ids)))
+    by_id = qs.in_bulk(picked)
+    kind = f"{genre.name} " if genre else ""
+    suggestions = []
+    for pk in picked:
+        listing = by_id[pk]
+        genres = [g.name for g in listing.genres.all()]
+        reason = f"A random {genre.name} pick." if genre else f"A random pick: {', '.join(genres) or 'a surprise'}."
+        suggestions.append({"listing": listing, "reason": reason})
+    if suggestions:
+        message = f"Here are {len(suggestions)} random {kind}books in {LANGUAGE_NAMES[language]}:"
+    elif exclude:
+        message = f"That's every {kind}book in {LANGUAGE_NAMES[language]} in the Market right now. Try another genre!"
+    else:
+        message = f"There are no {kind}books in {LANGUAGE_NAMES[language]} for sale right now. Try another genre!"
+    return {"source": "random", "message": message, "suggestions": suggestions}
+
+
+def suggest(user, mode: str, language: str, exclude=(), genre: Genre | None = None) -> dict:
+    """`exclude`: listing ids already shown in this chat ("Show me more"). `genre`: only for mode "random"."""
     profile = taste_profile(user)
     exclude = set(exclude)
+    if mode == "random":
+        return random_suggest(user, language, genre, profile, exclude)
     if gemini.enabled():
         try:
             return gemini_suggest(user, mode, language, profile, exclude)

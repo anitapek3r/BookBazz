@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
-import agentMascot from "../assets/agent-mascot.webp";
-import agentMascotWave from "../assets/agent-mascot-wave.webp";
+import agentMascot from "../assets/agent-mascot.png";
+import agentMascotWave from "../assets/agent-mascot-wave.png";
 import { formatPrice, languageLabel } from "../lib/labels";
 import BookCover from "./BookCover";
 import Mascot from "./Mascot";
@@ -10,6 +10,7 @@ import Mascot from "./Mascot";
 const MODES = [
   ["like", "Something I'll like"],
   ["new", "Try a new genre"],
+  ["random", "Random books"],
 ];
 const LANGS = [
   ["EN", "English"],
@@ -22,13 +23,16 @@ const GREETING = { from: "bazz", text: "Hi, I'm Bazz! I can find you a book that
 
 /**
  * The AI book agent, shown in its own panel on Explore My Stats. Press the waving mascot to open a small chat:
- * Bazz asks what you want (like / new genre), then which language, then POST /api/agent/suggest/
- * returns up to 3 Market listings with a reason for each (Gemini AI, or the built-in matcher as a fallback).
+ * Bazz asks what you want (like / new genre / random), for "random" which genre (or any), then which language,
+ * then POST /api/agent/suggest/ returns up to 3 Market listings with a reason for each
+ * (Gemini AI or the built-in matcher; random picks need no AI).
  */
 export default function BookAgent() {
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState("mode"); // mode | language | loading | done
+  const [step, setStep] = useState("mode"); // mode | genre | language | loading | done
   const [mode, setMode] = useState(null);
+  const [genre, setGenre] = useState(null); // {id, name} for "random"; null = any genre
+  const [genres, setGenres] = useState([]);
   const [messages, setMessages] = useState([GREETING]);
   const panel = useRef(null);
   const launcher = useRef(null);
@@ -40,6 +44,11 @@ export default function BookAgent() {
     else if (opened.current) launcher.current?.focus();
     opened.current = open;
   }, [open]);
+  useEffect(() => {
+    if (open && genres.length === 0) {
+      api.get("/genres/").then((res) => setGenres(res.data)).catch(() => {});
+    }
+  }, [open, genres.length]);
   useEffect(() => {
     // keep the newest message in view (scroll the chat only, not the whole page)
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -53,7 +62,18 @@ export default function BookAgent() {
 
   function chooseMode(value, label) {
     setMode(value);
+    if (value === "random") {
+      say({ from: "me", text: label }, { from: "bazz", text: "Random it is! From which genre?" });
+      setStep("genre");
+      return;
+    }
     say({ from: "me", text: label }, { from: "bazz", text: "In what language do you want the book?" });
+    setStep("language");
+  }
+
+  function chooseGenre(chosen) {
+    setGenre(chosen);
+    say({ from: "me", text: chosen ? chosen.name : "Any genre" }, { from: "bazz", text: "And in what language?" });
     setStep("language");
   }
 
@@ -63,7 +83,9 @@ export default function BookAgent() {
     // "Show me more": skip every book Bazz already showed in this chat
     const exclude = more ? messages.flatMap((m) => (m.suggestions || []).map((s) => s.listing.id)) : [];
     try {
-      const res = await api.post("/agent/suggest/", { mode: chosenMode, language, exclude });
+      const body = { mode: chosenMode, language, exclude };
+      if (chosenMode === "random") body.genre = genre?.id ?? null;
+      const res = await api.post("/agent/suggest/", body);
       say({ from: "bazz", text: res.data.message, suggestions: res.data.suggestions, source: res.data.source, language });
     } catch (err) {
       say({ from: "bazz", text: `Oops, something went wrong: ${errorMessage(err)}`, retry: { language, label } });
@@ -73,6 +95,7 @@ export default function BookAgent() {
 
   function restart() {
     setMode(null);
+    setGenre(null);
     setMessages([GREETING]);
     setStep("mode");
   }
@@ -137,6 +160,29 @@ export default function BookAgent() {
                   {label}
                 </button>
               ))}
+            {step === "genre" && (
+              <>
+                <button type="button" className="btn btn-small" onClick={() => chooseGenre(null)}>
+                  Any genre
+                </button>
+                <select
+                  className="agent-genre-select"
+                  aria-label="Choose a genre"
+                  value=""
+                  onChange={(e) => {
+                    const chosen = genres.find((g) => String(g.id) === e.target.value);
+                    if (chosen) chooseGenre(chosen);
+                  }}
+                >
+                  <option value="">Choose a genre…</option>
+                  {genres.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
             {step === "language" &&
               LANGS.map(([value, label]) => (
                 <button key={value} type="button" className="btn btn-small" onClick={() => chooseLanguage(value, label)}>
@@ -196,7 +242,11 @@ function AgentMessage({ message, onRetry }) {
       )}
       {message.source && (
         <p className="agent-source muted">
-          {message.source === "gemini" ? "Picked by Gemini AI from the Market" : "Picked by Bazz's built-in matcher"}
+          {message.source === "gemini"
+            ? "Picked by Gemini AI from the Market"
+            : message.source === "random"
+              ? "Picked at random from the Market"
+              : "Picked by Bazz's built-in matcher"}
         </p>
       )}
       {message.retry && (

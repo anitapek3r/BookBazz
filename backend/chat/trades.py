@@ -288,9 +288,8 @@ def confirm(trade: TradeRequest, user, approve: bool) -> TradeRequest:
     buyer_gives = trade.selected_listing
     services.post_system_message(
         trade.conversation,
-        f"🤝 Trade agreed! {trade.seller.display_name} gives “{seller_gives.title if seller_gives else '(deleted)'}” "
-        f"and {trade.buyer.display_name} gives “{buyer_gives.title if buyer_gives else '(deleted)'}”. "
-        "Arrange the exchange here, then mark the books as sold/bought in your profiles.",
+        f"Trade agreed! {trade.seller.display_name} gives “{seller_gives.title if seller_gives else '(deleted)'}” "
+        f"and {trade.buyer.display_name} gives “{buyer_gives.title if buyer_gives else '(deleted)'}”.",
         kind=Message.Kind.TRADE_CONFIRMED,
         payload={
             "trade_id": trade.id,

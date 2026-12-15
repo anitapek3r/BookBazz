@@ -9,12 +9,13 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.filters import SearchFilter
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from django_filters.rest_framework import DjangoFilterBackend
 
 from .models import MAX_PHOTOS, MIN_PHOTOS, Genre, Listing, ListingPhoto
 from .permissions import IsOwnerOrReadOnly
 from . import isbn as isbn_lookup
-from . import services
+from . import covers, services
 from users import places
 from .filters import MarketFilter, MarketOrderingFilter
 from .serializers import (
@@ -111,12 +112,14 @@ class ListingViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         listing = serializer.save(owner=self.request.user)
-        services.refresh_cover(listing)
+        if not listing.cover_url and not listing.photos.exists():
+            services.refresh_cover(listing)  # wishlist book, no cover picked: use Open Library's best match
 
     def perform_update(self, serializer):
         before = (serializer.instance.title, serializer.instance.author, serializer.instance.isbn)
         listing = serializer.save()
-        if (listing.title, listing.author, listing.isbn) != before:
+        picked = "cover_url" in serializer.validated_data
+        if not picked and (listing.title, listing.author, listing.isbn) != before:
             services.refresh_cover(listing)
 
     # ------------------------------------------------------------------ sold / bought
@@ -171,6 +174,32 @@ class ListingViewSet(viewsets.ModelViewSet):
         photo.image.delete(save=False)
         photo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CoverSearchThrottle(UserRateThrottle):
+    rate = "30/min"
+
+
+class CoverSearchView(generics.GenericAPIView):
+    """
+    GET /api/covers/search/?title=dune&author=herbert — covers from Open Library to choose from for a wishlist book.
+    -> {"results": [{cover_url, thumb_url, title, author, year}]}   (up to 12)   · 503 if Open Library is down
+    """
+
+    throttle_classes = [CoverSearchThrottle]
+
+    def get(self, request):
+        title = request.query_params.get("title", "")
+        if len(title.strip()) < 2:
+            raise ValidationError({"title": "Type at least 2 letters of the title."})
+        try:
+            results = covers.search_covers(title, request.query_params.get("author", ""))
+        except isbn_lookup.LookupUnavailable:
+            return Response(
+                {"detail": "Open Library is not responding. Try again, or upload your own photo."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        return Response({"results": results})
 
 
 class StatsView(generics.GenericAPIView):

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { errorMessage, mediaUrl } from "../api/client";
+import CoverPicker from "../components/CoverPicker";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
 import { CONDITIONS, LANGUAGES } from "../lib/labels";
@@ -22,6 +23,7 @@ const EMPTY = {
   price: "",
   details: "",
   isbn: "",
+  cover_url: "",
   bundle_items: [
     { title: "", author: "" },
     { title: "", author: "" },
@@ -75,6 +77,9 @@ export default function ListingForm() {
           price: l.price,
           details: l.details,
           isbn: l.isbn,
+          cover_url: l.cover_url || "",
+          price: l.price ?? "",
+          condition: l.condition || "",
           bundle_items: l.bundle_items.length ? l.bundle_items.map(({ title, author }) => ({ title, author })) : EMPTY.bundle_items,
           status: l.status,
           owner: l.owner,
@@ -106,6 +111,10 @@ export default function ListingForm() {
       author: book.author || f.author,
       genres: book.genre_ids?.length ? book.genre_ids : f.genres,
     }));
+    if (wishlist) {
+      setNotice(`Filled in from the barcode: “${book.title}”. Now choose its cover below.`);
+      return; // the wishlist has no Details text
+    }
     setNotice(`Filled in from the barcode: “${book.title}”. Check the details and add your own photos.`);
     // Then ask for a short "Details" text written from the book's description (AI if available).
     setDetailsNote("Writing the details from the book's description…");
@@ -196,10 +205,10 @@ export default function ListingForm() {
     if (!form.author.trim()) return "Enter the author.";
     if (form.is_bundle && form.bundle_items.filter((b) => b.title.trim()).length < 2)
       return "A bundle needs at least 2 books. Enter their titles.";
-    if (!form.condition) return "Choose the condition.";
+    if (!wishlist && !form.condition) return "Choose the condition.";
     if (!form.language) return "Choose the language.";
     if (!form.genres.length) return "Choose at least one genre.";
-    if (form.price === "" || Number(form.price) < 0) return "Enter a price (0 or more).";
+    if (!wishlist && (form.price === "" || Number(form.price) < 0)) return "Enter a price (0 or more).";
     if (!wishlist && photoCount < 1) return "Add at least one photo of your copy.";
     return "";
   }
@@ -219,7 +228,16 @@ export default function ListingForm() {
       .map((b) => ({ title: b.title.trim(), author: b.author.trim() }));
     try {
       let listingId = id;
-      if (editing) {
+      if (editing && wishlist) {
+        // the wishlist form: cover, title, author, genres, language
+        await api.patch(`/listings/${id}/`, {
+          title: form.title,
+          author: form.author,
+          language: form.language,
+          genres: form.genres,
+          cover_url: form.cover_url,
+        });
+      } else if (editing) {
         await api.patch(`/listings/${id}/`, {
           title: form.title,
           author: form.author,
@@ -233,8 +251,11 @@ export default function ListingForm() {
         });
       } else {
         const data = new FormData();
-        for (const key of ["library", "title", "author", "condition", "language", "price", "details", "isbn"]) {
-          data.append(key, form[key]);
+        const keys = wishlist
+          ? ["library", "title", "author", "language", "isbn", "cover_url"]
+          : ["library", "title", "author", "condition", "language", "price", "details", "isbn"];
+        for (const key of keys) {
+          if (form[key] !== "") data.append(key, form[key]);
         }
         data.append("is_bundle", form.is_bundle ? "true" : "false");
         form.genres.forEach((g) => data.append("genres", g));
@@ -298,13 +319,20 @@ export default function ListingForm() {
                 ["BUY", "Wishlist", "Books you want to buy"],
               ].map(([value, label, hint]) => (
                 <label key={value} className={`choice ${form.library === value ? "selected" : ""}`}>
-                  <input type="radio" name="library" value={value} checked={form.library === value} onChange={onField} />
+                  <input
+                    type="radio"
+                    name="library"
+                    value={value}
+                    checked={form.library === value}
+                    onChange={() => setForm((f) => ({ ...f, library: value, is_bundle: value === "BUY" ? false : f.is_bundle }))}
+                  />
                   <span className="choice-label">{label}</span>
                   <span className="choice-hint">{hint}</span>
                 </label>
               ))}
             </fieldset>
 
+            {!wishlist && (
             <fieldset className="choice-row">
               <legend>One book or a bundle?</legend>
               {[
@@ -318,6 +346,7 @@ export default function ListingForm() {
                 </label>
               ))}
             </fieldset>
+            )}
           </section>
         )}
 
@@ -382,6 +411,7 @@ export default function ListingForm() {
           )}
 
           <div className="field-row">
+            {!wishlist && (
             <div className="field">
               <label htmlFor="condition">Condition</label>
               <select id="condition" name="condition" value={form.condition} onChange={onField}>
@@ -393,6 +423,7 @@ export default function ListingForm() {
                 ))}
               </select>
             </div>
+            )}
             <div className="field">
               <label htmlFor="language">Language</label>
               <select id="language" name="language" value={form.language} onChange={onField}>
@@ -404,10 +435,12 @@ export default function ListingForm() {
                 ))}
               </select>
             </div>
-            <div className="field">
-              <label htmlFor="price">{wishlist ? "Most you'd pay (₪)" : "Price (₪)"}</label>
-              <input id="price" name="price" type="number" min="0" step="0.5" inputMode="decimal" value={form.price} onChange={onField} />
-            </div>
+            {!wishlist && (
+              <div className="field">
+                <label htmlFor="price">Price (₪)</label>
+                <input id="price" name="price" type="number" min="0" step="0.5" inputMode="decimal" value={form.price} onChange={onField} />
+              </div>
+            )}
           </div>
 
           <fieldset className="field">
@@ -422,13 +455,14 @@ export default function ListingForm() {
             </div>
           </fieldset>
 
-          {!form.is_bundle && (
+          {!form.is_bundle && !wishlist && (
             <div className="field">
               <label htmlFor="isbn">ISBN (optional)</label>
               <input id="isbn" name="isbn" type="text" inputMode="numeric" maxLength={20} value={form.isbn} onChange={onField} />
             </div>
           )}
 
+          {!wishlist && (
           <div className="field">
             <label htmlFor="details">Details (optional)</label>
             <textarea
@@ -446,18 +480,33 @@ export default function ListingForm() {
               </p>
             )}
           </div>
+          )}
         </section>
+
+        {wishlist && (
+          <section className="panel form-section">
+            <div className="section-head">
+              <h2>Cover</h2>
+            </div>
+            <CoverPicker
+              title={form.title}
+              author={form.author}
+              value={form.cover_url}
+              onChange={(url) => set("cover_url", url)}
+            />
+          </section>
+        )}
 
         <section className="panel form-section">
           <div className="section-head">
-            <h2>{wishlist ? "Photos (optional)" : "Photos"}</h2>
+            <h2>{wishlist ? "Or upload your own cover photo" : "Photos"}</h2>
             <span className="muted">
               {photoCount} of {MAX_PHOTOS}
             </span>
           </div>
           <p className="hint">
             {wishlist
-              ? `No photo needed: we find the book's cover on Open Library when you save. You can still add up to ${MAX_PHOTOS} photos (max ${MAX_MB} MB each).`
+              ? `Optional, if none of the covers above fit. Max ${MAX_MB} MB.`
               : `At least 1, up to ${MAX_PHOTOS}. The first photo is the cover. Max ${MAX_MB} MB each.`}
           </p>
           <div className="photo-grid">

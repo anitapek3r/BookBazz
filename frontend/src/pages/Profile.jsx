@@ -10,7 +10,7 @@ import PickupCities from "../components/PickupCities";
 import Spinner from "../components/Spinner";
 import { conditionLabel, formatDate, formatPrice } from "../lib/labels";
 import { LIBRARY_SORTS } from "./UserProfile";
-import profilePic from "../assets/profile-pic.webp";
+import profilePic from "../assets/profile-pic.png";
 import "../styles/profile.css";
 
 /** My profile: stats, Selling library and Wishlist (Buying library) with all the management actions. */
@@ -207,7 +207,7 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
         </span>
         <span className="my-book-meta">
           {listing.is_bundle && <span className="tag tag-bundle">Bundle of {listing.book_count}</span>}
-          <span className="tag">{conditionLabel(listing.condition)}</span>
+          {listing.condition && <span className="tag">{conditionLabel(listing.condition)}</span>}
           {!active && (
             <span className="tag tag-closed">
               {listing.status === "SOLD" ? "Sold" : "Bought"} for {formatPrice(listing.final_price)} on{" "}
@@ -216,7 +216,7 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
           )}
         </span>
       </div>
-      <span className="sticker">{formatPrice(listing.price)}</span>
+      {listing.price != null ? <span className="sticker">{formatPrice(listing.price)}</span> : <span aria-hidden="true" />}
       <div className="my-book-actions">
         {active ? (
           <>
@@ -246,7 +246,7 @@ function CloseDialog({ listing, onDone }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (listing) {
-      setPrice(String(Number(listing.price)));
+      setPrice(listing.price != null ? String(Number(listing.price)) : "");
       setError("");
     }
   }, [listing]);

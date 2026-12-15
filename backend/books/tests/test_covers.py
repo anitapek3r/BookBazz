@@ -38,3 +38,56 @@ def test_open_library_down_is_not_cached(monkeypatch):
     assert covers.find_cover_url("", "Dune", "") == ""
     use_fake_http(monkeypatch, lambda url: {"docs": [{"cover_i": 7}]})
     assert covers.find_cover_url("", "Dune", "").endswith("/7-L.jpg")  # tried again, not stuck on ""
+
+
+# ------------------------------------------------------------------ choosing a cover: GET /api/covers/search/
+
+import pytest  # noqa: E402
+from django.contrib.auth import get_user_model  # noqa: E402
+from rest_framework.test import APIClient  # noqa: E402
+
+SEARCH = "/api/covers/search/"
+
+
+@pytest.fixture
+def api(db):
+    user = get_user_model().objects.create_user(email="d@example.com", password="x-Strong-pass-1", display_name="D")
+    client = APIClient()
+    client.force_authenticate(user)
+    return client
+
+
+def test_search_lists_covers_to_choose(api, monkeypatch):
+    seen = []
+
+    def get_json(url):
+        seen.append(url)
+        return {"docs": [
+            {"cover_i": 1, "title": "Dune", "author_name": ["Frank Herbert"], "first_publish_year": 1965},
+            {"title": "Dune (no cover)"},
+            {"cover_i": 1, "title": "Dune duplicate"},
+            {"cover_i": 2, "title": "Dune Messiah", "author_name": ["Frank Herbert", "B", "C"]},
+        ]}
+
+    monkeypatch.setattr(covers, "_get_json", get_json)
+    res = api.get(SEARCH, {"title": "dune", "author": "herbert"})
+    assert res.status_code == 200
+    assert res.data["results"] == [
+        {"cover_url": "https://covers.openlibrary.org/b/id/1-L.jpg", "thumb_url": "https://covers.openlibrary.org/b/id/1-M.jpg",
+         "title": "Dune", "author": "Frank Herbert", "year": 1965},
+        {"cover_url": "https://covers.openlibrary.org/b/id/2-L.jpg", "thumb_url": "https://covers.openlibrary.org/b/id/2-M.jpg",
+         "title": "Dune Messiah", "author": "Frank Herbert, B", "year": None},
+    ]
+    assert "title=dune" in seen[0] and "author=herbert" in seen[0]
+
+
+def test_search_needs_a_title(api):
+    assert api.get(SEARCH, {"title": "d"}).status_code == 400
+
+
+def test_search_open_library_down(api, monkeypatch):
+    def down(url):
+        raise isbn.LookupUnavailable("down")
+
+    monkeypatch.setattr(covers, "_get_json", down)
+    assert api.get(SEARCH, {"title": "dune"}).status_code == 503

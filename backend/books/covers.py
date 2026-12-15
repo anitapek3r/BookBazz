@@ -1,5 +1,8 @@
 """
 Book covers for the wishlist (Buying library) from the free Open Library Covers API — no key needed.
+
+The wishlist form lets you choose a cover: search_covers(title, author) lists the editions' covers and the user
+picks one (saved as Listing.cover_url). If they pick none, find_cover_url() fills in the best match on save.
 https://openlibrary.org/dev/docs/api/covers
 
 A wishlist book is one you don't own yet, so instead of asking for a photo we find its cover:
@@ -17,6 +20,7 @@ from django.core.cache import cache
 from .isbn import LookupUnavailable, _get_json
 
 SEARCH_URL = "https://openlibrary.org/search.json"
+COVER_HOST = "https://covers.openlibrary.org/"
 COVER_URL = "https://covers.openlibrary.org/b/id/{cover_id}-L.jpg"
 CACHE_SECONDS = 60 * 60 * 24
 
@@ -50,3 +54,38 @@ def find_cover_url(isbn: str = "", title: str = "", author: str = "") -> str:
         return ""  # don't cache a failure: try again next time the listing is saved
     cache.set(key, url, CACHE_SECONDS)
     return url
+
+
+MAX_CHOICES = 12
+
+
+def search_covers(title: str, author: str = "") -> list[dict]:
+    """Covers to choose from: [{"cover_url", "thumb_url", "title", "author", "year"}], one per book found."""
+    title, author = " ".join(title.split()), " ".join(author.split())
+    if len(title) < 2:
+        return []
+    key = "covers:" + hashlib.sha1(f"{title}|{author}".lower().encode()).hexdigest()
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    params = {"title": title, "fields": "cover_i,title,author_name,first_publish_year", "limit": 40}
+    if author:
+        params["author"] = author
+    docs = _get_json(f"{SEARCH_URL}?{urllib.parse.urlencode(params)}").get("docs") or []  # LookupUnavailable -> view
+    results, seen = [], set()
+    for doc in docs:
+        cover_id = doc.get("cover_i")
+        if not cover_id or cover_id in seen:
+            continue
+        seen.add(cover_id)
+        results.append({
+            "cover_url": COVER_URL.format(cover_id=cover_id),
+            "thumb_url": COVER_URL.format(cover_id=cover_id).replace("-L.jpg", "-M.jpg"),
+            "title": doc.get("title", ""),
+            "author": ", ".join(doc.get("author_name", [])[:2]),
+            "year": doc.get("first_publish_year"),
+        })
+        if len(results) == MAX_CHOICES:
+            break
+    cache.set(key, results, CACHE_SECONDS)
+    return results

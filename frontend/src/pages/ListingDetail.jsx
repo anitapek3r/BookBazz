@@ -85,23 +85,27 @@ export default function ListingDetail() {
               by {listing.author}
             </p>
           </div>
-          <span className="sticker sticker-big" aria-label={`Price ${formatPrice(listing.price)}`}>
-            {formatPrice(listing.price)}
-          </span>
+          {listing.price != null && (
+            <span className="sticker sticker-big" aria-label={`Price ${formatPrice(listing.price)}`}>
+              {formatPrice(listing.price)}
+            </span>
+          )}
         </div>
 
         {wishlist && (
           <p className="wish-note">
             This book is on {mine ? "your" : `${listing.owner.display_name}'s`} wishlist
-            {!mine && ` — they'd pay up to ${formatPrice(listing.price)}`}.
+            {!mine && listing.price != null && ` — they'd pay up to ${formatPrice(listing.price)}`}.
           </p>
         )}
 
         <dl className="facts">
-          <div>
-            <dt>Condition</dt>
-            <dd>{conditionLabel(listing.condition)}</dd>
-          </div>
+          {listing.condition && (
+            <div>
+              <dt>Condition</dt>
+              <dd>{conditionLabel(listing.condition)}</dd>
+            </div>
+          )}
           <div>
             <dt>Language</dt>
             <dd>{languageLabel(listing.language)}</dd>

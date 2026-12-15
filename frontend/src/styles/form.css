@@ -246,3 +246,62 @@ fieldset.field legend {
     grid-column: 2;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Wishlist cover picker (Open Library covers)
+   -------------------------------------------------------------------------- */
+.cover-picker {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+.cover-picker p {
+  margin: 0;
+}
+.cover-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+}
+.cover-option {
+  position: relative;
+  padding: 0;
+  aspect-ratio: 2 / 3;
+  border: var(--line);
+  border-radius: 3px var(--radius-sm) var(--radius-sm) 3px;
+  background: var(--cream);
+  overflow: hidden;
+  cursor: pointer;
+}
+.cover-option img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cover-option:hover,
+.cover-option:focus-visible {
+  box-shadow: var(--pop);
+  transform: translate(-1px, -1px);
+}
+.cover-option.is-chosen {
+  outline: 4px solid var(--leaf);
+  outline-offset: 2px;
+}
+.cover-check {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--leaf);
+  color: var(--cream);
+  font-weight: 700;
+}
+.cover-credit {
+  font-size: 0.75rem;
+}

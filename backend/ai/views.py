@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from books import isbn as isbn_lookup
+from books.models import Genre
 from books.serializers import MarketListingSerializer
 
 from . import agent, details, gemini
@@ -14,7 +15,11 @@ class AgentThrottle(UserRateThrottle):
 
 
 class SuggestRequestSerializer(serializers.Serializer):
-    mode = serializers.ChoiceField(choices=agent.MODES, help_text='"like" = something I\'ll like, "new" = a new genre')
+    mode = serializers.ChoiceField(choices=agent.MODES, help_text='"like" = something I\'ll like, "new" = a new genre, "random" = random books')
+    genre = serializers.PrimaryKeyRelatedField(
+        queryset=Genre.objects.all(), required=False, allow_null=True, default=None,
+        help_text='Only for "random": a genre id, or null/omitted for any genre',
+    )
     language = serializers.ChoiceField(choices=agent.LANGUAGES)
     exclude = serializers.ListField(
         child=serializers.IntegerField(min_value=1), required=False, default=list, max_length=60,
@@ -24,8 +29,9 @@ class SuggestRequestSerializer(serializers.Serializer):
 
 class AgentSuggestView(GenericAPIView):
     """
-    POST /api/agent/suggest/  {"mode": "like"|"new", "language": "EN"|"HE"|"RU"|"OTHER"|"ANY", "exclude": [ids]?}
-    -> {"source": "gemini"|"builtin", "ai_enabled": bool, "message": str,
+    POST /api/agent/suggest/  {"mode": "like"|"new"|"random", "language": "EN"|"HE"|"RU"|"OTHER"|"ANY",
+                               "genre": <id>|null (random only), "exclude": [ids]?}
+    -> {"source": "gemini"|"builtin"|"random", "ai_enabled": bool, "message": str,
         "suggestions": [{"listing": <market card>, "reason": str}]}   (0-3, always books for sale right now)
     """
 
@@ -36,7 +42,7 @@ class AgentSuggestView(GenericAPIView):
         params = SuggestRequestSerializer(data=request.data)
         params.is_valid(raise_exception=True)
         data = params.validated_data
-        result = agent.suggest(request.user, data["mode"], data["language"], data["exclude"])
+        result = agent.suggest(request.user, data["mode"], data["language"], data["exclude"], data["genre"])
         context = {"request": request}
         return Response({
             "source": result["source"],

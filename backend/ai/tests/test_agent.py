@@ -250,3 +250,51 @@ def test_show_me_more_skips_books_already_shown(reader, seller):
     assert {s["listing"]["id"] for s in more["suggestions"]} == {b.id for b in books} - set(shown)
     done = client.post(URL, {"mode": "like", "language": "EN", "exclude": [b.id for b in books]}, format="json").data
     assert done["suggestions"] == [] and "everything" in done["message"]
+
+
+# ------------------------------------------------------------------ random books
+
+
+def test_random_picks_three_from_the_market_without_ai(ai_key, reader, seller):
+    books = {make(seller, f"Book {i}").id for i in range(5)}
+    make(seller, "Hebrew book", language="HE")
+    make(reader, "My own book")
+    fake = FakeGemini([])  # no replies scripted: any Gemini call would fail the test
+    with mock.patch("ai.gemini.urllib.request.urlopen", fake):
+        res = client_for(reader).post(URL, {"mode": "random", "language": "EN"}, format="json")
+    assert res.status_code == 200 and fake.requests == []
+    assert res.data["source"] == "random"
+    picks = [s["listing"]["id"] for s in res.data["suggestions"]]
+    assert len(picks) == 3 and len(set(picks)) == 3 and set(picks) <= books
+    assert res.data["message"].startswith("Here are 3 random books in English")
+
+
+def test_random_in_one_genre_and_show_me_more(reader, seller):
+    poems = {make(seller, f"Poems {i}", genres=("Poetry",)).id for i in range(4)}
+    make(seller, "Not poetry", genres=("Fantasy",))
+    poetry = Genre.objects.get(name="Poetry")
+    client = client_for(reader)
+    first = client.post(URL, {"mode": "random", "language": "ANY", "genre": poetry.id}, format="json").data
+    shown = [s["listing"]["id"] for s in first["suggestions"]]
+    assert len(shown) == 3 and set(shown) <= poems
+    assert first["suggestions"][0]["reason"] == "A random Poetry pick."
+    more = client.post(
+        URL, {"mode": "random", "language": "ANY", "genre": poetry.id, "exclude": shown}, format="json"
+    ).data
+    assert {s["listing"]["id"] for s in more["suggestions"]} == poems - set(shown)
+    done = client.post(
+        URL, {"mode": "random", "language": "ANY", "genre": poetry.id, "exclude": list(poems)}, format="json"
+    ).data
+    assert done["suggestions"] == [] and "every Poetry book" in done["message"]
+
+
+def test_random_skips_books_already_bought(reader, seller):
+    services.close_listing(make(reader, "Read it", library="BUY"), Decimal("10"))
+    make(seller, "Read it")
+    res = client_for(reader).post(URL, {"mode": "random", "language": "EN"}, format="json")
+    assert res.data["suggestions"] == [] and "no books in English" in res.data["message"]
+
+
+def test_random_unknown_genre_is_400(reader):
+    res = client_for(reader).post(URL, {"mode": "random", "language": "EN", "genre": 99999}, format="json")
+    assert res.status_code == 400

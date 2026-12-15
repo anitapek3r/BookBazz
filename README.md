@@ -119,6 +119,7 @@ pytest
 | POST | `/api/auth/refresh/` | – | `{refresh}` → new `access` token |
 | GET / PATCH | `/api/auth/me/` | Bearer | Current user / change display name |
 | GET | `/api/genres/` | – | List of genres |
+| GET | `/api/covers/search/?title=&author=` | Bearer | Open Library covers to choose from for a wishlist book |
 | GET | `/api/listings/?library=SELL\|BUY&ordering=title\|author\|-title\|-author\|newest&status=` | Bearer | My Selling or Buying library |
 | POST | `/api/listings/` | Bearer | Add a book or bundle (multipart form, see below) |
 | GET | `/api/listings/<id>/` | Bearer | One listing (mine, or anyone's active listing) |
@@ -133,7 +134,7 @@ pytest
 | GET / POST | `/api/profile/cities/` | Bearer | My pickup cities (max 5) / add one `{name, full_name, latitude, longitude}` |
 | DELETE | `/api/profile/cities/<id>/` | Bearer | Remove a pickup city |
 | GET | `/api/places/search/?q=haifa` | Bearer | Find a city on [OpenStreetMap](https://www.openstreetmap.org) (Nominatim) |
-| POST | `/api/agent/suggest/` | Bearer | AI book agent: `{mode: like\|new, language: EN\|HE\|RU\|OTHER\|ANY, exclude?: [ids]}` → up to 3 Market books + reasons |
+| POST | `/api/agent/suggest/` | Bearer | AI book agent: `{mode: like\|new\|random, language: EN\|HE\|RU\|OTHER\|ANY, genre?: id (random only), exclude?: [ids]}` → up to 3 Market books + reasons |
 | GET | `/api/users/<id>/` | Bearer | Someone's public profile (name, join date, counts — no email) |
 | GET | `/api/users/<id>/listings/?library=SELL\|BUY&ordering=title` | Bearer | Their active Selling library / wishlist |
 | GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 30 per page (see below) |
@@ -157,9 +158,10 @@ pytest
 **Add a listing** — `multipart/form-data` fields:
 `library` (SELL/BUY), `title`, `author`, `condition` (NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE),
 `language` (EN, HE, RU, OTHER), `genres` (genre id, repeat for several), `price`,
-`uploaded_photos` (1–10 image files for books for sale; 0–10 for the wishlist), optional `details`, `isbn`.
-Wishlist books get their cover automatically from the [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers)
-(by ISBN, else title + author) — returned as `cover_url`.
+`uploaded_photos` (1–10 image files), optional `details`, `isbn`.
+**Wishlist books** need only `library=BUY`, `title`, `author`, `language`, `genres`, plus a `cover_url` chosen from
+`GET /api/covers/search/?title=&author=` ([Open Library Covers API](https://openlibrary.org/dev/docs/api/covers))
+or an uploaded photo; without either, the best Open Library match is used.
 For a bundle: `is_bundle=true`, `title` = series name, and
 `bundle_items` = JSON list such as `[{"title": "Book 1", "author": "..."}, {"title": "Book 2"}]` (at least 2).
 
@@ -199,14 +201,14 @@ In development (`DEBUG=True`) you can also log in at `/admin/` and browse the AP
  AWAITING_BUYER ── Ben rejects ──► REJECTED
         │ Ben approves
         ▼
- CONFIRMED  ("🤝 Trade agreed! Sara gives “Dune” and Ben gives “The Hobbit”.")
+ CONFIRMED  ("Trade agreed! Sara gives “Dune” and Ben gives “The Hobbit”.")
 ```
 Every step posts a message in the chat and is pushed live to both users. Either side can cancel an open trade.
 Only one open trade per chat. Books are **not** marked sold automatically — each user does that in their profile.
 
 ## Bazz, the AI book agent
 
-On **Explore My Stats**, press the waving mascot (*Ask Bazz for help*) next to the genre chart. Bazz asks what you want (*something I'll like* or *try a new genre*)
+On **Explore My Stats**, press the waving mascot (*Ask Bazz for help*) next to the genre chart. Bazz asks what you want (*something I'll like*, *try a new genre* or *random books*: pick a genre or any genre, then 3 random Market books, no AI needed)
 and in which language, then:
 
 ```

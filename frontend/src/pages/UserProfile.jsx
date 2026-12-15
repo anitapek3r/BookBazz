@@ -8,7 +8,7 @@ import Pagination from "../components/Pagination";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
 import { formatDate } from "../lib/labels";
-import profilePic from "../assets/profile-pic.webp";
+import profilePic from "../assets/profile-pic.png";
 import "../styles/profile.css";
 
 export const LIBRARY_SORTS = [
@@ -99,7 +99,7 @@ export default function UserProfile() {
         <>
           <div className="book-grid">
             {books.results.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
+              <ListingCard key={listing.id} listing={listing} showPrice={library === "SELL"} />
             ))}
           </div>
           <Pagination page={page} count={books.count} onChange={(p) => set({ page: p })} />

@@ -300,3 +300,49 @@ def test_cannot_exceed_ten_photos(api, fantasy):
     lid = create(api, fantasy, n_photos=10).data["id"]
     res = api.post(f"{URL}{lid}/photos/", {"image": photo()}, format="multipart")
     assert res.status_code == 400
+
+
+# ------------------------------------------------------------------ simple wishlist form + picked covers
+
+
+def wishlist_data(genre, **overrides):
+    data = {"library": "BUY", "title": "Dune", "author": "Frank Herbert", "language": "EN", "genres": [genre.id]}
+    data.update(overrides)
+    return data
+
+
+def test_wishlist_needs_only_title_author_genres_language(api, fantasy):
+    res = api.post(URL, wishlist_data(fantasy), format="multipart")
+    assert res.status_code == 201, res.data
+    assert res.data["price"] is None and res.data["condition"] == ""
+
+
+def test_book_for_sale_still_needs_condition_and_price(api, fantasy):
+    data = book_data(fantasy)
+    data.pop("condition")
+    data.pop("price")
+    res = api.post(URL, data, format="multipart")
+    assert res.status_code == 400
+    assert "condition" in res.data and "price" in res.data
+
+
+def test_wishlist_keeps_the_cover_the_user_picked(api, fantasy, monkeypatch):
+    from books import covers
+
+    monkeypatch.setattr(covers, "_search_cover_id", lambda p: 999)  # would be the automatic pick
+    picked = "https://covers.openlibrary.org/b/id/123-L.jpg"
+    res = api.post(URL, wishlist_data(fantasy, cover_url=picked), format="multipart")
+    assert res.data["cover_url"] == picked
+    # picking another one when editing
+    other = "https://covers.openlibrary.org/b/id/456-L.jpg"
+    assert api.patch(f"{URL}{res.data['id']}/", {"cover_url": other}, format="json").data["cover_url"] == other
+
+
+def test_cover_must_come_from_open_library(api, fantasy):
+    res = api.post(URL, wishlist_data(fantasy, cover_url="https://evil.example.com/x.jpg"), format="multipart")
+    assert res.status_code == 400 and "cover_url" in res.data
+
+
+def test_books_for_sale_dont_take_open_library_covers(api, fantasy):
+    res = create(api, fantasy, cover_url="https://covers.openlibrary.org/b/id/1-L.jpg")
+    assert res.status_code == 400 and "cover_url" in res.data

@@ -1,9 +1,15 @@
 """
-ISBN lookup through the free Open Library Books API (no API key needed).
-https://openlibrary.org/dev/docs/api/books
+ISBN lookup for the Add Book form.
+
+1. Open Library Books API (free, no key) — https://openlibrary.org/dev/docs/api/books
+2. If Open Library doesn't know the book (common for Hebrew/Russian books) or is down: Google Books API
+   (free; works without a key, GOOGLE_BOOKS_API_KEY in .env raises the daily limit) —
+   https://developers.google.com/books/docs/v1/using
 
 lookup_isbn("978-0-261-10221-7") -> {"isbn", "title", "author", "authors", "genre_ids", "genre_names",
-                                      "subjects", "cover_url", "publish_date", "number_of_pages"}
+                                      "subjects", "cover_url", "publish_date", "number_of_pages", "source"}
+book_description(isbn) -> the publisher's description (Google Books, else Open Library works), used by
+                          ai/details.py to write the listing's "Details" text.
 """
 
 import json
@@ -12,11 +18,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from django.conf import settings
 from django.core.cache import cache
 
 from .models import Genre
 
 OPEN_LIBRARY_URL = "https://openlibrary.org/api/books"
+OPEN_LIBRARY_BASE = "https://openlibrary.org"
+GOOGLE_BOOKS_URL = "https://www.googleapis.com/books/v1/volumes"
 USER_AGENT = "BookBazz/1.0 (student project; https://github.com/anitapek3r/BookBazz)"
 TIMEOUT_SECONDS = 6
 CACHE_SECONDS = 60 * 60 * 24  # a book's data doesn't change; avoid calling Open Library twice
@@ -102,36 +111,68 @@ def match_genres(subjects: list[str], limit: int = MAX_SUGGESTED_GENRES) -> list
     return [by_name[name] for name in best if name in by_name]
 
 
-def _fetch(isbn: str) -> dict:
-    query = urllib.parse.urlencode({"bibkeys": f"ISBN:{isbn}", "format": "json", "jscmd": "data"})
-    request = urllib.request.Request(f"{OPEN_LIBRARY_URL}?{query}", headers={"User-Agent": USER_AGENT})
+def _get_json(url: str):
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
             return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return {}
+        raise LookupUnavailable("The book database is not responding. Fill in the details by hand.") from exc
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         raise LookupUnavailable("The book database is not responding. Fill in the details by hand.") from exc
 
 
-def lookup_isbn(raw: str) -> dict:
-    isbn = normalize_isbn(raw)
-    cache_key = f"isbn:{isbn}"
-    cached = cache.get(cache_key)
-    if cached is not None:
-        return cached
+def _fetch(isbn: str) -> dict:
+    """Open Library Books API, jscmd=data."""
+    query = urllib.parse.urlencode({"bibkeys": f"ISBN:{isbn}", "format": "json", "jscmd": "data"})
+    return _get_json(f"{OPEN_LIBRARY_URL}?{query}")
 
-    data = _fetch(isbn).get(f"ISBN:{isbn}")
-    if not data:
-        raise IsbnNotFound("No book found for this ISBN. Fill in the details by hand.")
 
+def _fetch_google(isbn: str) -> dict:
+    """Google Books volumes search by ISBN; returns the first volume's volumeInfo, or {}."""
+    params = {"q": f"isbn:{isbn}", "maxResults": 1}
+    key = getattr(settings, "GOOGLE_BOOKS_API_KEY", "")
+    if key:
+        params["key"] = key
+    data = _get_json(f"{GOOGLE_BOOKS_URL}?{urllib.parse.urlencode(params)}")
+    items = data.get("items") or []
+    return items[0].get("volumeInfo", {}) if items else {}
+
+
+def _from_open_library(isbn: str, data: dict) -> dict:
     title = data.get("title", "")
     if data.get("subtitle"):
         title = f"{title}: {data['subtitle']}"
     authors = [a.get("name", "") for a in data.get("authors", []) if a.get("name")]
     subjects = [s.get("name", "") for s in data.get("subjects", []) if s.get("name")]
-    genres = match_genres(subjects)
     cover = data.get("cover") or {}
+    return _result(
+        isbn, title, authors, subjects,
+        cover_url=cover.get("large") or cover.get("medium") or cover.get("small"),
+        publish_date=data.get("publish_date"), pages=data.get("number_of_pages"), source="open_library",
+    )
 
-    result = {
+
+def _from_google(isbn: str, info: dict) -> dict:
+    title = info.get("title", "")
+    if info.get("subtitle"):
+        title = f"{title}: {info['subtitle']}"
+    # Google categories look like "Fiction / Fantasy / Epic": split them into subjects for genre matching
+    subjects = [part.strip() for cat in info.get("categories", []) for part in cat.split("/") if part.strip()]
+    images = info.get("imageLinks") or {}
+    cover = images.get("thumbnail") or images.get("smallThumbnail")
+    return _result(
+        isbn, title, info.get("authors", []), subjects,
+        cover_url=cover.replace("http://", "https://") if cover else None,
+        publish_date=info.get("publishedDate"), pages=info.get("pageCount"), source="google_books",
+    )
+
+
+def _result(isbn, title, authors, subjects, *, cover_url, publish_date, pages, source) -> dict:
+    genres = match_genres(subjects)
+    return {
         "isbn": isbn,
         "title": title,
         "author": ", ".join(authors),
@@ -139,9 +180,71 @@ def lookup_isbn(raw: str) -> dict:
         "genre_ids": [g.id for g in genres],
         "genre_names": [g.name for g in genres],
         "subjects": subjects[:15],
-        "cover_url": cover.get("large") or cover.get("medium") or cover.get("small"),
-        "publish_date": data.get("publish_date"),
-        "number_of_pages": data.get("number_of_pages"),
+        "cover_url": cover_url,
+        "publish_date": publish_date,
+        "number_of_pages": pages,
+        "source": source,
     }
+
+
+def lookup_isbn(raw: str) -> dict:
+    """Open Library first, Google Books as the backup. Cached for a day."""
+    isbn = normalize_isbn(raw)
+    cache_key = f"isbn:{isbn}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    result, unavailable = None, None
+    try:
+        data = _fetch(isbn).get(f"ISBN:{isbn}")
+        if data:
+            result = _from_open_library(isbn, data)
+    except LookupUnavailable as exc:
+        unavailable = exc
+    if result is None:
+        try:
+            info = _fetch_google(isbn)
+            if info.get("title"):
+                result = _from_google(isbn, info)
+        except LookupUnavailable as exc:
+            unavailable = unavailable or exc
+    if result is None:
+        if unavailable:
+            raise unavailable
+        raise IsbnNotFound("No book found for this ISBN. Fill in the details by hand.")
     cache.set(cache_key, result, CACHE_SECONDS)
     return result
+
+
+def _open_library_description(isbn: str) -> str:
+    edition = _get_json(f"{OPEN_LIBRARY_BASE}/isbn/{isbn}.json")
+    texts = [edition.get("description")]
+    for work in edition.get("works", [])[:1]:
+        if work.get("key", "").startswith("/works/"):
+            texts.append(_get_json(f"{OPEN_LIBRARY_BASE}{work['key']}.json").get("description"))
+    for text in texts:
+        if isinstance(text, dict):
+            text = text.get("value")
+        if text and text.strip():
+            return text.strip()
+    return ""
+
+
+def book_description(raw: str) -> str:
+    """The book's own description (blurb), or "" — Google Books first (usually richer), then Open Library."""
+    isbn = normalize_isbn(raw)
+    cache_key = f"isbn-description:{isbn}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+    description = ""
+    for source in (lambda: _fetch_google(isbn).get("description", ""), lambda: _open_library_description(isbn)):
+        try:
+            description = (source() or "").strip()
+        except LookupUnavailable:
+            continue
+        if description:
+            break
+    cache.set(cache_key, description, CACHE_SECONDS)
+    return description

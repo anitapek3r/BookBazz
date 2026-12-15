@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
+import CityPicker from "../components/CityPicker";
 import EmptyState from "../components/EmptyState";
 import ListingCard from "../components/ListingCard";
 import Pagination from "../components/Pagination";
 import Spinner from "../components/Spinner";
 import { CONDITIONS, LANGUAGES } from "../lib/labels";
 import "../styles/market.css";
+
+const RADII = [10, 25, 50, 100];
 
 const SORTS = [
   ["newest", "Newest first"],
@@ -65,7 +68,10 @@ export default function Market() {
 
   const activeFilters =
     params.getAll("language").length + params.getAll("condition").length + params.getAll("genre").length +
-    (params.get("is_bundle") ? 1 : 0);
+    (params.get("is_bundle") ? 1 : 0) +
+    (params.get("near_lat") ? 1 : 0);
+  const nearName = params.get("near");
+  const radius = params.get("radius_km") || "25";
 
   return (
     <div className="page market">
@@ -151,6 +157,42 @@ export default function Market() {
             ))}
           </fieldset>
 
+          <fieldset className="near-filter">
+            <legend>Near a city</legend>
+            {nearName ? (
+              <>
+                <p className="near-chip">
+                  <span dir="auto">{nearName}</span>
+                  <button
+                    type="button"
+                    aria-label={`Stop filtering near ${nearName}`}
+                    onClick={() => change({ near: null, near_lat: null, near_lon: null, radius_km: null })}
+                  >
+                    ✕
+                  </button>
+                </p>
+                <label htmlFor="near-radius" className="visually-hidden">
+                  Distance
+                </label>
+                <select id="near-radius" value={radius} onChange={(e) => change({ radius_km: e.target.value })}>
+                  {RADII.map((km) => (
+                    <option key={km} value={km}>
+                      Within {km} km
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : (
+              <CityPicker
+                id="near-city"
+                label="Near a city"
+                onPick={(city) =>
+                  change({ near: city.name, near_lat: city.latitude, near_lon: city.longitude, radius_km: radius })
+                }
+              />
+            )}
+          </fieldset>
+
           <fieldset>
             <legend>Genre</legend>
             <div className="genre-list">
@@ -171,7 +213,9 @@ export default function Market() {
             <button
               type="button"
               className="btn btn-small"
-              onClick={() => change({ language: [], condition: [], genre: [], is_bundle: null })}
+              onClick={() =>
+                change({ language: [], condition: [], genre: [], is_bundle: null, near: null, near_lat: null, near_lon: null, radius_km: null })
+              }
             >
               Clear filters
             </button>
@@ -186,6 +230,7 @@ export default function Market() {
               <p className="muted results-count">
                 {data.count === 1 ? "1 listing" : `${data.count} listings`}
                 {params.get("search") && ` for “${params.get("search")}”`}
+                {nearName && ` within ${radius} km of ${nearName}`}
               </p>
               {data.results.length === 0 ? (
                 <EmptyState title="No books here yet">

@@ -1,9 +1,11 @@
-import { MASCOT_HIDING_SRC, MASCOT_SRC } from "./Mascot";
+import LOGO_MASCOT_HIDING_SRC from "../assets/logo-mascot-hiding.webp";
+import LOGO_MASCOT_SRC from "../assets/logo-mascot.webp";
+import MASCOT_SRC from "../assets/mascot.webp";
 
 /**
  * The BookBazz logo. Two layouts:
  *   placement="seat" (landing page): the mascot sits on top of the first "o", its back towards the "B".
- *   placement="end"  (top bar):      the mascot stands right after the word.
+ *   placement="end"  (top bar):      the clean standalone mascot sits right after the word.
  * Everything is sized in em, so it scales with the font size of its parent.
  * `hiding` swaps to the pose where the mascot hides its face behind the book (used while typing a password).
  * Both poses are always in the page, so the swap is instant (no image loading).
@@ -11,8 +13,8 @@ import { MASCOT_HIDING_SRC, MASCOT_SRC } from "./Mascot";
 function Poses() {
   return (
     <>
-      <img className="wordmark-mascot pose-reading" src={MASCOT_SRC} alt="" draggable="false" />
-      <img className="wordmark-mascot pose-hiding" src={MASCOT_HIDING_SRC} alt="" draggable="false" />
+      <img className="wordmark-mascot pose-reading" src={LOGO_MASCOT_SRC} alt="" draggable="false" />
+      <img className="wordmark-mascot pose-hiding" src={LOGO_MASCOT_HIDING_SRC} alt="" draggable="false" />
     </>
   );
 }
@@ -24,7 +26,7 @@ export default function Wordmark({ className = "", hiding = false, placement = "
       <span className={classes} aria-label="BookBazz" role="img">
         <span aria-hidden="true">BookBazz</span>
         <span className="wordmark-end-slot" aria-hidden="true">
-          <Poses />
+          <img className="wordmark-mascot" src={MASCOT_SRC} alt="" draggable="false" />
         </span>
       </span>
     );

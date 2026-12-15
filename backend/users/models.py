@@ -43,3 +43,27 @@ class User(AbstractUser):
 
     def __str__(self):
         return f"{self.display_name} <{self.email}>"
+
+
+MAX_PICKUP_CITIES = 5
+
+
+class PickupCity(models.Model):
+    """
+    A city where a seller can hand over books (up to MAX_PICKUP_CITIES per user).
+    Picked from OpenStreetMap search (users/places.py), so it has coordinates for "books near me" in the Market.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="pickup_cities")
+    name = models.CharField(max_length=100)  # short name shown on listings, e.g. "Haifa"
+    full_name = models.CharField(max_length=255, blank=True)  # e.g. "Haifa, Haifa District, Israel"
+    latitude = models.DecimalField(max_digits=9, decimal_places=6)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [models.UniqueConstraint(fields=["user", "name"], name="unique_city_per_user")]
+
+    def __str__(self):
+        return f"{self.name} ({self.user.display_name})"

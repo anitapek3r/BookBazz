@@ -22,8 +22,15 @@ def test_seed_demo_creates_readers_and_listings_once():
     call_command("seed_demo")
     assert User.objects.filter(email__endswith="@demo.bookbazz.app").count() == 4
     count = Listing.objects.count()
-    assert count == 22
-    assert all(listing.photos.count() == 1 for listing in Listing.objects.all())  # 1-10 photo rule holds
+    assert count == 22 + 8  # market/wishlist books + Noa's sold/bought history
+    # books for sale have their photo; wishlist books use an Open Library cover instead
+    assert all(listing.photos.count() == 1 for listing in Listing.objects.filter(library="SELL"))
+    assert all(
+        listing.photos.count() == 0 and listing.cover_url.startswith("https://covers.openlibrary.org/")
+        for listing in Listing.objects.filter(library="BUY")
+    )
+    from users.models import PickupCity
+    assert PickupCity.objects.count() == 6
     call_command("seed_demo")                      # second run does nothing
     assert Listing.objects.count() == count
     call_command("seed_demo", "--reset")           # reset recreates
@@ -41,3 +48,36 @@ def test_demo_data_has_trade_matches():
     # Daniel's Lord of the Rings bundle contains The Two Towers, on Maya's wishlist
     matches = trades.find_matches(daniel, maya)
     assert any(d["in_bundle"] for _, d in matches)
+
+
+@pytest.mark.django_db
+def test_demo_chats_wait_at_different_trade_steps():
+    from chat.models import Conversation, TradeRequest
+
+    call_command("seed_demo")
+    assert Conversation.objects.count() == 4
+    states = {(t.buyer.display_name, t.seller.display_name): t for t in TradeRequest.objects.all()}
+    noa_daniel = states[("Noa", "Daniel")]
+    assert noa_daniel.status == TradeRequest.Status.AWAITING_BUYER
+    assert noa_daniel.selected_listing.title == "Dune"
+    assert states[("Daniel", "Maya")].status == TradeRequest.Status.MATCHING
+    assert states[("Alex", "Maya")].status == TradeRequest.Status.PENDING
+    # a demo trade can be finished by a visitor: Noa approves
+    trades.confirm(noa_daniel, User.objects.get(email="noa@demo.bookbazz.app"), approve=True)
+    noa_daniel.refresh_from_db()
+    assert noa_daniel.status == TradeRequest.Status.CONFIRMED
+    # trades never change a listing's status (Sold/Bought is manual)
+    noa_daniel.refresh_from_db()
+    assert noa_daniel.seller_listing.status == Listing.Status.ACTIVE
+    assert noa_daniel.selected_listing.status == Listing.Status.ACTIVE
+
+
+@pytest.mark.django_db
+def test_demo_history_fills_explore_my_stats():
+    from books import services
+
+    call_command("seed_demo")
+    noa = User.objects.get(email="noa@demo.bookbazz.app")
+    insights = services.user_insights(noa)
+    assert insights["books_bought"] == 7 and insights["books_sold"] == 5  # bundles count their books
+    assert insights["genres_bought"][0] == {"genre": "Fantasy", "books": 4}

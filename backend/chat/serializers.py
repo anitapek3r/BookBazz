@@ -131,7 +131,6 @@ class ConversationSerializer(serializers.ModelSerializer):
         listing = obj.listing
         if listing is None:
             return None  # the listing was deleted; the chat stays, TRADE is disabled
-        photos = list(listing.photos.all())
         return {
             "id": listing.id,
             "title": listing.title,
@@ -139,7 +138,7 @@ class ConversationSerializer(serializers.ModelSerializer):
             "status": listing.status,
             "is_bundle": listing.is_bundle,
             "owner_id": listing.owner_id,
-            "cover_photo": photos[0].image.url if photos else None,
+            "cover_photo": listing.cover_image(),
         }
 
     def get_active_trade(self, obj):

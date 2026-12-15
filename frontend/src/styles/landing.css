@@ -25,6 +25,11 @@
   paint-order: stroke fill;
   text-shadow: 4px 4px 0 var(--ink);
 }
+.landing-title .wordmark {
+  /* the "B" has built-in space on its left (0.058em in Lilita One): pull it back so the logo
+     starts on the same left edge as the text and the lines below */
+  margin-left: -0.058em;
+}
 .landing-lead {
   font-size: var(--t-lg);
   line-height: 1.5;
@@ -38,20 +43,8 @@
   gap: 0.75rem;
 }
 .landing-points li {
-  padding-left: 1.75rem;
-  position: relative;
-}
-.landing-points li::before {
-  /* a tiny closed book as the bullet */
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.3rem;
-  width: 0.9rem;
-  height: 1.1rem;
-  border: 2px solid var(--ink);
-  border-radius: 2px 4px 4px 2px;
-  background: var(--sticker);
+  /* no bullets: each line starts on the same left edge as the logo and the text above */
+  margin: 0;
 }
 .landing-points strong {
   color: var(--sticker);

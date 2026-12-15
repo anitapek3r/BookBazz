@@ -11,6 +11,7 @@ import UserProfile from "./pages/UserProfile";
 import ListingForm from "./pages/ListingForm";
 import Messages from "./pages/Messages";
 import Profile from "./pages/Profile";
+import ExploreStats from "./pages/ExploreStats";
 
 export default function App() {
   const { user, checking } = useAuth();
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/users/:id" element={<UserProfile />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/profile/stats" element={<ExploreStats />} />
         <Route path="/profile/add" element={<ListingForm />} />
         <Route path="/listings/:id/edit" element={<ListingForm />} />
         <Route path="/messages" element={<Messages />} />

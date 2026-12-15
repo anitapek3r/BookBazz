@@ -36,7 +36,9 @@ Original spec: `docs/BookBazzInfo.txt`.
 | Filtering | `django-filter` + DRF `SearchFilter` / `OrderingFilter` |
 | CORS | `django-cors-headers` |
 | Frontend | **React + Vite** (JavaScript), `react-router-dom`, `axios` |
-| Barcode scanner | `html5-qrcode` (camera, EAN-13) → ISBN → backend `/api/isbn/` → **Open Library Books API** (`/api/books?bibkeys=ISBN:…&jscmd=data`) |
+| Barcode scanner | `html5-qrcode` (camera, EAN-13) → ISBN → backend `/api/isbn/` → **Open Library Books API** (`/api/books?bibkeys=ISBN:…&jscmd=data`), **Google Books API** as backup |
+| AI (optional, free) | **Google Gemini API** free tier (`generateContent` over REST, stdlib only — no SDK), model `GEMINI_MODEL` (default `gemini-3.5-flash`): tool-calling **book agent** + ISBN **Details writer**; always a built-in fallback |
+| Maps (free) | **OpenStreetMap Nominatim** city search (pickup cities), proxied + cached by the backend, ≤1 req/s |
 | Tests | `pytest` + `pytest-django` (backend), Vitest (frontend, optional) |
 | Lint/format | `ruff` + `black` (Python), ESLint + Prettier (JS) |
 | Hosting | **Render** (free tier): Django web service + PostgreSQL + Redis; React built as a static site |
@@ -64,7 +66,8 @@ bookbazz/
 │   ├── config/               # Django project: settings, urls, asgi, wsgi
 │   ├── users/                # custom User, register/login/me, profile stats
 │   ├── books/                # Listing, Photo, BundleItem, Genre; libraries + market
-│   └── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
+│   ├── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
+│   └── ai/                   # gemini.py (client), agent.py (book agent), details.py (ISBN → Details text)
 └── frontend/
     ├── package.json
     ├── .env.example          # VITE_API_URL, VITE_WS_URL
@@ -86,7 +89,8 @@ bookbazz/
 ### 4.2 Profile
 - **Two libraries**: **Selling Library** (books I sell) and **Buying Library** (my wishlist).
 - **Add Book**: user chooses the target library, then fills **required** fields:
-  Title, Author, Condition, Language, Genre(s), Price, Photos (**min 1, max 10**).
+  Title, Author, Condition, Language, Genre(s), Price, Photos (**min 1, max 10** for books for sale; **optional** for
+  the wishlist — its cover comes from the **Open Library Covers API**).
   Optional: Details (free text).
 - **ISBN barcode scanner**: scan with device camera → look up ISBN → pre-fill title/author (and genre if available).
 - **Bundle upload**: several books listed as one set (e.g. a full series), **cannot be bought separately**.
@@ -111,6 +115,26 @@ bookbazz/
 - Realtime via WebSocket.
 - **TRADE workflow (core feature)** — see section 6.
 
+### 4.5 Explore My Stats (owner's addition, 2026-12-15)
+- Small **"Explore My Stats"** button under the name on my profile → `/profile/stats`. The profile header shows only
+  the mascot + name; the stats bar moved to this page.
+- Stats bar, **"Genres you've bought"** chart (books per genre, bundle = N) and next to it the **agent panel**,
+  **history** tabs Bought / Sold (final price + date, newest first, **10 per page** with ← Previous / Next → arrows).
+- **Bazz, the AI book agent**: the waving mascot (`design/agent_mascot_wave.png`, "find me a book") sits in its own
+  panel next to the genre chart; pressing it opens the chat in that same panel.
+  Chat: *Something I'll like* / *Try a new genre* → *which language?* (EN/HE/RU/Other/Any) → up to 3 Market books
+  with reasons → *Show me more* (skips shown ones) / *Start over*. Only books for sale right now (section 8).
+
+### 4.6 Pickup cities + "near a city" (owner's addition)
+- A seller adds **up to 5 pickup cities** on the profile (OpenStreetMap search, press *Find* — no search-as-you-type,
+  Nominatim policy). Shown on the seller's listings ("Pickup: Haifa, Tel Aviv") and public profile.
+- Market filter **"Near a city"**: pick a city + 10/25/50/100 km → sellers with any pickup city within that distance.
+
+### 4.7 ISBN → Details text (owner's addition)
+- After an ISBN lookup the form asks `/api/isbn/<isbn>/details/`: Gemini writes 2–3 spoiler-free sentences from the
+  book's description (Google Books, else Open Library work); without AI the start of the description is used.
+  Never overwrites text the user already typed; a note says where it came from.
+
 ---
 
 ## 5. Data model (planned)
@@ -118,6 +142,10 @@ bookbazz/
 ```
 User (custom, AbstractUser, USERNAME_FIELD = "email")
   email (unique), display_name, password (hashed), date_joined
+
+PickupCity                            # users/models.py; max 5 per user
+  user FK (related_name pickup_cities), name, full_name, latitude, longitude (Decimal 9,6), created_at
+  UniqueConstraint (user, name)
 
 Genre
   name (unique)                       # seeded fixed list
@@ -134,6 +162,7 @@ Listing                               # one row per book OR bundle
   price          Decimal(8,2)
   details        text, optional
   isbn           str, optional
+  cover_url      url, blank           # wishlist (BUY): Open Library cover, set on save (books/covers.py)
   status         "ACTIVE" | "SOLD" | "BOUGHT"
   final_price    Decimal, nullable    # set when marked SOLD/BOUGHT
   closed_at      datetime, nullable
@@ -234,6 +263,14 @@ POST   /api/listings/{id}/reopen/                undo Sold/Bought -> ACTIVE (fin
 GET    /api/isbn/{isbn}/                         Open Library lookup -> {isbn, title, author, authors, genre_ids,
                                                  genre_names, subjects, cover_url, publish_date, number_of_pages}
 GET    /api/genres/
+GET    /api/isbn/{isbn}/details/                 {details, source: gemini|description|none}   (ai app)
+GET    /api/profile/insights/                    stats + genres_bought [{genre, books}]
+GET    /api/listings/?status=SOLD|BOUGHT&ordering=closed&page_size=10   history, newest first (page_size max 30)
+GET    /api/profile/cities/   POST {name, full_name, latitude, longitude}   DELETE /api/profile/cities/{id}/   (max 5)
+GET    /api/places/search/?q=                    OpenStreetMap cities [{name, full_name, latitude, longitude}]; 503 if down
+POST   /api/agent/suggest/                       {mode: like|new, language: EN|HE|RU|OTHER|ANY, exclude?: [ids]}
+                                                 -> {source: gemini|builtin, ai_enabled, message, suggestions: [{listing, reason}]}
+                                                 throttled 10/min per user
 ```
 Public profiles (click a user's name)
 ```
@@ -243,7 +280,7 @@ GET    /api/users/{id}/listings/?library=SELL|BUY&ordering=title|-title|author|-
 ```
 Market
 ```
-GET /api/market/?page=&search=&language=&genre=&condition=&is_bundle=&min_price=&max_price=&ordering=price|-price|newest
+GET /api/market/?page=&search=&language=&genre=&condition=&is_bundle=&min_price=&max_price=&near_lat=&near_lon=&radius_km=&ordering=price|-price|newest
     (language/genre/condition can repeat: ?language=HE&language=RU; requires login)
 ```
 Chat
@@ -280,8 +317,10 @@ Market shows only `library=SELL, status=ACTIVE`.
 
 ## 8. Business rules & stats
 
-- Photos: **every listing** (Selling **and** Buying library) needs **at least 1 and at most 10** photos.
-  Images only, max ~5 MB each.
+- Photos: books **for sale** need **1–10** photos; **wishlist** books 0–10 — their cover is found on Open Library
+  (`search.json` by ISBN, else title + author → `cover_i` → `https://covers.openlibrary.org/b/id/<id>-L.jpg`), on create
+  and whenever title/author/ISBN change; "" if none. Shown cover = first photo, else `cover_url`, else the mascot
+  (`BookCover.jsx` also falls back to the mascot if the image fails to load). Images only, max ~5 MB each.
 - Price ≥ 0. Genres ≥ 1. Bundle needs a series name + ≥ 2 titles.
 - **Money earned** = sum of `final_price` of the user's SELL listings with status SOLD.
 - **Money spent** = sum of `final_price` of the user's BUY listings with status BOUGHT.
@@ -295,15 +334,44 @@ Market shows only `library=SELL, status=ACTIVE`.
 - **Sold / Bought is manual only.** Nothing (not a confirmed trade, not a chat) changes a listing's status
   automatically — the deal may still be cancelled. Only the listing's owner presses **Sold** / **Bought**
   on their own listing and enters the final price.
-- Market pagination: `PageNumberPagination`, `page_size = 30`.
+- Market pagination: `PageNumberPagination`, `page_size = 30`. Frontend `Pagination.jsx`: ← Previous, page numbers
+  (first, last, and a window of 5 that follows the current page, "…" for gaps: `1 2 3 4 5 … 10`, `1 … 4 5 6 7 8 … 10`),
+  Next →; shown whenever a list has items.
 - Hebrew text: render user content with `dir="auto"` so Hebrew titles display right-to-left.
+- **AI book agent safety**: Gemini only gets book data (wishlist/bought titles + authors, genre counts) — never name
+  or email. It may call `search_market` (language + "not my own books" enforced by the server) up to 4 times, then must
+  call `recommend`. Every pick must be an id returned by `search_market` in that conversation, still ACTIVE in someone
+  else's Selling library, in the chosen language, not already bought by the user, and (mode `new`) carry a genre the
+  user hasn't got in their Buying library. Max 3. No valid pick / no key / 429 / network error → `builtin_suggest`.
+- **Pickup cities**: max 5 per user, unique name per user; Market "near" = bounding box in SQL, then haversine.
 - Note: SQLite's case-insensitive search only folds ASCII (Russian `Война` ≠ `война` locally); PostgreSQL in production handles it.
 
 ### Decisions log
+- 2026-12-15: owner — agent panel text "Ask Bazz for help" / "Bazz will pick and recommend you books from the market";
+  hovering (or keyboard focus) swaps to `design/agent_mascot_wave2.png` (same frame, only the arm moves → waves).
+  Page numbers between Previous/Next. **Wishlist books get their cover from the Open Library Covers API**, photos
+  optional for the wishlist (still 1–10 for books for sale); `Listing.cover_url`; seed wishlist uses covers by ISBN.
+- 2026-12-15: owner — money-by-month chart removed (and `money_by_month` from the API); the agent mascot takes its
+  place as an inline panel (no floating button). Profile headers use `design/profile_pic.jpeg` (round avatar →
+  `src/assets/profile-pic.webp`). History 10 per page. Previous/Next arrows always shown when a list has items
+  (disabled on a single page), in the Market, libraries and history.
+- 2026-12-15: owner — Explore My Stats page (button under the name; stats bar moved there; genre + money charts;
+  bought/sold history), Bazz the AI book agent (waving mascot is the button; asks mode then language; Gemini free tier
+  with tool calling, server-validated picks, built-in fallback), ISBN → AI-written Details, Google Books as ISBN backup,
+  pickup cities (max 5, OpenStreetMap) + Market "near a city" filter. Gemini over Groq: free tier doesn't expire,
+  no billing account = nothing can be charged. Charts are plain CSS (no chart library).
+- 2026-12-15: owner — new logo pose: mascot sits on the "o" with lower legs hanging and feet on the "o" (from the
+  owner's logo picture); the hiding pose reuses the exact same legs so only the upper body changes.
+- 2026-12-15: owner — logo shadows were blotchy/glitchy: outline rebuilt evenly + clean silhouette drop shadow;
+  top bar uses the clean `reading_mascot.png`; my profile header shows only the mascot + name (no "since" line, no email).
+- 2026-12-15: owner — everywhere without the logo uses the owner's standalone mascot drawings (reading by default,
+  hiding on empty pages); the logo keeps its seated poses (`logo-mascot*.webp`).
+- 2026-12-15: owner — both poses now come from the owner's two logo pictures and are copied exactly: original orange
+  with shading, outlines and each picture's shadow (replaces the flat-colour versions and the CSS shadow).
 - 2026-12-14: frontend part 3 — trade buttons live inside the trade cards of the chat (current step only) plus a
   yellow "Trade in progress" bar with Cancel; after a finished trade the TRADE button is available again.
-- 2026-12-14: owner — when the mascot hides its face only the pose may change, not the colour: both poses flattened
-  to identical flat colours, fade removed.
+- 2026-12-14: owner — when the mascot hides its face only the pose may change (no fade); superseded 2026-12-15 by the
+  owner's own shaded pictures.
 - 2026-12-14: frontend part 2 — profile manages both libraries in rows (not cards); scanner offers camera, barcode
   photo upload and typed ISBN (works on desktops without a camera); scanner JS is lazy-loaded (~370 KB).
 - 2026-12-14: mascot hides its face behind its book while the password box is focused or hovered (owner's second
@@ -329,22 +397,39 @@ Market shows only `library=SELL, status=ACTIVE`.
 
 ## 9. Design
 
-- **Mascot / logo**: the **owner's own drawings**, used exactly as drawn, in two poses that share one frame:
-  - `reading` — `design/mascot_original.jpg` → `frontend/src/assets/mascot.webp` (looks at you, holds a closed book)
-  - `hiding` — `design/mascot_hiding.png` → `frontend/src/assets/mascot-hiding.webp` (hides its face behind an open book)
-  Colours (owner's choice): fur **#F5A04A** (mascot orange), outline **#1A1A1A** (ink, like the rest of the UI),
-  book #FFFDF4 — both poses recoloured from the drawings' original orange/red and **flattened to exactly these 3
-  colours** (the drawings' shading removed; only edge anti-aliasing kept), so the two poses are identical in colour.
-  Cut out of the dark backgrounds, transparent, 360px wide, lossless WebP (~48 KB each). `components/Mascot.jsx` is an `<img>` with `pose`.
-  Favicons: `public/favicon.png` (64px), `public/apple-touch-icon.png` (180px).
+- **Mascot / logo**: the **owner's own drawings, copied exactly** (their orange with its darker shading, outlines and
+  each picture's own shadow), in two poses that share one frame (261 x 391) and line up on the same legs
+  (knees up, lower legs hanging down, feet resting on the "o"):
+  - `reading` — `design/mascot_reading_logo.jpg` → `frontend/src/assets/logo-mascot.webp` (looks at you, closed book)
+  - `hiding` — `design/mascot_hiding_logo.jpg` → `frontend/src/assets/logo-mascot-hiding.webp` (face behind an open book);
+    scaled x1.04 so its legs match the reading pose.
+  Cut from the pictures with the original pixel colours (no recolouring). The outer outline is rebuilt as an even
+  ~5px ring around the coloured area (letter outlines that touched it in the pictures are gone), and each image
+  carries a clean soft shadow: the mascot's own silhouette moved 9px down / 3px right at 35% black, only near the
+  bottom, so it lies flush on the "B"/"o".
+  Transparent, lossless WebP. These two are used **only in the logo** (`Wordmark.jsx`).
+- **Mascot on its own (everywhere without the logo)**: the owner's standalone drawings, `components/Mascot.jsx`
+  (`<img>` with `pose`, `size` = height px):
+  - `reading` (default) — `design/reading_mascot.png` (clean, transparent) → `src/assets/mascot.webp`: top bar logo
+    (`Wordmark placement="end"`), profile pictures, book cards without a photo, chat list, favicons
+    (`public/favicon.png` 64px, `public/apple-touch-icon.png` 180px)
+  - `hiding` — `design/cover_face_mascot.jpg` (cut from its green background, ground shadow kept) →
+    `src/assets/mascot-hiding.webp`: empty pages (`EmptyState`: no results, page not found)
+  - `agent` — `design/agent_mascot_wave.png` (waving, "find me a book" speech bubble) → `src/assets/agent-mascot.webp`:
+    the button in the agent panel on Explore My Stats that opens Bazz the book agent; on hover/focus it swaps to
+    `design/agent_mascot_wave2.png` → `src/assets/agent-mascot-wave.webp` (same frame, arm raised differently)
+- **Profile picture**: `design/profile_pic.jpeg` (round orange face in a green ring) → cut to a transparent circle,
+  `src/assets/profile-pic.webp` (240px): next to the name on my profile and on public profiles.
 - **Logo = `components/Wordmark.jsx`**: the word "BookBazz" (Lilita One) with the mascot **sitting on top of the first
-  "o", its back towards the "B"** (owner's request). Positioned in em (measured from the font: top of "o" = 0.73em above
-  the text box bottom; mascot at bottom 0.76em / left -0.12em = a hair above the "o"), so it scales with font size.
-  Two placements: `placement="seat"` (landing page, mascot on the "o") and `placement="end"` (top bar, mascot
-  standing right after "BookBazz", feet on the baseline).
-  `hiding` prop swaps to the hiding pose (both images stacked; instant swap, **no fade**, only the pose changes). **Landing page: the mascot hides
-  its face while the password box is focused (typing) or hovered.**
-  History: original jpeg -> SVG bookworm -> SVG fluffy reader -> owner's drawing (final, 2026-12-14).
+  "o", its back towards the "B", feet hanging over the "o"** (owner's pictures). Positioned in em (measured from the font:
+  top of "o" = 0.73em above the text box bottom; image height 1.045em, bottom 0.592em, left -0.09em = feet 0.1em into
+  the "o", shadow below them), so it scales with font size.
+  Two placements: `placement="seat"` (landing page, mascot on the "o") and `placement="end"` (top bar: the clean
+  standalone reading mascot right after "BookBazz", feet on the baseline, no pose swap).
+  `hiding` prop swaps to the hiding pose (both images stacked; instant swap, **no fade**). **Landing page: the mascot
+  hides its face while the password box is focused (typing) or hovered.**
+  History: original jpeg -> SVG bookworm -> SVG fluffy reader -> owner's drawing (2026-12-14) -> owner's logo pictures
+  with hanging legs, shading and shadows (final, 2026-12-15).
 - **Font reference**: `design/font1.jpeg` — **"Ellak"** by Ideal Eksis, a chunky hand-drawn all-caps display font.
   It is a **commercial font** — only use it if the owner has a license file. Fallback for headings:
   a free Google Font with a similar feel (e.g. *Lilita One* or *Luckiest Guy*); body text: a readable sans (e.g. *Nunito*).
@@ -387,7 +472,8 @@ py -m venv venv
 pip install -r requirements.txt
 copy .env.example .env
 python manage.py migrate
-python manage.py seed_demo        # demo readers + books (password bookbazz-demo); --reset to recreate
+python manage.py seed_demo        # demo readers, books, cities, history, chats (password bookbazz-demo); --reset
+# optional: GEMINI_API_KEY=... in backend/.env (free key from aistudio.google.com) for the AI features
 python manage.py runserver        # http://127.0.0.1:8000  (admin at /admin)
 
 # frontend (new terminal)
@@ -444,7 +530,15 @@ npm run dev                       # http://localhost:5173
     (with "Found in a bundle" tag), Approve/Reject buttons appear only on the current step for the user whose turn it is.
     Backend: the user who makes a trade move has its message marked read (`trades._done_by`); 1 test (155 total).
     Tested live with two browsers (Daniel ↔ Noa: message, photo, TRADE → Sapiens → confirmed, delete chat).
-- [ ] Step 10 — Seed/demo data, tests, lint
+- [x] **Step 9b** (owner's additions) — `ai` app (`gemini.py` REST client, `agent.py` tool-calling agent + validation +
+  built-in fallback, `details.py`), `/api/agent/suggest/`, `/api/isbn/<isbn>/details/`, Google Books backup in
+  `books/isbn.py`, `PickupCity` + `users/places.py` (Nominatim proxy, cache, 1 req/s) + Market `near_*` filter,
+  `/api/profile/insights/`; seed: pickup cities, Noa's sold/bought history, 4 demo chats at different TRADE steps.
+  Frontend: `pages/ExploreStats.jsx` (+ `styles/stats.css`), `components/BookAgent.jsx`, `StatsBar.jsx`,
+  `CityPicker.jsx`, `PickupCities.jsx`; Market "Near a city"; ISBN fills Details.
+  + Open Library covers for wishlist books (`books/covers.py`, `Listing.cover_url`, `components/BookCover.jsx`),
+  numbered pagination, shared `backend/conftest.py` (fresh cache per test, no real cover lookups). 207 tests.
+- [ ] Step 10 — Lint (ruff/black, ESLint/Prettier), CI, README final pass
 - [ ] Step 11 — Deploy to Render (Postgres, Redis, Cloudinary), put live link + demo accounts in README
 
 **Environment facts (fill in):**

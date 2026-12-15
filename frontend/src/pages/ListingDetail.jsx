@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage, mediaUrl } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import Mascot from "../components/Mascot";
+import BookCover from "../components/BookCover";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
 import { conditionLabel, formatDate, formatPrice, languageLabel } from "../lib/labels";
@@ -54,10 +54,9 @@ export default function ListingDetail() {
           {photos.length ? (
             <img src={mediaUrl(photos[photo].image)} alt={`Photo ${photo + 1} of ${listing.title}`} />
           ) : (
-            <div className="no-photo">
-              <Mascot size={120} />
-            </div>
+            <BookCover src={listing.cover_url} size={120} alt={`Cover of ${listing.title}`} loading="eager" />
           )}
+          {!photos.length && listing.cover_url && <p className="cover-credit muted">Cover: Open Library</p>}
         </div>
         {photos.length > 1 && (
           <div className="listing-thumbs" role="group" aria-label="Photos">
@@ -147,6 +146,11 @@ export default function ListingDetail() {
             <Link to={mine ? "/profile" : `/users/${listing.owner.id}`}>{mine ? "you" : listing.owner.display_name}</Link>
             <span className="muted"> on {formatDate(listing.created_at)}</span>
           </p>
+          {!wishlist && listing.owner.pickup_cities?.length > 0 && (
+            <p className="pickup-line">
+              <strong>Pickup:</strong> <span dir="auto">{listing.owner.pickup_cities.join(", ")}</span>
+            </p>
+          )}
           {error && <p className="form-error">{error}</p>}
           {mine ? (
             <div className="owner-actions">

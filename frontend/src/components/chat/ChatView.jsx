@@ -209,7 +209,14 @@ export default function ChatView({ conversationId, onChanged }) {
             <span className="muted">The book from this chat was deleted</span>
           )}
         </div>
-        {listing?.cover_photo && <img className="chat-head-cover" src={mediaUrl(listing.cover_photo)} alt="" />}
+        {listing?.cover_photo && (
+          <img
+            className="chat-head-cover"
+            src={mediaUrl(listing.cover_photo)}
+            alt=""
+            onError={(e) => (e.currentTarget.style.display = "none")}
+          />
+        )}
         <div className="chat-head-actions">
           {canTrade && (
             <button type="button" className="btn btn-primary trade-btn" onClick={startTrade} disabled={busy}>

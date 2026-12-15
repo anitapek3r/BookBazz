@@ -104,3 +104,8 @@
     max-width: 420px;
   }
 }
+
+.cover-credit {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+}

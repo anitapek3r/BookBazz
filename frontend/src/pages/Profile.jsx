@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import api, { errorMessage, mediaUrl } from "../api/client";
+import api, { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
-import Mascot from "../components/Mascot";
+import BookCover, { coverOf } from "../components/BookCover";
 import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
+import PickupCities from "../components/PickupCities";
 import Spinner from "../components/Spinner";
 import { conditionLabel, formatDate, formatPrice } from "../lib/labels";
 import { LIBRARY_SORTS } from "./UserProfile";
+import profilePic from "../assets/profile-pic.webp";
 import "../styles/profile.css";
 
 /** My profile: stats, Selling library and Wishlist (Buying library) with all the management actions. */
@@ -68,18 +70,19 @@ export default function Profile() {
   return (
     <div className="page">
       <header className="profile-head">
-        <Mascot size={96} />
-        <div>
+        <img src={profilePic} alt="" className="profile-pic" />
+        <div className="profile-id">
           <h1 dir="auto">{user.display_name}</h1>
-          <p className="muted">Reading with BookBazz since {formatDate(user.date_joined)}</p>
-          <p className="muted">{user.email} (only you see this)</p>
+          <Link to="/profile/stats" className="btn btn-small btn-green explore-btn">
+            Explore My Stats
+          </Link>
         </div>
         <button type="button" className="btn btn-small profile-logout" onClick={logout}>
           Log out
         </button>
       </header>
 
-      <Stats stats={stats} />
+      <PickupCities />
 
       <div className="library-bar">
         <div className="library-tabs" role="tablist" aria-label="Libraries">
@@ -187,41 +190,13 @@ export default function Profile() {
   );
 }
 
-function Stats({ stats }) {
-  const items = stats
-    ? [
-        ["Money earned", formatPrice(stats.money_earned)],
-        ["Money spent", formatPrice(stats.money_spent)],
-        ["Books sold", stats.books_sold],
-        ["Books bought", stats.books_bought],
-        ["Favorite genre", stats.top_genre || "—"],
-      ]
-    : [];
-  return (
-    <section className="stats panel" aria-label="Your stats">
-      {!stats ? (
-        <Spinner />
-      ) : (
-        <dl>
-          {items.map(([label, value]) => (
-            <div key={label} className="stat">
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </section>
-  );
-}
-
 function MyBookRow({ listing, onClose, onReopen, onDelete }) {
   const active = listing.status === "ACTIVE";
-  const cover = listing.photos[0]?.image;
+  const cover = coverOf(listing);
   return (
     <li className={`my-book ${active ? "" : "closed"}`}>
       <Link to={`/listings/${listing.id}`} className="my-book-cover" tabIndex={-1} aria-hidden="true">
-        {cover ? <img src={mediaUrl(cover)} alt="" loading="lazy" /> : <Mascot size={50} />}
+        <BookCover src={cover} size={50} />
       </Link>
       <div className="my-book-info">
         <Link to={`/listings/${listing.id}`} className="my-book-title" dir="auto">

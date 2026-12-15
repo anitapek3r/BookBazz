@@ -61,7 +61,7 @@ def test_shows_only_active_selling_listings(api, dana):
 def test_card_fields(api, dana):
     make(dana, "Dune", bundle=None)
     card = api.get(URL).data["results"][0]
-    assert card["owner"] == {"id": dana.id, "display_name": "Dana"}
+    assert card["owner"] == {"id": dana.id, "display_name": "Dana", "pickup_cities": []}
     assert card["genre_names"] == ["Fantasy"]
     assert card["book_count"] == 1
     assert "cover_photo" in card and "details" not in card

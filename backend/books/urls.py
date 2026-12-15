@@ -1,7 +1,15 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from .views import GenreListView, IsbnLookupView, ListingViewSet, MarketView, StatsView, UserLibraryView
+from .views import (
+    GenreListView,
+    InsightsView,
+    IsbnLookupView,
+    ListingViewSet,
+    MarketView,
+    StatsView,
+    UserLibraryView,
+)
 
 router = DefaultRouter()
 router.register("listings", ListingViewSet, basename="listing")
@@ -9,6 +17,7 @@ router.register("listings", ListingViewSet, basename="listing")
 urlpatterns = [
     path("genres/", GenreListView.as_view(), name="genres"),
     path("profile/stats/", StatsView.as_view(), name="profile-stats"),
+    path("profile/insights/", InsightsView.as_view(), name="profile-insights"),
     path("market/", MarketView.as_view(), name="market"),
     path("isbn/<str:isbn>/", IsbnLookupView.as_view(), name="isbn-lookup"),
     path("users/<int:user_id>/listings/", UserLibraryView.as_view(), name="user-library"),

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { errorMessage, mediaUrl } from "../api/client";
 import Spinner from "../components/Spinner";
@@ -45,6 +45,11 @@ export default function ListingForm() {
   const [loading, setLoading] = useState(editing);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState("");
+  const [detailsNote, setDetailsNote] = useState("");
+  const formRef = useRef(form); // latest form, read by the async ISBN-details callback
+  useEffect(() => {
+    formRef.current = form;
+  }, [form]);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -102,6 +107,27 @@ export default function ListingForm() {
       genres: book.genre_ids?.length ? book.genre_ids : f.genres,
     }));
     setNotice(`Filled in from the barcode: “${book.title}”. Check the details and add your own photos.`);
+    // Then ask for a short "Details" text written from the book's description (AI if available).
+    setDetailsNote("Writing the details from the book's description…");
+    api
+      .get(`/isbn/${book.isbn}/details/`)
+      .then(({ data }) => {
+        if (!data.details) {
+          setDetailsNote("");
+          return;
+        }
+        if (formRef.current.details.trim()) {
+          setDetailsNote(""); // never overwrite what the user already wrote
+          return;
+        }
+        setForm((f) => ({ ...f, details: data.details }));
+        setDetailsNote(
+          data.source === "gemini"
+            ? "Written by AI from the book's description. Edit it as you like."
+            : "Taken from the book's description. Edit it as you like."
+        );
+      })
+      .catch(() => setDetailsNote(""));
   }
 
   // ---------------------------------------------------------------- bundle books
@@ -151,7 +177,8 @@ export default function ListingForm() {
       setNewPhotos((p) => p.filter((_, i) => i !== index));
       return;
     }
-    if (savedPhotos.length <= 1) return setError("A listing needs at least one photo. Add another before removing this one.");
+    if (!wishlist && savedPhotos.length <= 1)
+      return setError("A book for sale needs at least one photo. Add another before removing this one.");
     setBusy(true);
     try {
       await api.delete(`/listings/${id}/photos/${savedPhotos[index].id}/`);
@@ -173,7 +200,7 @@ export default function ListingForm() {
     if (!form.language) return "Choose the language.";
     if (!form.genres.length) return "Choose at least one genre.";
     if (form.price === "" || Number(form.price) < 0) return "Enter a price (0 or more).";
-    if (photoCount < 1) return "Add at least one photo.";
+    if (!wishlist && photoCount < 1) return "Add at least one photo of your copy.";
     return "";
   }
 
@@ -411,18 +438,28 @@ export default function ListingForm() {
               placeholder={wishlist ? "Edition, cover, anything you're looking for" : "Edition, marks, missing pages, signed copy…"}
               value={form.details}
               onChange={onField}
+              aria-describedby={detailsNote ? "details-note" : undefined}
             />
+            {detailsNote && (
+              <p id="details-note" className="field-hint">
+                {detailsNote}
+              </p>
+            )}
           </div>
         </section>
 
         <section className="panel form-section">
           <div className="section-head">
-            <h2>Photos</h2>
+            <h2>{wishlist ? "Photos (optional)" : "Photos"}</h2>
             <span className="muted">
               {photoCount} of {MAX_PHOTOS}
             </span>
           </div>
-          <p className="hint">At least 1, up to 10. The first photo is the cover. Max {MAX_MB} MB each.</p>
+          <p className="hint">
+            {wishlist
+              ? `No photo needed: we find the book's cover on Open Library when you save. You can still add up to ${MAX_PHOTOS} photos (max ${MAX_MB} MB each).`
+              : `At least 1, up to ${MAX_PHOTOS}. The first photo is the cover. Max ${MAX_MB} MB each.`}
+          </p>
           <div className="photo-grid">
             {photos.map((p, i) => (
               <figure key={p.key} className="photo-tile">

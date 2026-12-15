@@ -1,0 +1,349 @@
+/* ==========================================================================
+   Explore My Stats (/profile/stats): charts, history, and Bazz the book agent
+   ========================================================================== */
+
+.back-link {
+  margin-bottom: 0.5rem;
+}
+.back-link a {
+  color: var(--forest);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+.chart-panel h2 {
+  font-size: var(--t-lg);
+}
+.chart-empty {
+  margin: 1rem 0 0;
+}
+
+/* genres: horizontal bars */
+.genre-chart {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+.genre-chart li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr) 2rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--t-sm);
+}
+.genre-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.genre-bar-track {
+  height: 1.1rem;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--cream);
+  overflow: hidden;
+}
+.genre-bar {
+  display: block;
+  height: 100%;
+  background: var(--leaf);
+  border-right: 2px solid var(--ink);
+}
+.genre-bar.top {
+  background: var(--mascot);
+}
+.genre-count {
+  font-family: var(--font-display);
+  font-size: var(--t-base);
+  color: var(--forest);
+  text-align: right;
+}
+
+/* history */
+.history .library-bar {
+  margin-bottom: 1rem;
+}
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.history-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.history-row .my-book-cover {
+  width: 52px;
+}
+.history-info {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.history-genres {
+  font-size: var(--t-sm);
+}
+.history-deal {
+  display: grid;
+  justify-items: end;
+  gap: 0.1rem;
+}
+.history-deal strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--t-lg);
+  color: var(--forest);
+}
+.history-deal .muted {
+  font-size: var(--t-sm);
+}
+
+/* --------------------------------------------------------------------------
+   Bazz, the book agent: lives in the panel next to the genre chart.
+   Closed = the waving mascot (press it); open = the chat fills the panel.
+   -------------------------------------------------------------------------- */
+.agent-slot {
+  padding: 0;
+  display: grid;
+  min-height: 22rem;
+  overflow: hidden;
+}
+.agent-launcher {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1.25rem;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+  text-align: center;
+}
+.agent-launcher-art {
+  display: grid;
+}
+.agent-launcher-art img {
+  grid-area: 1 / 1;
+  height: 220px;
+  width: auto;
+}
+/* waving: swap to the second frame (arm moved) while hovered or focused — instant, like a wave */
+.agent-launcher .wave-b,
+.agent-launcher:hover .wave-a,
+.agent-launcher:focus-visible .wave-a {
+  visibility: hidden;
+}
+.agent-launcher:hover .wave-b,
+.agent-launcher:focus-visible .wave-b {
+  visibility: visible;
+}
+.agent-launcher:focus-visible {
+  outline: 3px solid var(--forest);
+  outline-offset: -6px;
+  border-radius: var(--radius);
+}
+.agent-launcher-text {
+  display: grid;
+  gap: 0.15rem;
+}
+.agent-launcher-text strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--t-xl);
+  color: var(--forest);
+}
+.agent-launcher-text .muted {
+  font-size: var(--t-sm);
+}
+
+.agent-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 32rem;
+  max-height: 80vh;
+}
+.agent-panel:focus {
+  outline: none;
+}
+.agent-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+  border-bottom: var(--line);
+  background: var(--leaf);
+}
+.agent-head h2 {
+  margin: 0;
+  font-size: var(--t-lg);
+  color: var(--cream);
+}
+.agent-head p {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--cream);
+}
+.agent-head .btn-ghost {
+  color: var(--cream);
+}
+.agent-log {
+  overflow-y: auto;
+  padding: 0.9rem 0.9rem 0.4rem;
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+}
+.agent-msg {
+  max-width: 92%;
+  padding: 0.55rem 0.75rem;
+  border: var(--line);
+  border-radius: var(--radius);
+  font-size: var(--t-sm);
+}
+.agent-msg p {
+  margin: 0;
+}
+.agent-msg.from-bazz {
+  justify-self: start;
+  background: var(--cream);
+  border-bottom-left-radius: 2px;
+}
+.agent-msg.from-me {
+  justify-self: end;
+  background: var(--sticker);
+  border-bottom-right-radius: 2px;
+}
+.agent-typing span {
+  display: inline-block;
+  animation: agent-dots 1s steps(4) infinite;
+  overflow: hidden;
+  vertical-align: bottom;
+  width: 1em;
+}
+@keyframes agent-dots {
+  from {
+    width: 0;
+  }
+}
+.agent-picks {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.agent-pick {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.5rem;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+.agent-pick:hover,
+.agent-pick:focus-visible {
+  box-shadow: var(--pop);
+  transform: translate(-1px, -1px);
+}
+.agent-pick-cover {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  aspect-ratio: 3 / 4;
+  border: var(--line);
+  border-radius: 2px var(--radius-sm) var(--radius-sm) 2px;
+  overflow: hidden;
+  background: var(--cream);
+}
+.agent-pick-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.agent-pick-info {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.agent-reason {
+  font-size: var(--t-sm);
+}
+.agent-pick-price {
+  padding: 0.1rem 0.35rem;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sticker);
+  font-family: var(--font-display);
+  transform: rotate(3deg);
+}
+.agent-source {
+  margin: 0.5rem 0 0 !important;
+  font-size: 0.75rem;
+}
+.agent-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border-top: 2px dashed rgba(26, 26, 26, 0.25);
+}
+.agent-choices:empty {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .charts {
+    grid-template-columns: 1fr;
+  }
+  .history-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .history-row .my-book-cover {
+    width: 44px;
+  }
+  .history-deal {
+    grid-column: 2;
+    justify-items: start;
+    grid-auto-flow: column;
+    gap: 0.6rem;
+    align-items: baseline;
+  }
+}
+@media (max-width: 560px) {
+  .agent-launcher-art img {
+    height: 170px;
+  }
+  .agent-panel {
+    height: 34rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-pick {
+    transition: none;
+  }
+  .agent-typing span {
+    animation: none;
+  }
+}

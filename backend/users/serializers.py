@@ -3,6 +3,8 @@ from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from .models import MAX_PICKUP_CITIES, PickupCity
+
 User = get_user_model()
 
 
@@ -52,12 +54,35 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         return data
 
 
+class PickupCitySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PickupCity
+        fields = ("id", "name", "full_name", "latitude", "longitude")
+
+    def validate_name(self, value):
+        value = " ".join(value.split())
+        if not value:
+            raise serializers.ValidationError("City name is required.")
+        return value
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if user.pickup_cities.count() >= MAX_PICKUP_CITIES:
+            raise serializers.ValidationError(f"You can add up to {MAX_PICKUP_CITIES} pickup cities.")
+        if user.pickup_cities.filter(name__iexact=attrs["name"]).exists():
+            raise serializers.ValidationError("This city is already in your list.")
+        if not (-90 <= attrs["latitude"] <= 90 and -180 <= attrs["longitude"] <= 180):
+            raise serializers.ValidationError("Invalid coordinates.")
+        return attrs
+
+
 class PublicProfileSerializer(serializers.ModelSerializer):
     """What other users may see about someone (no email). Counts come from annotations in the view."""
 
     selling_count = serializers.IntegerField(read_only=True)
     wishlist_count = serializers.IntegerField(read_only=True)
+    pickup_cities = serializers.SlugRelatedField(slug_field="name", many=True, read_only=True)
 
     class Meta:
         model = User
-        fields = ("id", "display_name", "date_joined", "selling_count", "wishlist_count")
+        fields = ("id", "display_name", "date_joined", "selling_count", "wishlist_count", "pickup_cities")

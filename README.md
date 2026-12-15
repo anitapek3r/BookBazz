@@ -5,6 +5,10 @@ Users keep a **Selling Library** and a **Buying Library** (wishlist), browse the
 chat with each other, and use the **TRADE** feature: the site matches the books one user sells
 with the books the other user wants.
 
+Also: **Explore My Stats** (genre chart + purchase/sale history), **Bazz the AI book agent** that suggests books
+for sale in the Market right now, AI-written listing details after an ISBN scan, and **pickup cities** with a
+"near a city" Market filter.
+
 > 3rd-year Computer Science project.
 > Full feature spec: [`docs/BookBazzInfo.txt`](docs/BookBazzInfo.txt)
 
@@ -20,11 +24,13 @@ with the books the other user wants.
 | Database | SQLite (development), PostgreSQL (production) |
 | Realtime chat | Django Channels + Daphne (WebSockets), Redis in production |
 | Frontend | React 19 + Vite, React Router, Axios; fonts bundled with `@fontsource` (Lilita One, Rubik) |
+| AI | Google Gemini API (free tier, optional): tool-calling book agent + listing details writer, with a built-in fallback |
+| Outside APIs (free) | Open Library (ISBN lookup, descriptions, wishlist covers) + Google Books, OpenStreetMap Nominatim (city search) |
 
 ## Project structure
 
 ```
-backend/    Django project (config/) and apps (users/, books/, chat/)
+backend/    Django project (config/) and apps (users/, books/, chat/, ai/)
 frontend/   React app
 docs/       Spec and API docs
 design/     Logo and font references
@@ -36,12 +42,15 @@ After `python manage.py seed_demo`, log in with any of these (password **`bookba
 
 | Email | Has |
 |---|---|
-| `noa@demo.bookbazz.app` | Selling: The Hobbit, Dune, Harry Potter bundle… Wishlist: Sapiens, The Little Prince |
+| `noa@demo.bookbazz.app` | Selling: The Hobbit, Dune, Harry Potter bundle… Wishlist: Sapiens, The Little Prince. Has a sold/bought history, so **Explore My Stats** is full |
 | `daniel@demo.bookbazz.app` | Selling: Sapiens, Lord of the Rings bundle, Hebrew + Russian books… Wishlist: Dune |
 | `maya@demo.bookbazz.app` | Selling: Matilda, 1984… Wishlist: The Two Towers, Gone Girl |
 | `alex@demo.bookbazz.app` | Selling: Brave New World… Wishlist: Matilda |
 
-Try a TRADE: log in as **Daniel**, open Noa's *Dune*, message her and press TRADE — Noa's wishlist has *Sapiens*, which Daniel sells.
+Every demo reader has pickup cities (Haifa, Tel Aviv, Jerusalem, Kiryat Tivon, Be'er Sheva) and there are 4 demo
+chats waiting at different TRADE steps — e.g. log in as **Noa** → Messages → Daniel: approve or reject the Dune trade.
+
+Try the AI book agent: log in as **Noa** → Profile → **Explore My Stats** → press the waving mascot.
 
 ## Running locally (Windows)
 
@@ -84,6 +93,15 @@ Open **http://localhost:5173** — the backend must be running too.
 To try the live chat and TRADE, open a second browser window in **private/incognito mode** and log in there as another
 demo reader (e.g. Daniel in one window, Noa in the other).
 
+### AI features (optional, free)
+
+Everything works without this; with it, the book agent and the listing details are written by Google Gemini.
+
+1. Go to [aistudio.google.com](https://aistudio.google.com), sign in, **Get API key → Create API key** (no credit card).
+   Don't link a billing account to that project — then nothing can ever be charged; over the free limit Google
+   just refuses requests and BookBazz uses its built-in fallback.
+2. In `backend\.env` add `GEMINI_API_KEY=your-key` and restart the backend.
+
 ### Run the tests
 
 ```powershell
@@ -91,7 +109,7 @@ cd backend
 pytest
 ```
 
-## API (so far)
+## API
 
 | Method | URL | Auth | Description |
 |---|---|---|---|
@@ -110,10 +128,17 @@ pytest
 | POST | `/api/listings/<id>/close/` | Owner | `{final_price}` → marks **Sold** (Selling) or **Bought** (Buying) |
 | POST | `/api/listings/<id>/reopen/` | Owner | Undo Sold/Bought (deal fell through) |
 | GET | `/api/profile/stats/` | Bearer | Money earned/spent, books sold/bought, top genre |
+| GET | `/api/profile/insights/` | Bearer | Explore My Stats: the stats + `genres_bought` |
+| GET | `/api/listings/?status=SOLD\|BOUGHT&ordering=closed&page_size=10` | Bearer | My sold / bought history, newest first (`page_size` up to 30) |
+| GET / POST | `/api/profile/cities/` | Bearer | My pickup cities (max 5) / add one `{name, full_name, latitude, longitude}` |
+| DELETE | `/api/profile/cities/<id>/` | Bearer | Remove a pickup city |
+| GET | `/api/places/search/?q=haifa` | Bearer | Find a city on [OpenStreetMap](https://www.openstreetmap.org) (Nominatim) |
+| POST | `/api/agent/suggest/` | Bearer | AI book agent: `{mode: like\|new, language: EN\|HE\|RU\|OTHER\|ANY, exclude?: [ids]}` → up to 3 Market books + reasons |
 | GET | `/api/users/<id>/` | Bearer | Someone's public profile (name, join date, counts — no email) |
 | GET | `/api/users/<id>/listings/?library=SELL\|BUY&ordering=title` | Bearer | Their active Selling library / wishlist |
 | GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 30 per page (see below) |
-| GET | `/api/isbn/<isbn>/` | Bearer | Look up a scanned ISBN on [Open Library](https://openlibrary.org) → title, author, suggested genres, cover |
+| GET | `/api/isbn/<isbn>/` | Bearer | Look up a scanned ISBN on [Open Library](https://openlibrary.org), [Google Books](https://books.google.com) as backup → title, author, suggested genres, cover |
+| GET | `/api/isbn/<isbn>/details/` | Bearer | A short "Details" text from the book's description (Gemini, or the description itself) |
 | GET | `/api/conversations/` | Bearer | My chats (newest first) with last message + unread count |
 | POST | `/api/conversations/` | Bearer | `{listing_id}` → message the seller (reuses the chat if it exists) |
 | GET | `/api/conversations/<id>/` | Participant | One chat |
@@ -132,7 +157,9 @@ pytest
 **Add a listing** — `multipart/form-data` fields:
 `library` (SELL/BUY), `title`, `author`, `condition` (NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE),
 `language` (EN, HE, RU, OTHER), `genres` (genre id, repeat for several), `price`,
-`uploaded_photos` (1–10 image files), optional `details`, `isbn`.
+`uploaded_photos` (1–10 image files for books for sale; 0–10 for the wishlist), optional `details`, `isbn`.
+Wishlist books get their cover automatically from the [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers)
+(by ISBN, else title + author) — returned as `cover_url`.
 For a bundle: `is_bundle=true`, `title` = series name, and
 `bundle_items` = JSON list such as `[{"title": "Book 1", "author": "..."}, {"title": "Book 2"}]` (at least 2).
 
@@ -149,6 +176,7 @@ In development (`DEBUG=True`) you can also log in at `/admin/` and browse the AP
 | `condition` | `condition=NEW` | NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE |
 | `is_bundle` | `is_bundle=true` | Only bundles (`true`) or only single books (`false`) |
 | `min_price`, `max_price` | `max_price=50` | Price range |
+| `near_lat`, `near_lon`, `radius_km` | `near_lat=32.79&near_lon=34.99&radius_km=25` | Only sellers with a pickup city within that distance (1–200 km, default 25) |
 | `ordering` | `ordering=price` | `price` (low→high), `-price` (high→low), `newest` (default) |
 | `page` | `page=2` | 30 listings per page |
 
@@ -175,3 +203,29 @@ In development (`DEBUG=True`) you can also log in at `/admin/` and browse the AP
 ```
 Every step posts a message in the chat and is pushed live to both users. Either side can cancel an open trade.
 Only one open trade per chat. Books are **not** marked sold automatically — each user does that in their profile.
+
+## Bazz, the AI book agent
+
+On **Explore My Stats**, press the waving mascot (*Ask Bazz for help*) next to the genre chart. Bazz asks what you want (*something I'll like* or *try a new genre*)
+and in which language, then:
+
+```
+ your taste profile (wishlist titles/authors, genres you buy — no name or email)
+        │
+        ▼
+ Gemini (free tier) ── calls the tool ──► search_market(text?, genre?)   runs a real Market search:
+        │  ◄── listings for sale ───────    only your chosen language, never your own books
+        │   (up to 4 searches)
+        ▼
+ recommend(message, picks[listing_id, reason])
+        │
+        ▼
+ server check: every pick must have come from search_market, still be for sale, match the language,
+ and (new genre) bring a genre you haven't read — anything else is dropped. The AI can't invent a book.
+        │
+        ▼
+ up to 3 book cards with a reason each  ("Show me more" skips the ones already shown)
+```
+No key, quota used up, or no usable picks → the **built-in matcher** answers instead (wishlist titles, books inside
+bundles, favorite genres and authors). The chat says which one picked the books. All of it is tested with a fake
+Gemini (`backend/ai/tests/`), including "AI invented a book" and "free quota used up".

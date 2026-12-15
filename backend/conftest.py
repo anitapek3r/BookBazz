@@ -1,0 +1,20 @@
+"""Shared test setup for every app."""
+
+import pytest
+from django.core.cache import cache
+
+
+@pytest.fixture(autouse=True)
+def fresh_cache():
+    """Each test starts with an empty cache (ISBN/cover/city lookups and throttles are cached)."""
+    cache.clear()
+    yield
+    cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def no_real_cover_lookups(monkeypatch):
+    """No test may call the real Open Library: wishlist covers are looked up when a BUY listing is saved."""
+    from books import covers
+
+    monkeypatch.setattr(covers, "_search_cover_id", lambda params: None)

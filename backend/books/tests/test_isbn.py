@@ -53,6 +53,7 @@ def fake_open_library(monkeypatch):
         return HOBBIT_RESPONSE if f"ISBN:{isbn}" in HOBBIT_RESPONSE else {}
 
     monkeypatch.setattr(isbn_module, "_fetch", fake_fetch)
+    monkeypatch.setattr(isbn_module, "_fetch_google", lambda isbn: {})  # Google Books knows nothing here
     return calls
 
 

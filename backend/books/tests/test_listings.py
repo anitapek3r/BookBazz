@@ -107,9 +107,53 @@ def test_create_rejects_more_than_ten_photos(api, fantasy):
     assert "uploaded_photos" in res.data
 
 
-def test_wishlist_listing_also_needs_photo(api, fantasy):
-    assert create(api, fantasy, library="BUY", n_photos=0).status_code == 400
-    assert create(api, fantasy, library="BUY", n_photos=1).status_code == 201
+def test_wishlist_photos_are_optional_cover_from_open_library(api, fantasy, monkeypatch):
+    from books import covers
+
+    seen = []
+
+    def fake_search(params):
+        seen.append(params)
+        return 8231856 if params.get("title") == "The Hobbit" else None
+
+    monkeypatch.setattr(covers, "_search_cover_id", fake_search)
+    res = create(api, fantasy, library="BUY", n_photos=0)
+    assert res.status_code == 201
+    listing = api.get(f"{URL}{res.data['id']}/").data
+    assert listing["photos"] == []
+    assert listing["cover_url"] == "https://covers.openlibrary.org/b/id/8231856-L.jpg"
+    assert seen == [{"title": "The Hobbit", "author": "J.R.R. Tolkien"}]
+    # a book for sale still needs a photo, and gets no Open Library cover
+    assert create(api, fantasy, library="SELL", n_photos=0).status_code == 400
+
+
+def test_wishlist_cover_follows_title_change(api, fantasy, monkeypatch):
+    from books import covers
+
+    monkeypatch.setattr(covers, "_search_cover_id", lambda p: {"Dune": 11, "The Hobbit": 22}.get(p.get("title")))
+    created = create(api, fantasy, library="BUY", n_photos=0).data
+    assert created["cover_url"].endswith("/22-L.jpg")
+    updated = api.patch(f"{URL}{created['id']}/", {"title": "Dune"}, format="json").data
+    assert updated["cover_url"].endswith("/11-L.jpg")
+
+
+def test_wishlist_photo_beats_open_library_cover_on_cards(api, fantasy, omer, monkeypatch):
+    from books import covers
+
+    monkeypatch.setattr(covers, "_search_cover_id", lambda p: 5)
+    with_photo = create(api, fantasy, library="BUY", n_photos=1).data
+    without = create(api, fantasy, library="BUY", n_photos=0, title="Another").data
+    other = APIClient()
+    other.force_authenticate(omer)
+    cards = {c["id"]: c for c in other.get(f"/api/users/{with_photo['owner']['id']}/listings/", {"library": "BUY"}).data["results"]}
+    assert "/media/" in cards[with_photo["id"]]["cover_photo"]
+    assert cards[without["id"]]["cover_photo"] == "https://covers.openlibrary.org/b/id/5-L.jpg"
+
+
+def test_wishlist_photo_can_be_removed_completely(api, fantasy):
+    listing = create(api, fantasy, library="BUY", n_photos=1).data
+    photo_id = listing["photos"][0]["id"]
+    assert api.delete(f"{URL}{listing['id']}/photos/{photo_id}/").status_code == 204
 
 
 @pytest.mark.parametrize("field", ["title", "author", "condition", "language", "genres", "price", "library"])

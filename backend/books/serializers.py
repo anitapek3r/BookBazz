@@ -59,6 +59,15 @@ class BundleItemsField(serializers.Field):
         return BundleItemSerializer(value.all(), many=True).data
 
 
+def owner_summary(obj):
+    """The seller as shown on listings: id, name and pickup city names (prefetch owner__pickup_cities)."""
+    return {
+        "id": obj.owner_id,
+        "display_name": obj.owner.display_name,
+        "pickup_cities": [c.name for c in obj.owner.pickup_cities.all()],
+    }
+
+
 class ListingSerializer(serializers.ModelSerializer):
     owner = serializers.SerializerMethodField()
     genres = serializers.PrimaryKeyRelatedField(queryset=Genre.objects.all(), many=True)
@@ -68,7 +77,8 @@ class ListingSerializer(serializers.ModelSerializer):
         child=serializers.ImageField(validators=[validate_photo_file]),
         write_only=True,
         required=False,
-        help_text=f"{MIN_PHOTOS}-{MAX_PHOTOS} image files (multipart field name: uploaded_photos)",
+        help_text=f"{MIN_PHOTOS}-{MAX_PHOTOS} image files for books for sale, 0-{MAX_PHOTOS} for the wishlist "
+        "(multipart field name: uploaded_photos)",
     )
     bundle_items = BundleItemsField(required=False)
     book_count = serializers.IntegerField(read_only=True)
@@ -77,15 +87,15 @@ class ListingSerializer(serializers.ModelSerializer):
         model = Listing
         fields = (
             "id", "owner", "library", "is_bundle", "title", "author", "condition", "language",
-            "genres", "genre_names", "price", "details", "isbn", "photos", "uploaded_photos",
+            "genres", "genre_names", "price", "details", "isbn", "cover_url", "photos", "uploaded_photos",
             "bundle_items", "book_count", "status", "final_price", "closed_at", "created_at", "updated_at",
         )
-        read_only_fields = ("status", "final_price", "closed_at", "created_at", "updated_at")
+        read_only_fields = ("status", "final_price", "closed_at", "cover_url", "created_at", "updated_at")
         # Allow hyphens/spaces in the input; they are stripped in validate_isbn.
         extra_kwargs = {"isbn": {"max_length": 20}}
 
     def get_owner(self, obj):
-        return {"id": obj.owner_id, "display_name": obj.owner.display_name}
+        return owner_summary(obj)
 
     # ------------------------------------------------------------------ validation
 
@@ -133,7 +143,10 @@ class ListingSerializer(serializers.ModelSerializer):
 
         if creating:
             photos = attrs.get("uploaded_photos", [])
-            if not (MIN_PHOTOS <= len(photos) <= MAX_PHOTOS):
+            if attrs.get("library") == Listing.Library.BUY:
+                if len(photos) > MAX_PHOTOS:  # wishlist: photos optional, the cover comes from Open Library
+                    raise serializers.ValidationError({"uploaded_photos": f"Upload at most {MAX_PHOTOS} photos."})
+            elif not (MIN_PHOTOS <= len(photos) <= MAX_PHOTOS):
                 raise serializers.ValidationError(
                     {"uploaded_photos": f"Upload between {MIN_PHOTOS} and {MAX_PHOTOS} photos."}
                 )
@@ -150,7 +163,7 @@ class ListingSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
-        photos = validated_data.pop("uploaded_photos")
+        photos = validated_data.pop("uploaded_photos", [])
         items = validated_data.pop("bundle_items", None) or []
         genres = validated_data.pop("genres")
         listing = Listing.objects.create(**validated_data)
@@ -192,15 +205,10 @@ class MarketListingSerializer(serializers.ModelSerializer):
         )
 
     def get_owner(self, obj):
-        return {"id": obj.owner_id, "display_name": obj.owner.display_name}
+        return owner_summary(obj)
 
     def get_cover_photo(self, obj):
-        photos = list(obj.photos.all())  # prefetched, already ordered by position
-        if not photos:
-            return None
-        request = self.context.get("request")
-        url = photos[0].image.url
-        return request.build_absolute_uri(url) if request else url
+        return obj.cover_image(self.context.get("request"))
 
     def get_book_count(self, obj):
         return len(obj.bundle_items.all()) if obj.is_bundle else 1
@@ -208,6 +216,11 @@ class MarketListingSerializer(serializers.ModelSerializer):
 
 class CloseListingSerializer(serializers.Serializer):
     final_price = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0)
+
+
+class GenreCountSerializer(serializers.Serializer):
+    genre = serializers.CharField()
+    books = serializers.IntegerField()
 
 
 class StatsSerializer(serializers.Serializer):
@@ -222,3 +235,7 @@ class StatsSerializer(serializers.Serializer):
 
 class PhotoUploadSerializer(serializers.Serializer):
     image = serializers.ImageField(validators=[validate_photo_file])
+
+
+class InsightsSerializer(StatsSerializer):
+    genres_bought = GenreCountSerializer(many=True)

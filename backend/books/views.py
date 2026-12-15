@@ -7,6 +7,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.filters import SearchFilter
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 
@@ -14,6 +15,7 @@ from .models import MAX_PHOTOS, MIN_PHOTOS, Genre, Listing, ListingPhoto
 from .permissions import IsOwnerOrReadOnly
 from . import isbn as isbn_lookup
 from . import services
+from users import places
 from .filters import MarketFilter, MarketOrderingFilter
 from .serializers import (
     CloseListingSerializer,
@@ -22,6 +24,7 @@ from .serializers import (
     ListingSerializer,
     MarketListingSerializer,
     PhotoUploadSerializer,
+    InsightsSerializer,
     StatsSerializer,
 )
 
@@ -33,6 +36,7 @@ LIBRARY_ORDERING = {
     "-author": [Lower("author").desc(), Lower("title").asc()],
     "newest": ["-created_at"],
     "oldest": ["created_at"],
+    "closed": ["-closed_at", "-id"],  # history: most recently sold/bought first
 }
 
 
@@ -43,6 +47,14 @@ class GenreListView(generics.ListAPIView):
     serializer_class = GenreSerializer
     permission_classes = [permissions.AllowAny]
     pagination_class = None
+
+
+class ListingPagination(PageNumberPagination):
+    """30 per page by default; ?page_size= (max 30) lets the history list ask for 10."""
+
+    page_size = 30
+    page_size_query_param = "page_size"
+    max_page_size = 30
 
 
 class ListingViewSet(viewsets.ModelViewSet):
@@ -58,12 +70,15 @@ class ListingViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = ListingSerializer
+    pagination_class = ListingPagination
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def base_queryset(self):
-        return Listing.objects.select_related("owner").prefetch_related("genres", "photos", "bundle_items")
+        return Listing.objects.select_related("owner").prefetch_related(
+            "genres", "photos", "bundle_items", "owner__pickup_cities"
+        )
 
     def get_queryset(self):
         user = self.request.user
@@ -95,7 +110,14 @@ class ListingViewSet(viewsets.ModelViewSet):
         return qs.order_by(*LIBRARY_ORDERING[ordering])
 
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
+        listing = serializer.save(owner=self.request.user)
+        services.refresh_cover(listing)
+
+    def perform_update(self, serializer):
+        before = (serializer.instance.title, serializer.instance.author, serializer.instance.isbn)
+        listing = serializer.save()
+        if (listing.title, listing.author, listing.isbn) != before:
+            services.refresh_cover(listing)
 
     # ------------------------------------------------------------------ sold / bought
 
@@ -144,8 +166,8 @@ class ListingViewSet(viewsets.ModelViewSet):
     def delete_photo(self, request, pk=None, photo_id=None):
         listing = self.get_object()
         photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=listing)
-        if listing.photos.count() <= MIN_PHOTOS:
-            raise ValidationError({"image": f"A listing must keep at least {MIN_PHOTOS} photo."})
+        if listing.photos.count() <= listing.min_photos:
+            raise ValidationError({"image": f"A book for sale must keep at least {MIN_PHOTOS} photo."})
         photo.image.delete(save=False)
         photo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -160,12 +182,25 @@ class StatsView(generics.GenericAPIView):
         return Response(StatsSerializer(services.user_stats(request.user)).data)
 
 
+class InsightsView(generics.GenericAPIView):
+    """
+    GET /api/profile/insights/ — the Explore My Stats page: the dashboard numbers plus
+    genres_bought [{genre, books}] (a bundle counts its number of books).
+    """
+
+    serializer_class = InsightsSerializer
+
+    def get(self, request):
+        return Response(InsightsSerializer(services.user_insights(request.user)).data)
+
+
 class MarketView(generics.ListAPIView):
     """
     GET /api/market/ — every ACTIVE listing in anyone's Selling library, 30 per page.
 
     ?search=     title, series name, author — also the books *inside* bundles (bundle returned once)
     ?language= ?condition= ?genre= ?is_bundle= ?min_price= ?max_price=   (see books/filters.py)
+    ?near_lat=32.79&near_lon=34.99&radius_km=25   only sellers with a pickup city within that distance
     ?ordering=price | -price | newest (default)
     ?page=2
     """
@@ -178,11 +213,32 @@ class MarketView(generics.ListAPIView):
     ordering = ["-created_at"]
 
     def get_queryset(self):
-        return (
+        qs = (
             Listing.objects.filter(library=Listing.Library.SELL, status=Listing.Status.ACTIVE)
             .select_related("owner")
-            .prefetch_related("genres", "photos", "bundle_items")
+            .prefetch_related("genres", "photos", "bundle_items", "owner__pickup_cities")
         )
+        near = near_point(self.request.query_params)
+        if near:
+            qs = qs.filter(owner_id__in=places.owners_near(*near))
+        return qs
+
+
+MAX_RADIUS_KM = 200
+
+
+def near_point(params):
+    """(lat, lon, radius_km) from ?near_lat=&near_lon=&radius_km= (default 25 km), or None if not given."""
+    if "near_lat" not in params and "near_lon" not in params:
+        return None
+    try:
+        lat, lon = float(params["near_lat"]), float(params["near_lon"])
+        radius = float(params.get("radius_km", 25))
+    except (KeyError, ValueError):
+        raise ValidationError({"near": "near_lat and near_lon must both be numbers."})
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180) or not (0 < radius <= MAX_RADIUS_KM):
+        raise ValidationError({"near": f"Invalid point, or radius not between 1 and {MAX_RADIUS_KM} km."})
+    return lat, lon, radius
 
 
 class IsbnLookupView(generics.GenericAPIView):
@@ -222,6 +278,6 @@ class UserLibraryView(generics.ListAPIView):
         return (
             Listing.objects.filter(owner=owner, library=library, status=Listing.Status.ACTIVE)
             .select_related("owner")
-            .prefetch_related("genres", "photos", "bundle_items")
+            .prefetch_related("genres", "photos", "bundle_items", "owner__pickup_cities")
             .order_by(*LIBRARY_ORDERING[ordering], "-id")
         )

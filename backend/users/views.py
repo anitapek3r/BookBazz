@@ -5,7 +5,17 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .serializers import EmailTokenObtainPairSerializer, PublicProfileSerializer, RegisterSerializer, UserSerializer
+from rest_framework.exceptions import ValidationError
+from rest_framework.throttling import UserRateThrottle
+
+from . import places
+from .serializers import (
+    EmailTokenObtainPairSerializer,
+    PickupCitySerializer,
+    PublicProfileSerializer,
+    RegisterSerializer,
+    UserSerializer,
+)
 
 
 class RegisterView(generics.CreateAPIView):
@@ -51,4 +61,48 @@ class PublicProfileView(generics.RetrieveAPIView):
         return get_user_model().objects.filter(is_active=True).annotate(
             selling_count=Count("listings", filter=active & Q(listings__library="SELL")),
             wishlist_count=Count("listings", filter=active & Q(listings__library="BUY")),
-        )
+        ).prefetch_related("pickup_cities")
+
+
+class PickupCityListView(generics.ListCreateAPIView):
+    """
+    GET  /api/profile/cities/   my pickup cities
+    POST /api/profile/cities/   {name, full_name, latitude, longitude}  (a result of /api/places/search/; max 5)
+    """
+
+    serializer_class = PickupCitySerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return self.request.user.pickup_cities.all()
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class PickupCityDeleteView(generics.DestroyAPIView):
+    """DELETE /api/profile/cities/<id>/"""
+
+    serializer_class = PickupCitySerializer
+
+    def get_queryset(self):
+        return self.request.user.pickup_cities.all()
+
+
+class PlaceSearchThrottle(UserRateThrottle):
+    rate = "20/min"  # protects OpenStreetMap's free service from one user hammering it
+
+
+class PlaceSearchView(generics.GenericAPIView):
+    """GET /api/places/search/?q=haifa — cities from OpenStreetMap (Nominatim). 503 if it's unavailable."""
+
+    throttle_classes = [PlaceSearchThrottle]
+
+    def get(self, request):
+        query = request.query_params.get("q", "")
+        if len(query.strip()) < 2:
+            raise ValidationError({"q": "Type at least 2 letters."})
+        try:
+            return Response({"results": places.search_cities(query)})
+        except places.PlacesUnavailable as e:
+            return Response({"detail": str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)

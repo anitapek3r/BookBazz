@@ -138,7 +138,9 @@ const TRADE_LABELS = {
 function BookThumb({ book }) {
   return (
     <span className="trade-thumb" aria-hidden="true">
-      {book?.cover_photo && <img src={mediaUrl(book.cover_photo)} alt="" />}
+      {book?.cover_photo && (
+        <img src={mediaUrl(book.cover_photo)} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+      )}
     </span>
   );
 }

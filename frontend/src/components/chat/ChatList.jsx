@@ -1,7 +1,6 @@
 import { NavLink } from "react-router-dom";
-import { mediaUrl } from "../../api/client";
 import { formatChatTime } from "../../lib/labels";
-import Mascot from "../Mascot";
+import BookCover from "../BookCover";
 
 /** Left column of the Messages page: all my chats, newest activity first. */
 export default function ChatList({ conversations, activeId }) {
@@ -11,7 +10,7 @@ export default function ChatList({ conversations, activeId }) {
         <li key={c.id}>
           <NavLink to={`/messages/${c.id}`} className="chat-list-item">
             <span className="chat-list-cover" aria-hidden="true">
-              {c.listing?.cover_photo ? <img src={mediaUrl(c.listing.cover_photo)} alt="" /> : <Mascot size={34} />}
+              <BookCover src={c.listing?.cover_photo} size={34} />
             </span>
             <span className="chat-list-text">
               <span className="chat-list-top">

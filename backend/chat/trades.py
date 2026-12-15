@@ -87,7 +87,6 @@ def match_label(listing, details) -> str:
 def listing_summary(listing):
     if listing is None:
         return None
-    photos = list(listing.photos.all())
     return {
         "id": listing.id,
         "title": listing.title,
@@ -97,7 +96,7 @@ def listing_summary(listing):
         "price": str(listing.price),
         "status": listing.status,
         "owner_id": listing.owner_id,
-        "cover_photo": photos[0].image.url if photos else None,
+        "cover_photo": listing.cover_image(),
     }
 
 

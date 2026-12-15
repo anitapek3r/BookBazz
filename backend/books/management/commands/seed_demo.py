@@ -1,5 +1,5 @@
 """
-python manage.py seed_demo           add demo readers, books, bundles, wishlists and a chat (safe to run twice)
+python manage.py seed_demo           add demo readers, books, bundles, wishlists, chats and trades (safe to run twice)
 python manage.py seed_demo --reset   delete the demo readers (and everything they own) first
 
 All demo accounts use the password in DEMO_PASSWORD. Covers are generated patterns, not real book covers.
@@ -7,15 +7,18 @@ All demo accounts use the password in DEMO_PASSWORD. Covers are generated patter
 
 import io
 import random
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 from PIL import Image, ImageDraw
 
 from books.models import BundleItem, Genre, Listing, ListingPhoto
+from users.models import PickupCity
 
 DEMO_PASSWORD = "bookbazz-demo"
 DEMO_DOMAIN = "demo.bookbazz.app"
@@ -65,6 +68,44 @@ BOOKS = [
     ("alex", "BUY", "Matilda", "Roald Dahl", ["Children's"], 25, "GOOD", "EN", None),
 ]
 
+# Noa's history, so Explore My Stats has charts to show: (library, title, author, genres, final price, months ago, bundle)
+HISTORY = [
+    ("BUY", "The Name of the Rose", "Umberto Eco", ["Mystery & Thriller", "Historical Fiction"], 38, 5, None),
+    ("BUY", "Mistborn", "Brandon Sanderson", ["Fantasy"], 90, 4, ["The Final Empire", "The Well of Ascension", "The Hero of Ages"]),
+    ("BUY", "Educated", "Tara Westover", ["Biography & Memoir"], 35, 3, None),
+    ("BUY", "The Night Circus", "Erin Morgenstern", ["Fantasy", "Romance"], 30, 1, None),
+    ("BUY", "Sapiens: A Graphic History", "Yuval Noah Harari", ["History", "Comics & Graphic Novels"], 60, 0, None),
+    ("SELL", "Twilight", "Stephenie Meyer", ["Young Adult", "Romance"], 20, 4, None),
+    ("SELL", "The Da Vinci Code", "Dan Brown", ["Mystery & Thriller"], 25, 2, None),
+    ("SELL", "Percy Jackson", "Rick Riordan", ["Young Adult", "Fantasy"], 75, 1, ["The Lightning Thief", "The Sea of Monsters", "The Titan's Curse"]),
+]
+
+# ISBNs of the wishlist books: their covers come from the Open Library Covers API, like a real user's wishlist.
+# (A real save looks up the cover id with books/covers.py; the seed links covers by ISBN so it works offline.)
+WISHLIST_ISBN = {
+    "Sapiens": "9780062316097", "The Little Prince": "9780156012195", "Dune": "9780441172719",
+    "The Two Towers": "9780547928203", "Gone Girl": "9780307588371", "Matilda": "9780142410370",
+    "The Name of the Rose": "9780156001311", "Mistborn": "9780765311788", "Educated": "9780399590504",
+    "The Night Circus": "9780307744432", "Sapiens: A Graphic History": "9780063051331",
+}
+OPEN_LIBRARY_COVER = "https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false"
+
+
+def wishlist_cover(title: str) -> dict:
+    isbn = WISHLIST_ISBN.get(title, "")
+    return {"isbn": isbn, "cover_url": OPEN_LIBRARY_COVER.format(isbn=isbn) if isbn else ""}
+
+
+# Pickup cities (OpenStreetMap coordinates, typed in so seeding needs no internet)
+CITIES = {
+    "noa": [("Haifa", "Haifa, Haifa District, Israel", 32.7940, 34.9896)],
+    "daniel": [("Tel Aviv", "Tel Aviv-Yafo, Tel Aviv District, Israel", 32.0853, 34.7818),
+               ("Jerusalem", "Jerusalem, Jerusalem District, Israel", 31.7683, 35.2137)],
+    "maya": [("Haifa", "Haifa, Haifa District, Israel", 32.7940, 34.9896),
+             ("Kiryat Tivon", "Kiryat Tivon, Haifa District, Israel", 32.7166, 35.1263)],
+    "alex": [("Be'er Sheva", "Be'er Sheva, Southern District, Israel", 31.2520, 34.7915)],
+}
+
 
 def make_cover(seed: int, color: str) -> ContentFile:
     """
@@ -98,7 +139,7 @@ def make_cover(seed: int, color: str) -> ContentFile:
 
 
 class Command(BaseCommand):
-    help = "Create demo readers, books, bundles and wishlists."
+    help = "Create demo readers, books, bundles, wishlists, chats and trades."
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Delete existing demo readers first.")
@@ -128,13 +169,94 @@ class Command(BaseCommand):
                 owner=users[owner], library=library, title=title, author=author, price=Decimal(price),
                 condition=condition, language=language, is_bundle=bool(items),
                 details="Demo listing — generated cover." if library == "SELL" else "",
+                **(wishlist_cover(title) if library == "BUY" else {}),
             )
             listing.genres.set([genres[n] for n in genre_names if n in genres])
-            ListingPhoto.objects.create(listing=listing, image=make_cover(n, rng.choice(COVER_COLORS)))
+            if library == "SELL":  # sellers photograph their copy; wishlist books get an Open Library cover
+                ListingPhoto.objects.create(listing=listing, image=make_cover(n, rng.choice(COVER_COLORS)))
             for i, item in enumerate(items or []):
                 BundleItem.objects.create(listing=listing, title=item, author=author, position=i)
 
+        for key, cities in CITIES.items():
+            for name, full_name, lat, lon in cities:
+                PickupCity.objects.create(user=users[key], name=name, full_name=full_name, latitude=lat, longitude=lon)
+
+        now = timezone.now()
+        for n, (library, title, author, genre_names, price, months_ago, items) in enumerate(HISTORY):
+            listing = Listing.objects.create(
+                owner=users["noa"], library=library, title=title, author=author, price=Decimal(price),
+                condition="GOOD", language="EN", is_bundle=bool(items),
+                status="SOLD" if library == "SELL" else "BOUGHT", final_price=Decimal(price),
+                closed_at=now - timedelta(days=30 * months_ago + 3),
+                **(wishlist_cover(title) if library == "BUY" else {}),
+            )
+            listing.genres.set([genres[g] for g in genre_names if g in genres])
+            if library == "SELL":
+                ListingPhoto.objects.create(listing=listing, image=make_cover(100 + n, rng.choice(COVER_COLORS)))
+            for i, item in enumerate(items or []):
+                BundleItem.objects.create(listing=listing, title=item, author=author, position=i)
+
+        chats = self.seed_chats(users)
+
         self.stdout.write(self.style.SUCCESS(
-            f"Created {len(READERS)} demo readers and {len(BOOKS)} listings. "
+            f"Created {len(READERS)} demo readers, {len(BOOKS)} listings, {len(HISTORY)} sold/bought books "
+            f"and {chats} chats. "
             f"Log in as e.g. noa@{DEMO_DOMAIN} / {DEMO_PASSWORD}"
         ))
+
+    def seed_chats(self, users) -> int:
+        """
+        Demo chats, each stopped at a different TRADE step so a visitor can carry it on:
+          1. Noa -> Daniel (Sapiens): Daniel chose Dune      -> Noa must Approve / Reject
+          2. Daniel -> Maya (Atomic Habits): matches found   -> Maya must choose (one is inside a bundle)
+          3. Alex -> Maya (Matilda): trade requested         -> Maya must answer Yes / No
+          4. Maya -> Noa (The Hobbit): plain chat with a photo, unread for Noa
+        Everything goes through the same services the API uses, then timestamps are spread over the last days.
+        """
+        from chat import services as chat, trades
+        from chat.models import Message, Participant
+
+        def listing(owner, title):
+            return Listing.objects.get(owner=users[owner], library="SELL", title=title)
+
+        conv1, _ = chat.start_conversation(users["noa"], listing("daniel", "Sapiens"))
+        chat.post_message(conv1, users["noa"], text="Hi! Is Sapiens still available?")
+        chat.post_message(conv1, users["daniel"], text="Yes, it's like new. Only read it once.")
+        chat.post_message(conv1, users["noa"], text="Would you trade it for a book instead of money?")
+        t1 = trades.start_trade(conv1, users["noa"])
+        t1 = trades.respond(t1, users["daniel"], accept=True)
+        t1 = trades.select_book(t1, users["daniel"], listing("noa", "Dune").id)
+
+        conv2, _ = chat.start_conversation(users["daniel"], listing("maya", "Atomic Habits"))
+        chat.post_message(conv2, users["daniel"], text="Hey Maya, I saw you're looking for The Two Towers.")
+        chat.post_message(conv2, users["maya"], text="I am! Do you have it?")
+        chat.post_message(conv2, users["daniel"], text="It's in my Lord of the Rings set. Let's see what TRADE finds.")
+        t2 = trades.start_trade(conv2, users["daniel"])
+        trades.respond(t2, users["maya"], accept=True)
+
+        conv3, _ = chat.start_conversation(users["alex"], listing("maya", "Matilda"))
+        chat.post_message(conv3, users["alex"], text="Matilda is on my wishlist. Can we trade?")
+        trades.start_trade(conv3, users["alex"])
+
+        conv4, _ = chat.start_conversation(users["maya"], listing("noa", "The Hobbit"))
+        chat.post_message(conv4, users["maya"], text="Hi Noa, what edition is The Hobbit?")
+        chat.post_message(conv4, users["noa"], text="Paperback, 2012. Here's the cover:")
+        chat.post_message(conv4, users["noa"], kind=Message.Kind.IMAGE,
+                          image=make_cover(99, "#2D6CA2"))
+        chat.post_message(conv4, users["maya"], text="Looks great. Could you do 30₪?")
+
+        # spread the history over the last days, then mark each user as having read up to their own last message
+        now = timezone.now()
+        for days_ago, conv in [(3, conv1), (2, conv2), (1, conv3), (0, conv4)]:
+            messages = list(conv.messages.order_by("id"))
+            start = now - timedelta(days=days_ago, hours=2)
+            for i, message in enumerate(messages):
+                message.created_at = start + timedelta(minutes=7 * i)
+            Message.objects.bulk_update(messages, ["created_at"])
+            conv.last_message_at = messages[-1].created_at
+            conv.save(update_fields=["last_message_at"])
+            for part in Participant.objects.filter(conversation=conv):
+                own = [m.created_at for m in messages if m.sender_id == part.user_id]
+                part.last_read_at = own[-1] if own else start
+                part.save(update_fields=["last_read_at"])
+        return 4

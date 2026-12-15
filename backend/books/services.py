@@ -71,3 +71,38 @@ def user_stats(user) -> dict:
         "active_selling": mine.filter(library=Listing.Library.SELL, status=Listing.Status.ACTIVE).count(),
         "active_wishlist": mine.filter(library=Listing.Library.BUY, status=Listing.Status.ACTIVE).count(),
     }
+
+
+def genres_bought(user) -> list[dict]:
+    """
+    For the "Genres you've bought" chart: how many books of each genre the user has bought,
+    most first (ties alphabetical). A bundle counts as the number of books inside it, like the stats.
+    """
+    bought = (
+        Listing.objects.filter(owner=user, library=Listing.Library.BUY, status=Listing.Status.BOUGHT)
+        .annotate(items=Count("bundle_items"))
+        .prefetch_related("genres")
+    )
+    counts = Counter()
+    for listing in bought:
+        books = listing.items if listing.is_bundle else 1
+        for genre in listing.genres.all():
+            counts[genre.name] += books
+    return [{"genre": name, "books": n} for name, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
+
+
+def user_insights(user) -> dict:
+    """Everything on the Explore My Stats page except the history lists (those use /api/listings/?status=)."""
+    return {**user_stats(user), "genres_bought": genres_bought(user)}
+
+
+def refresh_cover(listing: Listing) -> None:
+    """Wishlist books get their cover from Open Library (books/covers.py); books for sale use their own photos."""
+    from .covers import find_cover_url
+
+    if listing.library != Listing.Library.BUY:
+        return
+    url = find_cover_url(listing.isbn, listing.title, listing.author)
+    if url != listing.cover_url:
+        listing.cover_url = url
+        listing.save(update_fields=["cover_url", "updated_at"])

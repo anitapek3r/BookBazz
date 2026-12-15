@@ -4,11 +4,11 @@ import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import ListingCard from "../components/ListingCard";
-import Mascot from "../components/Mascot";
 import Pagination from "../components/Pagination";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
 import { formatDate } from "../lib/labels";
+import profilePic from "../assets/profile-pic.webp";
 import "../styles/profile.css";
 
 export const LIBRARY_SORTS = [
@@ -56,10 +56,15 @@ export default function UserProfile() {
   return (
     <div className="page">
       <header className="profile-head">
-        <Mascot size={84} />
+        <img src={profilePic} alt="" className="profile-pic" />
         <div>
           <h1 dir="auto">{profile.display_name}</h1>
           <p className="muted">Reading with BookBazz since {formatDate(profile.date_joined)}</p>
+          {profile.pickup_cities?.length > 0 && (
+            <p className="pickup-line">
+              <strong>Pickup:</strong> <span dir="auto">{profile.pickup_cities.join(", ")}</span>
+            </p>
+          )}
         </div>
       </header>
 

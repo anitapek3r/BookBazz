@@ -2,7 +2,7 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 
-MIN_PHOTOS = 1
+MIN_PHOTOS = 1  # books for sale; wishlist books need no photo (their cover comes from Open Library)
 MAX_PHOTOS = 10
 MAX_PHOTO_MB = 5
 
@@ -54,6 +54,8 @@ class Listing(models.Model):
     price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(0)])
     details = models.TextField(blank=True)
     isbn = models.CharField(max_length=13, blank=True)
+    # Wishlist (BUY) books: cover image from the Open Library Covers API (books/covers.py), "" if none found.
+    cover_url = models.URLField(max_length=300, blank=True)
 
     status = models.CharField(max_length=6, choices=Status.choices, default=Status.ACTIVE)
     final_price = models.DecimalField(
@@ -63,6 +65,18 @@ class Listing(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def min_photos(self) -> int:
+        return MIN_PHOTOS if self.library == self.Library.SELL else 0
+
+    def cover_image(self, request=None):
+        """First photo (absolute URL if a request is given), else the Open Library cover, else None."""
+        photos = list(self.photos.all())  # use with prefetch_related("photos")
+        if photos:
+            url = photos[0].image.url
+            return request.build_absolute_uri(url) if request else url
+        return self.cover_url or None
 
     class Meta:
         ordering = ["-created_at"]

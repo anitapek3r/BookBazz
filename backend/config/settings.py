@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "users",
     "books",
     "chat",
+    "ai",
 ]
 
 MIDDLEWARE = [
@@ -134,6 +135,15 @@ SIMPLE_JWT = {
 # --------------------------------------------------------------------------- CORS (React dev server)
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
+
+# --------------------------------------------------------------------------- outside APIs (all free, all optional)
+
+# Google Gemini (free tier, no billing): the AI book agent and the ISBN "Details" writer (ai app).
+# Without a key everything still works with the built-in recommender / the book's own description.
+GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
+GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-3.5-flash")
+# Google Books works without a key; a key only raises the daily limit.
+GOOGLE_BOOKS_API_KEY = env("GOOGLE_BOOKS_API_KEY", default="")
 
 # --------------------------------------------------------------------------- i18n
 

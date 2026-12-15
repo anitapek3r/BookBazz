@@ -1,0 +1,37 @@
+# Lint + format settings for the backend (run from backend/):
+#   ruff check .        lint (errors, unused imports, import order, bug-prone patterns)
+#   black .             format
+
+[tool.black]
+line-length = 120
+target-version = ["py312"]
+extend-exclude = "migrations"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes: unused imports/variables, undefined names
+    "I",    # import order
+    "B",    # bugbear: likely bugs
+    "UP",   # newer Python syntax
+    "DJ",   # Django-specific checks
+    "SIM",  # simpler code
+    "C4",   # comprehensions
+]
+ignore = [
+    "E501",  # line length is black's job
+    "DJ001", # CharField null=True is not used; keep rule list readable
+]
+
+[tool.ruff.lint.per-file-ignores]
+# pytest fixtures imported from another test file look like "redefined" names to the linter
+"*/tests/*" = ["F811"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "users", "books", "chat", "ai"]

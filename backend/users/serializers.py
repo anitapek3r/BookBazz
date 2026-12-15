@@ -37,7 +37,9 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         # Run Django's password validators (length, common passwords, similarity to email...).
-        validate_password(attrs["password"], user=User(email=attrs.get("email"), display_name=attrs.get("display_name")))
+        validate_password(
+            attrs["password"], user=User(email=attrs.get("email"), display_name=attrs.get("display_name"))
+        )
         return attrs
 
     def create(self, validated_data):

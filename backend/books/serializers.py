@@ -44,7 +44,7 @@ class BundleItemsField(serializers.Field):
             try:
                 data = json.loads(data)
             except json.JSONDecodeError:
-                raise serializers.ValidationError("Must be a JSON list of books.")
+                raise serializers.ValidationError("Must be a JSON list of books.") from None
         if not isinstance(data, list):
             raise serializers.ValidationError("Must be a list of books.")
         items = []
@@ -87,9 +87,29 @@ class ListingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Listing
         fields = (
-            "id", "owner", "library", "is_bundle", "title", "author", "condition", "language",
-            "genres", "genre_names", "price", "details", "isbn", "cover_url", "photos", "uploaded_photos",
-            "bundle_items", "book_count", "status", "final_price", "closed_at", "created_at", "updated_at",
+            "id",
+            "owner",
+            "library",
+            "is_bundle",
+            "title",
+            "author",
+            "condition",
+            "language",
+            "genres",
+            "genre_names",
+            "price",
+            "details",
+            "isbn",
+            "cover_url",
+            "photos",
+            "uploaded_photos",
+            "bundle_items",
+            "book_count",
+            "status",
+            "final_price",
+            "closed_at",
+            "created_at",
+            "updated_at",
         )
         read_only_fields = ("status", "final_price", "closed_at", "created_at", "updated_at")
         # Allow hyphens/spaces in the input; they are stripped in validate_isbn.
@@ -155,9 +175,7 @@ class ListingSerializer(serializers.ModelSerializer):
 
         if not creating:
             if self.instance.status != Listing.Status.ACTIVE:
-                raise serializers.ValidationError(
-                    "This listing is closed (sold/bought). Reopen it before editing."
-                )
+                raise serializers.ValidationError("This listing is closed (sold/bought). Reopen it before editing.")
             # Moving a listing between libraries or bundle/single after creation is not allowed.
             for field in ("library", "is_bundle"):
                 if field in attrs and attrs[field] != getattr(self.instance, field):
@@ -226,8 +244,19 @@ class MarketListingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Listing
         fields = (
-            "id", "owner", "is_bundle", "title", "author", "condition", "language", "genre_names",
-            "price", "cover_photo", "bundle_items", "book_count", "created_at",
+            "id",
+            "owner",
+            "is_bundle",
+            "title",
+            "author",
+            "condition",
+            "language",
+            "genre_names",
+            "price",
+            "cover_photo",
+            "bundle_items",
+            "book_count",
+            "created_at",
         )
 
     def get_owner(self, obj):

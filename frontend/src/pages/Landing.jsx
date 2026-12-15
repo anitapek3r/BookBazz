@@ -28,9 +28,7 @@ export default function Landing() {
       else await register(form.display_name, form.email, form.password);
       navigate(location.state?.from || "/market", { replace: true });
     } catch (err) {
-      setError(
-        err.response?.status === 401 ? "Wrong email or password." : errorMessage(err, "Couldn't sign you in."),
-      );
+      setError(err.response?.status === 401 ? "Wrong email or password." : errorMessage(err, "Couldn't sign you in."));
     } finally {
       setBusy(false);
     }
@@ -46,8 +44,7 @@ export default function Landing() {
             <Wordmark hiding={passwordFocused || passwordHovered} />
           </h1>
           <p className="landing-lead">
-            Sell the books that sit and collect dust at home. Or even better, trade or buy a book that needs a new
-            home.
+            Sell the books that sit and collect dust at home. Or even better, trade or buy a book that needs a new home.
           </p>
           <ul className="landing-points">
             <li>
@@ -119,7 +116,15 @@ export default function Landing() {
 
           <div className="field">
             <label htmlFor="email">Email</label>
-            <input id="email" name="email" type="email" autoComplete="email" required value={form.email} onChange={update} />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={form.email}
+              onChange={update}
+            />
           </div>
 
           <div className="field">

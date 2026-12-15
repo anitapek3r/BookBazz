@@ -13,9 +13,7 @@ class MarketFilter(django_filters.FilterSet):
 
     language = django_filters.MultipleChoiceFilter(choices=Listing.Language.choices)
     condition = django_filters.MultipleChoiceFilter(choices=Listing.Condition.choices)
-    genre = django_filters.ModelMultipleChoiceFilter(
-        field_name="genres", queryset=Genre.objects.all(), distinct=True
-    )
+    genre = django_filters.ModelMultipleChoiceFilter(field_name="genres", queryset=Genre.objects.all(), distinct=True)
     is_bundle = django_filters.BooleanFilter()
     min_price = django_filters.NumberFilter(field_name="price", lookup_expr="gte")
     max_price = django_filters.NumberFilter(field_name="price", lookup_expr="lte")
@@ -32,8 +30,5 @@ class MarketOrderingFilter(OrderingFilter):
 
     def get_ordering(self, request, queryset, view):
         param = request.query_params.get(self.ordering_param)
-        if param in self.ALIASES:
-            ordering = [self.ALIASES[param]]
-        else:
-            ordering = super().get_ordering(request, queryset, view)
+        ordering = [self.ALIASES[param]] if param in self.ALIASES else super().get_ordering(request, queryset, view)
         return [*ordering, "-id"]

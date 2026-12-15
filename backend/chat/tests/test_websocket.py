@@ -78,6 +78,7 @@ async def test_outsider_receives_nothing(buyer, listing, stranger):
 @database_sync_to_async
 def press_trade(buyer, listing):
     from chat import trades
+
     conversation, _ = services.start_conversation(buyer, listing)
     return trades.start_trade(conversation, buyer).id
 

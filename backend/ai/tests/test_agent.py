@@ -40,8 +40,14 @@ def seller(db):
 
 def make(owner, title, library="SELL", genres=("Fantasy",), language="EN", author="Someone", bundle=None):
     listing = Listing.objects.create(
-        owner=owner, library=library, title=title, author=author, condition="GOOD", language=language,
-        price=Decimal("30"), is_bundle=bool(bundle),
+        owner=owner,
+        library=library,
+        title=title,
+        author=author,
+        condition="GOOD",
+        language=language,
+        price=Decimal("30"),
+        is_bundle=bool(bundle),
     )
     listing.genres.set(Genre.objects.filter(name__in=genres))
     for i, t in enumerate(bundle or []):
@@ -151,21 +157,26 @@ def test_gemini_agent_searches_then_recommends_only_real_listings(ai_key, reader
 
     replies = [
         call("search_market", genre="Fantasy"),
-        call("recommend", message="Two fantasy picks!", picks=[
-            {"listing_id": mistborn.id, "reason": "It's on your wishlist."},
-            {"listing_id": 999999, "reason": "Made up"},          # never returned by the tool
-            {"listing_id": mine.id, "reason": "Your own book"},    # the reader's own listing
-            {"listing_id": hebrew.id, "reason": "Wrong language"},
-            {"listing_id": mistborn.id, "reason": "Duplicate"},
-            {"listing_id": elantris.id, "reason": "Same author vibe."},
-        ]),
+        call(
+            "recommend",
+            message="Two fantasy picks!",
+            picks=[
+                {"listing_id": mistborn.id, "reason": "It's on your wishlist."},
+                {"listing_id": 999999, "reason": "Made up"},  # never returned by the tool
+                {"listing_id": mine.id, "reason": "Your own book"},  # the reader's own listing
+                {"listing_id": hebrew.id, "reason": "Wrong language"},
+                {"listing_id": mistborn.id, "reason": "Duplicate"},
+                {"listing_id": elantris.id, "reason": "Same author vibe."},
+            ],
+        ),
     ]
     res, fake = run_with(replies, reader)
     assert res.status_code == 200
     assert res.data["source"] == "gemini"
     assert res.data["message"] == "Two fantasy picks!"
     assert [(s["listing"]["id"], s["reason"]) for s in res.data["suggestions"]] == [
-        (mistborn.id, "It's on your wishlist."), (elantris.id, "Same author vibe."),
+        (mistborn.id, "It's on your wishlist."),
+        (elantris.id, "Same author vibe."),
     ]
 
     first, second = fake.requests
@@ -200,9 +211,14 @@ def test_gemini_new_mode_drops_known_genres(ai_key, reader, seller):
     fresh = make(seller, "History book", genres=("History",))
     replies = [
         call("search_market"),
-        call("recommend", message="New!", picks=[
-            {"listing_id": same.id, "reason": "not new"}, {"listing_id": fresh.id, "reason": "Try History!"},
-        ]),
+        call(
+            "recommend",
+            message="New!",
+            picks=[
+                {"listing_id": same.id, "reason": "not new"},
+                {"listing_id": fresh.id, "reason": "Try History!"},
+            ],
+        ),
     ]
     res, _ = run_with(replies, reader, mode="new")
     assert [s["listing"]["id"] for s in res.data["suggestions"]] == [fresh.id]

@@ -62,9 +62,17 @@ export default function ExploreStats() {
           </h2>
           <div className="library-tabs" role="tablist" aria-label="History">
             {HISTORY_TABS.map(([value, label]) => (
-              <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setParams({ history: value })}>
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={tab === value}
+                onClick={() => setParams({ history: value })}
+              >
                 {label}
-                {insights && <span className="count">{value === "SOLD" ? insights.books_sold : insights.books_bought}</span>}
+                {insights && (
+                  <span className="count">{value === "SOLD" ? insights.books_sold : insights.books_bought}</span>
+                )}
               </button>
             ))}
           </div>
@@ -93,7 +101,6 @@ export default function ExploreStats() {
           </>
         )}
       </section>
-
     </div>
   );
 }

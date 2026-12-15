@@ -41,6 +41,4 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
     async def chat_trade(self, event):
         """Handler for group_send({"type": "chat.trade", ...}) from trades._broadcast_trade."""
-        await self.send_json(
-            {"type": "trade", "conversation_id": event["conversation_id"], "trade": event["trade"]}
-        )
+        await self.send_json({"type": "trade", "conversation_id": event["conversation_id"], "trade": event["trade"]})

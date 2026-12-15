@@ -126,6 +126,8 @@ export function useRealtimeState() {
 export function useRealtime(handler) {
   const { subscribe } = useContext(RealtimeContext);
   const ref = useRef(handler);
-  ref.current = handler;
+  useEffect(() => {
+    ref.current = handler; // always call the newest handler without re-subscribing
+  });
   useEffect(() => subscribe((event) => ref.current(event)), [subscribe]);
 }

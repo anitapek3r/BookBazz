@@ -19,10 +19,10 @@ from .conftest import client_for
 @pytest.fixture
 def setup(buyer, seller, listing, make_listing):
     make_listing(seller, "The Hobbit", library="BUY")
-    make_listing(seller, "  EMMA ", library="BUY")             # different case/spaces still match
+    make_listing(seller, "  EMMA ", library="BUY")  # different case/spaces still match
     hobbit = make_listing(buyer, "the   hobbit")
     emma = make_listing(buyer, "Emma")
-    make_listing(buyer, "Ulysses")                            # Sara doesn't want it
+    make_listing(buyer, "Ulysses")  # Sara doesn't want it
     conversation, _ = chat_services.start_conversation(buyer, listing)
     return {"conversation": conversation, "hobbit": hobbit, "emma": emma}
 
@@ -62,7 +62,7 @@ def test_bundle_only_matches_bundle(buyer, seller, make_listing):
     wish = make_listing(seller, "Harry Potter", library="BUY")
     wish.is_bundle = True
     wish.save()
-    single = make_listing(buyer, "Harry Potter")             # a single book, not the series
+    single = make_listing(buyer, "Harry Potter")  # a single book, not the series
     assert trades.find_matches(buyer, seller) == []
     single.is_bundle = True
     single.save()
@@ -84,7 +84,7 @@ def lotr_bundle(buyer, make_listing):
 
 
 def test_wished_book_found_inside_a_bundle(buyer, seller, make_listing, lotr_bundle):
-    make_listing(seller, "The Two Towers", library="BUY")      # Sara wants ONE book of the series
+    make_listing(seller, "The Two Towers", library="BUY")  # Sara wants ONE book of the series
     assert trades.find_matches(buyer, seller) == [
         (lotr_bundle, {"in_bundle": True, "matched_titles": ["The  two towers"]})
     ]
@@ -331,11 +331,11 @@ def test_every_transition_is_broadcast_live(setup, buyer, seller, monkeypatch, d
 
 def test_full_happy_path_in_services(setup, buyer, seller):
     """The whole flow from the spec, straight through the service layer."""
-    trade = trades.start_trade(setup["conversation"], seller)          # seller presses TRADE
-    trade = trades.respond(trade, buyer, accept=True)                   # buyer says Yes
+    trade = trades.start_trade(setup["conversation"], seller)  # seller presses TRADE
+    trade = trades.respond(trade, buyer, accept=True)  # buyer says Yes
     assert trade.status == TradeRequest.Status.MATCHING
-    trade = trades.select_book(trade, seller, setup["emma"].id)         # seller picks Emma
-    trade = trades.confirm(trade, buyer, approve=True)                  # buyer approves
+    trade = trades.select_book(trade, seller, setup["emma"].id)  # seller picks Emma
+    trade = trades.confirm(trade, buyer, approve=True)  # buyer approves
     assert trade.status == TradeRequest.Status.CONFIRMED
     kinds = list(Message.objects.filter(conversation=setup["conversation"]).values_list("kind", flat=True))
     assert kinds == ["TRADE_REQUEST", "TRADE_MATCHES", "TRADE_SELECTION", "TRADE_CONFIRMED"]
@@ -345,8 +345,8 @@ def test_own_trade_steps_are_not_unread_for_the_actor(setup, buyer, seller):
     """System messages from my own move (e.g. answering Yes) must not show as unread for me."""
     tid = start(buyer, setup["conversation"]).data["id"]
     client_for(seller).get(f"/api/conversations/{setup['conversation'].id}/messages/")  # seller reads the request
-    post(seller, f"/api/trades/{tid}/respond/", {"accept": True})                     # -> TRADE_MATCHES message
+    post(seller, f"/api/trades/{tid}/respond/", {"accept": True})  # -> TRADE_MATCHES message
     seller_chat = client_for(seller).get("/api/conversations/").data[0]
     buyer_chat = client_for(buyer).get("/api/conversations/").data[0]
-    assert seller_chat["unread_count"] == 0          # Noa answered herself
-    assert buyer_chat["unread_count"] == 1           # the matches message is new for the buyer
+    assert seller_chat["unread_count"] == 0  # Noa answered herself
+    assert buyer_chat["unread_count"] == 1  # the matches message is new for the buyer

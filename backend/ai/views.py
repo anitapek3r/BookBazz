@@ -15,14 +15,22 @@ class AgentThrottle(UserRateThrottle):
 
 
 class SuggestRequestSerializer(serializers.Serializer):
-    mode = serializers.ChoiceField(choices=agent.MODES, help_text='"like" = something I\'ll like, "new" = a new genre, "random" = random books')
+    mode = serializers.ChoiceField(
+        choices=agent.MODES, help_text='"like" = something I\'ll like, "new" = a new genre, "random" = random books'
+    )
     genre = serializers.PrimaryKeyRelatedField(
-        queryset=Genre.objects.all(), required=False, allow_null=True, default=None,
+        queryset=Genre.objects.all(),
+        required=False,
+        allow_null=True,
+        default=None,
         help_text='Only for "random": a genre id, or null/omitted for any genre',
     )
     language = serializers.ChoiceField(choices=agent.LANGUAGES)
     exclude = serializers.ListField(
-        child=serializers.IntegerField(min_value=1), required=False, default=list, max_length=60,
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        default=list,
+        max_length=60,
         help_text="Listing ids already shown (Show me more)",
     )
 
@@ -44,15 +52,17 @@ class AgentSuggestView(GenericAPIView):
         data = params.validated_data
         result = agent.suggest(request.user, data["mode"], data["language"], data["exclude"], data["genre"])
         context = {"request": request}
-        return Response({
-            "source": result["source"],
-            "ai_enabled": gemini.enabled(),
-            "message": result["message"],
-            "suggestions": [
-                {"listing": MarketListingSerializer(s["listing"], context=context).data, "reason": s["reason"]}
-                for s in result["suggestions"]
-            ],
-        })
+        return Response(
+            {
+                "source": result["source"],
+                "ai_enabled": gemini.enabled(),
+                "message": result["message"],
+                "suggestions": [
+                    {"listing": MarketListingSerializer(s["listing"], context=context).data, "reason": s["reason"]}
+                    for s in result["suggestions"]
+                ],
+            }
+        )
 
 
 class IsbnDetailsView(GenericAPIView):

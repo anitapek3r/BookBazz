@@ -52,7 +52,9 @@ class Listing(models.Model):
     language = models.CharField(max_length=5, choices=Language.choices)
     genres = models.ManyToManyField(Genre, related_name="listings")
     # Required for books for sale; the wishlist form only asks for cover, title, author, genres and language.
-    price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(0)], null=True, blank=True)
+    price = models.DecimalField(
+        max_digits=8, decimal_places=2, validators=[MinValueValidator(0)], null=True, blank=True
+    )
     details = models.TextField(blank=True)
     isbn = models.CharField(max_length=13, blank=True)
     # Wishlist (BUY) books: cover image from the Open Library Covers API (books/covers.py), "" if none found.
@@ -67,6 +69,17 @@ class Listing(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["library", "status"]),
+            models.Index(fields=["owner", "library"]),
+        ]
+
+    def __str__(self):
+        kind = "Bundle" if self.is_bundle else "Book"
+        return f"{kind}: {self.title} ({self.get_library_display()}, {self.owner.display_name})"
+
     @property
     def min_photos(self) -> int:
         return MIN_PHOTOS if self.library == self.Library.SELL else 0
@@ -78,17 +91,6 @@ class Listing(models.Model):
             url = photos[0].image.url
             return request.build_absolute_uri(url) if request else url
         return self.cover_url or None
-
-    class Meta:
-        ordering = ["-created_at"]
-        indexes = [
-            models.Index(fields=["library", "status"]),
-            models.Index(fields=["owner", "library"]),
-        ]
-
-    def __str__(self):
-        kind = "Bundle" if self.is_bundle else "Book"
-        return f"{kind}: {self.title} ({self.get_library_display()}, {self.owner.display_name})"
 
     @property
     def book_count(self):

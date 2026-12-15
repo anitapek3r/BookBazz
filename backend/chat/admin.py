@@ -30,5 +30,14 @@ class MessageAdmin(admin.ModelAdmin):
 
 @admin.register(TradeRequest)
 class TradeRequestAdmin(admin.ModelAdmin):
-    list_display = ("id", "conversation", "status", "buyer", "seller", "seller_listing", "selected_listing", "created_at")
+    list_display = (
+        "id",
+        "conversation",
+        "status",
+        "buyer",
+        "seller",
+        "seller_listing",
+        "selected_listing",
+        "created_at",
+    )
     list_filter = ("status",)

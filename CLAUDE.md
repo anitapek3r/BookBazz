@@ -53,6 +53,8 @@ bookbazz/
 ├── CLAUDE.md
 ├── README.md                 # setup + run + demo accounts + live link (for the professor)
 ├── .gitignore
+├── .github/workflows/ci.yml  # GitHub Actions: backend ruff + black + migrations check + pytest (Py 3.12 & 3.14),
+│                             # frontend ESLint + Prettier check + build
 ├── docs/
 │   ├── BookBazzInfo.txt      # original spec
 │   └── api.md                # endpoint reference
@@ -61,7 +63,9 @@ bookbazz/
 │   └── font1.jpeg            # font reference sheet ("Ellak")
 ├── backend/
 │   ├── manage.py
-│   ├── requirements.txt
+│   ├── requirements.txt      # what the server needs
+│   ├── requirements-dev.txt  # + pytest, ruff, black (pinned) — use this locally and in CI
+│   ├── pyproject.toml        # ruff + black settings (line length 120, migrations excluded)
 │   ├── .env.example
 │   ├── config/               # Django project: settings, urls, asgi, wsgi
 │   ├── users/                # custom User, register/login/me, profile stats
@@ -69,7 +73,8 @@ bookbazz/
 │   ├── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
 │   └── ai/                   # gemini.py (client), agent.py (book agent), details.py (ISBN → Details text)
 └── frontend/
-    ├── package.json
+    ├── package.json          # scripts: dev, build, lint, format, format:check
+    ├── eslint.config.js      # ESLint 9 flat config + react-hooks; Prettier: .prettierrc.json (width 120)
     ├── .env.example          # VITE_API_URL, VITE_WS_URL
     └── src/
         ├── api/              # axios client + JWT refresh interceptor
@@ -354,6 +359,9 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Note: SQLite's case-insensitive search only folds ASCII (Russian `Война` ≠ `война` locally); PostgreSQL in production handles it.
 
 ### Decisions log
+- 2026-12-15: Step 10 — dev tools live in `requirements-dev.txt` (server installs only `requirements.txt`); ruff for
+  linting + black for formatting (as planned), both at 120 columns; CI tests Python 3.12 (school minimum) and 3.14
+  (owner's version) with SQLite and no AI key, so it needs no secrets. The API reference moved to `docs/api.md`.
 - 2026-12-15: owner — Bazz gets a third choice, **Random books**: pick a genre (or any) + a language → 3 random
   Market books (same rules: for sale now, not mine, not already bought). Drawn by the server, no Gemini call.
 - 2026-12-15: owner — wishlist form = cover + title + author + genres + language only (price/condition nullable/blank
@@ -470,6 +478,9 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Every API view has permission classes; default `IsAuthenticated`, except register/login.
 - In DEBUG, SessionAuthentication is also on (log in at /admin/, then browse the API); production = JWT only.
 - Write tests for: auth, listing validation, market filters/pagination, stats, **every trade transition**.
+- **Lint/format before pushing** (CI fails otherwise): backend `ruff check .` + `black .`; frontend `npm run lint`
+  + `npm run format`. Line length 120 everywhere. `react-hooks/set-state-in-effect` is off (our data-loading
+  effects reset loading/error state on purpose).
 - Commits: small, descriptive, present tense ("Add listing photo validation"). Push to `main` after each step.
 - Never commit: `.env`, `db.sqlite3`, `media/`, `node_modules/`, `venv/`, `__pycache__/`, `dist/`.
 - Owner is on **Windows** (PowerShell) — give Windows commands (`py`, `.\venv\Scripts\activate`).
@@ -483,7 +494,7 @@ Market shows only `library=SELL, status=ACTIVE`.
 cd backend
 py -m venv venv
 .\venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 copy .env.example .env
 python manage.py migrate
 python manage.py seed_demo        # demo readers, books, cities, history, chats (password bookbazz-demo); --reset
@@ -552,7 +563,11 @@ npm run dev                       # http://localhost:5173
   `CityPicker.jsx`, `PickupCities.jsx`; Market "Near a city"; ISBN fills Details.
   + Open Library covers for wishlist books (`books/covers.py`, `Listing.cover_url`, `components/BookCover.jsx`),
   numbered pagination, shared `backend/conftest.py` (fresh cache per test, no real cover lookups). 207 tests.
-- [ ] Step 10 — Lint (ruff/black, ESLint/Prettier), CI, README final pass
+- [x] **Step 10** — `backend/pyproject.toml` (ruff: E/W/F/I/B/UP/DJ/SIM/C4; black), `requirements-dev.txt`;
+  ESLint 9 + react-hooks + Prettier (`npm run lint`, `format`, `format:check`); whole codebase formatted, lint clean
+  (fixed: duplicate `price`/`condition` keys in the edit form, a ref written during render, `raise … from e`);
+  `.github/workflows/ci.yml`; `docs/api.md` (full API reference, moved out of the README); README: CI badge,
+  feature list, dev setup + code-quality commands. 219 tests.
 - [ ] Step 11 — Deploy to Render (Postgres, Redis, Cloudinary), put live link + demo accounts in README
 
 **Environment facts (fill in):**

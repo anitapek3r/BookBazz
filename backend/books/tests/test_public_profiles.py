@@ -27,7 +27,12 @@ def ben_client(db):
 
 def make(owner, title, library="SELL", author="Someone"):
     listing = Listing.objects.create(
-        owner=owner, library=library, title=title, author=author, condition="GOOD", language="EN",
+        owner=owner,
+        library=library,
+        title=title,
+        author=author,
+        condition="GOOD",
+        language="EN",
         price=Decimal("20"),
     )
     listing.genres.set(Genre.objects.filter(name="Fantasy"))
@@ -47,7 +52,7 @@ def test_public_profile_hides_email(ben_client, sara):
     res = ben_client.get(f"/api/users/{sara.id}/")
     assert res.status_code == 200
     assert res.data["display_name"] == "Sara"
-    assert res.data["selling_count"] == 1      # sold listing not counted
+    assert res.data["selling_count"] == 1  # sold listing not counted
     assert res.data["wishlist_count"] == 2
     assert "email" not in res.data
 

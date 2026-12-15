@@ -67,7 +67,9 @@ export default function Market() {
   }
 
   const activeFilters =
-    params.getAll("language").length + params.getAll("condition").length + params.getAll("genre").length +
+    params.getAll("language").length +
+    params.getAll("condition").length +
+    params.getAll("genre").length +
     (params.get("is_bundle") ? 1 : 0) +
     (params.get("near_lat") ? 1 : 0);
   const nearName = params.get("near");
@@ -122,7 +124,11 @@ export default function Market() {
             <legend>Language</legend>
             {LANGUAGES.map(([code, label]) => (
               <label key={code} className="check">
-                <input type="checkbox" checked={params.getAll("language").includes(code)} onChange={() => toggle("language", code)} />
+                <input
+                  type="checkbox"
+                  checked={params.getAll("language").includes(code)}
+                  onChange={() => toggle("language", code)}
+                />
                 {label}
               </label>
             ))}
@@ -132,7 +138,11 @@ export default function Market() {
             <legend>Condition</legend>
             {CONDITIONS.map(([code, label]) => (
               <label key={code} className="check">
-                <input type="checkbox" checked={params.getAll("condition").includes(code)} onChange={() => toggle("condition", code)} />
+                <input
+                  type="checkbox"
+                  checked={params.getAll("condition").includes(code)}
+                  onChange={() => toggle("condition", code)}
+                />
                 {label}
               </label>
             ))}
@@ -214,7 +224,16 @@ export default function Market() {
               type="button"
               className="btn btn-small"
               onClick={() =>
-                change({ language: [], condition: [], genre: [], is_bundle: null, near: null, near_lat: null, near_lon: null, radius_km: null })
+                change({
+                  language: [],
+                  condition: [],
+                  genre: [],
+                  is_bundle: null,
+                  near: null,
+                  near_lat: null,
+                  near_lon: null,
+                  radius_km: null,
+                })
               }
             >
               Clear filters

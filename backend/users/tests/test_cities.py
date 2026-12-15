@@ -22,10 +22,22 @@ HAIFA = {"name": "Haifa", "full_name": "Haifa, Haifa District, Israel", "latitud
 TEL_AVIV = {"name": "Tel Aviv", "full_name": "Tel Aviv-Yafo, Israel", "latitude": "32.0853", "longitude": "34.7818"}
 
 NOMINATIM_REPLY = [
-    {"lat": "32.7940", "lon": "34.9896", "addresstype": "city", "name": "Haifa",
-     "display_name": "Haifa, Haifa District, Israel", "address": {"city": "Haifa"}},
-    {"lat": "32.80", "lon": "35.00", "addresstype": "road", "name": "Haifa Road",
-     "display_name": "Haifa Road, Somewhere", "address": {"road": "Haifa Road"}},
+    {
+        "lat": "32.7940",
+        "lon": "34.9896",
+        "addresstype": "city",
+        "name": "Haifa",
+        "display_name": "Haifa, Haifa District, Israel",
+        "address": {"city": "Haifa"},
+    },
+    {
+        "lat": "32.80",
+        "lon": "35.00",
+        "addresstype": "road",
+        "name": "Haifa Road",
+        "display_name": "Haifa Road, Somewhere",
+        "address": {"road": "Haifa Road"},
+    },
 ]
 
 
@@ -82,9 +94,9 @@ def test_search_returns_only_cities_and_caches(dana):
         first = client_for(dana).get(SEARCH, {"q": "haifa"})
         second = client_for(dana).get(SEARCH, {"q": "Haifa"})
     assert first.status_code == 200
-    assert first.data["results"] == [{
-        "name": "Haifa", "full_name": "Haifa, Haifa District, Israel", "latitude": 32.794, "longitude": 34.9896
-    }]
+    assert first.data["results"] == [
+        {"name": "Haifa", "full_name": "Haifa, Haifa District, Israel", "latitude": 32.794, "longitude": 34.9896}
+    ]
     assert second.data == first.data
     assert urlopen.call_count == 1  # second search came from the cache
     request = urlopen.call_args.args[0]
@@ -168,12 +180,15 @@ def test_market_near_filter(dana, eli):
     assert nowhere.data["results"] == []
 
 
-@pytest.mark.parametrize("params", [
-    {"near_lat": "abc", "near_lon": 34.9},
-    {"near_lat": 32.8},
-    {"near_lat": 32.8, "near_lon": 34.9, "radius_km": 0},
-    {"near_lat": 32.8, "near_lon": 34.9, "radius_km": 999},
-])
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"near_lat": "abc", "near_lon": 34.9},
+        {"near_lat": 32.8},
+        {"near_lat": 32.8, "near_lon": 34.9, "radius_km": 0},
+        {"near_lat": 32.8, "near_lon": 34.9, "radius_km": 999},
+    ],
+)
 def test_market_near_filter_validation(dana, params):
     assert client_for(dana).get(MARKET, params).status_code == 400
 

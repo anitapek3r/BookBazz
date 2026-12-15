@@ -45,8 +45,14 @@ export default function CoverPicker({ title, author, value, onChange }) {
 
   return (
     <div className="cover-picker">
-      {status === "idle" && <p className="muted">Type the title (and author) above and the covers will show up here.</p>}
-      {status === "searching" && <p className="muted" role="status">Looking for covers on Open Library…</p>}
+      {status === "idle" && (
+        <p className="muted">Type the title (and author) above and the covers will show up here.</p>
+      )}
+      {status === "searching" && (
+        <p className="muted" role="status">
+          Looking for covers on Open Library…
+        </p>
+      )}
       {status === "error" && <p className="form-error">{error}</p>}
       {status === "done" && results.length === 0 && (
         <p className="muted">No covers found. Check the title, or upload your own photo below.</p>
@@ -91,7 +97,11 @@ function CoverOption({ thumb, label, checked, onPick }) {
       onClick={onPick}
     >
       <img src={thumb} alt="" loading="lazy" onError={(e) => (e.currentTarget.closest("button").hidden = true)} />
-      {checked && <span className="cover-check" aria-hidden="true">✓</span>}
+      {checked && (
+        <span className="cover-check" aria-hidden="true">
+          ✓
+        </span>
+      )}
     </button>
   );
 }

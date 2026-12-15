@@ -30,10 +30,11 @@ def test_seed_demo_creates_readers_and_listings_once():
         for listing in Listing.objects.filter(library="BUY")
     )
     from users.models import PickupCity
+
     assert PickupCity.objects.count() == 6
-    call_command("seed_demo")                      # second run does nothing
+    call_command("seed_demo")  # second run does nothing
     assert Listing.objects.count() == count
-    call_command("seed_demo", "--reset")           # reset recreates
+    call_command("seed_demo", "--reset")  # reset recreates
     assert Listing.objects.count() == count
 
 

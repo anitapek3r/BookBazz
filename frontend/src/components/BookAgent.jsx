@@ -19,7 +19,10 @@ const LANGS = [
   ["OTHER", "Other"],
   ["ANY", "Any language"],
 ];
-const GREETING = { from: "bazz", text: "Hi, I'm Bazz! I can find you a book that's for sale in the Market right now. What are you in the mood for?" };
+const GREETING = {
+  from: "bazz",
+  text: "Hi, I'm Bazz! I can find you a book that's for sale in the Market right now. What are you in the mood for?",
+};
 
 /**
  * The AI book agent, shown in its own panel on Explore My Stats. Press the waving mascot to open a small chat:
@@ -46,7 +49,10 @@ export default function BookAgent() {
   }, [open]);
   useEffect(() => {
     if (open && genres.length === 0) {
-      api.get("/genres/").then((res) => setGenres(res.data)).catch(() => {});
+      api
+        .get("/genres/")
+        .then((res) => setGenres(res.data))
+        .catch(() => {});
     }
   }, [open, genres.length]);
   useEffect(() => {
@@ -86,7 +92,13 @@ export default function BookAgent() {
       const body = { mode: chosenMode, language, exclude };
       if (chosenMode === "random") body.genre = genre?.id ?? null;
       const res = await api.post("/agent/suggest/", body);
-      say({ from: "bazz", text: res.data.message, suggestions: res.data.suggestions, source: res.data.source, language });
+      say({
+        from: "bazz",
+        text: res.data.message,
+        suggestions: res.data.suggestions,
+        source: res.data.source,
+        language,
+      });
     } catch (err) {
       say({ from: "bazz", text: `Oops, something went wrong: ${errorMessage(err)}`, retry: { language, label } });
     }
@@ -185,7 +197,12 @@ export default function BookAgent() {
             )}
             {step === "language" &&
               LANGS.map(([value, label]) => (
-                <button key={value} type="button" className="btn btn-small" onClick={() => chooseLanguage(value, label)}>
+                <button
+                  key={value}
+                  type="button"
+                  className="btn btn-small"
+                  onClick={() => chooseLanguage(value, label)}
+                >
                   {label}
                 </button>
               ))}
@@ -232,7 +249,9 @@ function AgentMessage({ message, onRetry }) {
                     {listing.author}, {languageLabel(listing.language)}
                     {listing.is_bundle && `, bundle of ${listing.book_count}`}
                   </span>
-                  <span className="agent-reason" dir="auto">{reason}</span>
+                  <span className="agent-reason" dir="auto">
+                    {reason}
+                  </span>
                 </span>
                 <span className="agent-pick-price">{formatPrice(listing.price)}</span>
               </Link>

@@ -57,7 +57,9 @@ export default function CityPicker({ onPick, id = "city-search", label = "City",
             <li key={city.full_name}>
               <button type="button" disabled={busy} onClick={() => onPick(city)}>
                 <strong dir="auto">{city.name}</strong>
-                <span className="muted" dir="auto">{city.full_name}</span>
+                <span className="muted" dir="auto">
+                  {city.full_name}
+                </span>
               </button>
             </li>
           ))}

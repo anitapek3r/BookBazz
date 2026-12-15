@@ -1,6 +1,5 @@
 from decimal import Decimal
 
-import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
@@ -94,6 +93,7 @@ def test_empty_message_rejected(buyer, listing):
 
 def test_non_image_rejected(buyer, listing):
     from django.core.files.uploadedfile import SimpleUploadedFile
+
     cid = start(buyer, listing).data["id"]
     fake = SimpleUploadedFile("x.png", b"not an image", content_type="image/png")
     assert send(buyer, cid, image=fake).status_code == 400

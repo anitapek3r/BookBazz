@@ -24,9 +24,9 @@ MESSAGES_PAGE_SIZE = 50
 
 
 def trades_queryset():
-    return TradeRequest.objects.select_related("buyer", "seller", "seller_listing", "selected_listing").prefetch_related(
-        "seller_listing__photos", "selected_listing__photos", "matched_listings__photos"
-    )
+    return TradeRequest.objects.select_related(
+        "buyer", "seller", "seller_listing", "selected_listing"
+    ).prefetch_related("seller_listing__photos", "selected_listing__photos", "matched_listings__photos")
 
 
 def open_trades_queryset():
@@ -66,8 +66,9 @@ def conversations_for(user, include_hidden=False):
     )
 
 
-class ConversationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.DestroyModelMixin,
-                          viewsets.GenericViewSet):
+class ConversationViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet
+):
     """
     GET    /api/conversations/                     my chats, newest activity first
     POST   /api/conversations/  {listing_id}       message a seller (opens the existing chat if there is one)
@@ -112,7 +113,7 @@ class ConversationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
         try:
             conversation, created = services.start_conversation(request.user, serializer.validated_data["listing"])
         except services.ChatError as e:
-            raise ValidationError({"detail": str(e)})
+            raise ValidationError({"detail": str(e)}) from e
         conversation = self.get_queryset().get(pk=conversation.pk)
         self._with_last_messages([conversation])
         return Response(
@@ -171,7 +172,7 @@ class ConversationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
         try:
             trade = trades.start_trade(conversation, request.user)
         except trades.TradeError as e:
-            raise ValidationError({"detail": str(e)})
+            raise ValidationError({"detail": str(e)}) from e
         return Response(TradeSerializer(trades_queryset().get(pk=trade.pk)).data, status=status.HTTP_201_CREATED)
 
 
@@ -201,9 +202,9 @@ class TradeViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         try:
             trade = action_fn(trade, self.request.user, *args)
         except trades.NotYourTurn as e:
-            raise PermissionDenied(str(e))
+            raise PermissionDenied(str(e)) from e
         except trades.TradeError as e:
-            raise ValidationError({"detail": str(e)})
+            raise ValidationError({"detail": str(e)}) from e
         return Response(TradeSerializer(self.get_queryset().get(pk=trade.pk)).data)
 
     def _data(self, serializer_class):

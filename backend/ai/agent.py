@@ -51,17 +51,17 @@ def normalize(title: str) -> str:
 def taste_profile(user) -> dict:
     """What we know about the user's taste — only book data, never their email or name."""
     buying = Listing.objects.filter(owner=user, library=Listing.Library.BUY).prefetch_related("genres")
-    wishlist = [l for l in buying if l.status == Listing.Status.ACTIVE]
-    bought = [l for l in buying if l.status == Listing.Status.BOUGHT]
-    genre_counts = Counter(g.name for l in buying for g in l.genres.all())
+    wishlist = [b for b in buying if b.status == Listing.Status.ACTIVE]
+    bought = [b for b in buying if b.status == Listing.Status.BOUGHT]
+    genre_counts = Counter(g.name for b in buying for g in b.genres.all())
     return {
-        "wishlist": [{"title": l.title, "author": l.author} for l in wishlist[:30]],
-        "bought": [{"title": l.title, "author": l.author} for l in bought[:30]],
+        "wishlist": [{"title": b.title, "author": b.author} for b in wishlist[:30]],
+        "bought": [{"title": b.title, "author": b.author} for b in bought[:30]],
         "favorite_genres": [{"genre": g, "books": n} for g, n in genre_counts.most_common(8)],
         "known_genres": sorted(genre_counts),
-        "_wished_titles": {normalize(l.title) for l in wishlist},
-        "_wished_authors": {normalize(l.author) for l in wishlist if l.author},
-        "_bought_titles": {normalize(l.title) for l in bought},
+        "_wished_titles": {normalize(b.title) for b in wishlist},
+        "_wished_authors": {normalize(b.author) for b in wishlist if b.author},
+        "_bought_titles": {normalize(b.title) for b in bought},
         "_genre_counts": genre_counts,
     }
 
@@ -88,15 +88,18 @@ def market_candidates(user, language: str, exclude=()):
     return qs
 
 
-def search_market(user, language: str, text: str = "", genre: str = "", profile: dict | None = None,
-                  exclude=()) -> list[dict]:
+def search_market(
+    user, language: str, text: str = "", genre: str = "", profile: dict | None = None, exclude=()
+) -> list[dict]:
     """The agent's tool. Language comes from the user's choice, not from the model."""
     qs = market_candidates(user, language, exclude)
     text = (text or "").strip()
     if text:
         qs = qs.filter(
-            Q(title__icontains=text) | Q(author__icontains=text)
-            | Q(bundle_items__title__icontains=text) | Q(bundle_items__author__icontains=text)
+            Q(title__icontains=text)
+            | Q(author__icontains=text)
+            | Q(bundle_items__title__icontains=text)
+            | Q(bundle_items__author__icontains=text)
         ).distinct()
     if genre:
         qs = qs.filter(genres__name__iexact=genre).distinct()
@@ -138,9 +141,12 @@ def valid_listing(user, listing_id, language: str, mode: str, profile: dict, see
     listing = market_candidates(user, language, exclude).filter(pk=listing_id).first()
     if listing is None:
         return None
-    if mode == "new" and profile["known_genres"]:
-        if not {g.name for g in listing.genres.all()} - set(profile["known_genres"]):
-            return None  # "try a new genre" must actually bring a genre they haven't tried
+    if (
+        mode == "new"
+        and profile["known_genres"]
+        and not {g.name for g in listing.genres.all()} - set(profile["known_genres"])
+    ):
+        return None  # "try a new genre" must actually bring a genre they haven't tried
     return listing
 
 
@@ -160,43 +166,45 @@ Rules:
 - Reasons: 1-2 short, warm sentences in English that mention why it fits this reader. No prices, no spoilers.
 """
 
-TOOLS = [{
-    "functionDeclarations": [
-        {
-            "name": "search_market",
-            "description": "Search the BookBazz Market (books for sale right now). Returns up to 12 listings.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "text": {"type": "string", "description": "Words from a title, series or author. Optional."},
-                    "genre": {"type": "string", "description": "Exact genre name from available_genres. Optional."},
-                },
-            },
-        },
-        {
-            "name": "recommend",
-            "description": "Final answer: up to 3 listings from search results, each with a reason.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "message": {"type": "string", "description": "One friendly sentence introducing the picks."},
-                    "picks": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "listing_id": {"type": "integer"},
-                                "reason": {"type": "string"},
-                            },
-                            "required": ["listing_id", "reason"],
-                        },
+TOOLS = [
+    {
+        "functionDeclarations": [
+            {
+                "name": "search_market",
+                "description": "Search the BookBazz Market (books for sale right now). Returns up to 12 listings.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string", "description": "Words from a title, series or author. Optional."},
+                        "genre": {"type": "string", "description": "Exact genre name from available_genres. Optional."},
                     },
                 },
-                "required": ["message", "picks"],
             },
-        },
-    ]
-}]
+            {
+                "name": "recommend",
+                "description": "Final answer: up to 3 listings from search results, each with a reason.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "message": {"type": "string", "description": "One friendly sentence introducing the picks."},
+                        "picks": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "listing_id": {"type": "integer"},
+                                    "reason": {"type": "string"},
+                                },
+                                "required": ["listing_id", "reason"],
+                            },
+                        },
+                    },
+                    "required": ["message", "picks"],
+                },
+            },
+        ]
+    }
+]
 
 
 def gemini_suggest(user, mode: str, language: str, profile: dict, exclude=()) -> dict:
@@ -277,11 +285,12 @@ def builtin_suggest(user, mode: str, language: str, profile: dict, exclude=()) -
             score = len(fresh) + 0.1
             reason = (
                 f"Something different: {fresh[0]} — a genre you haven't tried yet."
-                if fresh and known else "A fresh pick from the Market to start exploring."
+                if fresh and known
+                else "A fresh pick from the Market to start exploring."
             )
         else:
             score, reason = 0.0, ""
-            wished = (profile["_wished_titles"] & ({title} | inner))
+            wished = profile["_wished_titles"] & ({title} | inner)
             if wished:
                 score += 10
                 reason = "It's on your wishlist" + (" — inside this bundle!" if title not in wished else "!")
@@ -296,15 +305,18 @@ def builtin_suggest(user, mode: str, language: str, profile: dict, exclude=()) -
                 continue
         scored.append((score, listing, reason))
     scored.sort(key=lambda item: -item[0])
-    suggestions = [{"listing": l, "reason": r} for _, l, r in scored[:MAX_SUGGESTIONS]]
+    suggestions = [{"listing": b, "reason": r} for _, b, r in scored[:MAX_SUGGESTIONS]]
     if suggestions:
         message = (
-            "Here are some genres you haven't read yet:" if mode == "new" else "Based on your wishlist and favorite genres:"
+            "Here are some genres you haven't read yet:"
+            if mode == "new"
+            else "Based on your wishlist and favorite genres:"
         )
     else:
         message = (
             "That's everything I found for you for now. Try another language or mode!"
-            if exclude else f"I couldn't find a matching book in {LANGUAGE_NAMES[language]} in the Market right now."
+            if exclude
+            else f"I couldn't find a matching book in {LANGUAGE_NAMES[language]} in the Market right now."
         )
     return {"source": "builtin", "message": message, "suggestions": suggestions}
 

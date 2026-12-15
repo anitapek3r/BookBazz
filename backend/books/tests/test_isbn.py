@@ -60,14 +60,17 @@ def fake_open_library(monkeypatch):
 # ---------------------------------------------------------------- ISBN validation
 
 
-@pytest.mark.parametrize("raw, expected", [
-    ("9780261102217", "9780261102217"),
-    ("978-0-261-10221-7", "9780261102217"),
-    (" 978 0261 102217 ", "9780261102217"),
-    ("0261102214", "0261102214"),      # ISBN-10
-    ("080442957X", "080442957X"),      # ISBN-10 with X check digit
-    ("080442957x", "080442957X"),
-])
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("9780261102217", "9780261102217"),
+        ("978-0-261-10221-7", "9780261102217"),
+        (" 978 0261 102217 ", "9780261102217"),
+        ("0261102214", "0261102214"),  # ISBN-10
+        ("080442957X", "080442957X"),  # ISBN-10 with X check digit
+        ("080442957x", "080442957X"),
+    ],
+)
 def test_normalize_valid(raw, expected):
     assert normalize_isbn(raw) == expected
 
@@ -82,7 +85,7 @@ def test_normalize_invalid(raw):
 
 
 def test_lookup_found(api, fake_open_library):
-    res = api.get(f"/api/isbn/978-0-261-10221-7/")
+    res = api.get("/api/isbn/978-0-261-10221-7/")
     assert res.status_code == 200
     assert res.data["title"] == "The Hobbit: or There and Back Again"
     assert res.data["author"] == "J.R.R. Tolkien"
@@ -139,10 +142,17 @@ def test_no_subjects_no_genres():
 @pytest.mark.django_db
 def test_suggests_at_most_three_genres_most_mentioned_first():
     subjects = [
-        "Fantasy fiction", "Fantasy", "Wizards", "Dragons",          # Fantasy x4
-        "Adventure stories", "Adventure and adventurers",           # Adventure x2
-        "Juvenile fiction", "Children's stories",                   # Children's x2
-        "History of England", "Classic literature", "Humor",        # 1 each
+        "Fantasy fiction",
+        "Fantasy",
+        "Wizards",
+        "Dragons",  # Fantasy x4
+        "Adventure stories",
+        "Adventure and adventurers",  # Adventure x2
+        "Juvenile fiction",
+        "Children's stories",  # Children's x2
+        "History of England",
+        "Classic literature",
+        "Humor",  # 1 each
     ]
     names = [g.name for g in isbn_module.match_genres(subjects)]
     assert names == ["Fantasy", "Adventure", "Children's"]

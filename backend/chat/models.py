@@ -105,9 +105,7 @@ class TradeRequest(models.Model):
     buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     # What the seller gives: the listing the chat is about (snapshot, in case it changes later).
-    seller_listing = models.ForeignKey(
-        "books.Listing", on_delete=models.SET_NULL, null=True, related_name="+"
-    )
+    seller_listing = models.ForeignKey("books.Listing", on_delete=models.SET_NULL, null=True, related_name="+")
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
     # The buyer's books that the seller wants (buyer's Selling library ∩ seller's wishlist), fixed at "Yes" time.
     matched_listings = models.ManyToManyField("books.Listing", blank=True, related_name="+")

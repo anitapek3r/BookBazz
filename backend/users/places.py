@@ -76,12 +76,14 @@ def search_cities(query: str) -> list[dict]:
         if full_name in seen:
             continue
         seen.add(full_name)
-        results.append({
-            "name": name,
-            "full_name": full_name,
-            "latitude": round(float(item["lat"]), 6),
-            "longitude": round(float(item["lon"]), 6),
-        })
+        results.append(
+            {
+                "name": name,
+                "full_name": full_name,
+                "latitude": round(float(item["lat"]), 6),
+                "longitude": round(float(item["lon"]), 6),
+            }
+        )
         if len(results) == MAX_RESULTS:
             break
     cache.set(key, results, CACHE_SECONDS)

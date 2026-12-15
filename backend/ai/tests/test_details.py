@@ -61,7 +61,9 @@ def test_without_ai_uses_the_description(api, books_apis, settings):
 
 def test_with_ai_gemini_writes_it(api, books_apis, settings):
     settings.GEMINI_API_KEY = "test-key"
-    with mock.patch("ai.gemini.urllib.request.urlopen", return_value=gemini_reply("A hobbit goes on an adventure.")) as m:
+    with mock.patch(
+        "ai.gemini.urllib.request.urlopen", return_value=gemini_reply("A hobbit goes on an adventure.")
+    ) as m:
         res = api.get(f"/api/isbn/{HOBBIT}/details/")
     assert res.data == {"details": "A hobbit goes on an adventure.", "source": "gemini"}
     prompt = json.loads(m.call_args.args[0].data)["contents"][0]["parts"][0]["text"]
@@ -107,11 +109,18 @@ def test_shorten_keeps_whole_sentences():
 
 def test_lookup_falls_back_to_google_books(api, monkeypatch):
     monkeypatch.setattr(isbn_module, "_fetch", lambda isbn: {})  # Open Library doesn't know it
-    monkeypatch.setattr(isbn_module, "_fetch_google", lambda isbn: {
-        "title": "הנסיך הקטן", "authors": ["אנטואן דה סנט-אכזופרי"],
-        "categories": ["Juvenile Fiction / Classics"], "imageLinks": {"thumbnail": "http://books.google.com/x.jpg"},
-        "publishedDate": "2001", "pageCount": 96,
-    })
+    monkeypatch.setattr(
+        isbn_module,
+        "_fetch_google",
+        lambda isbn: {
+            "title": "הנסיך הקטן",
+            "authors": ["אנטואן דה סנט-אכזופרי"],
+            "categories": ["Juvenile Fiction / Classics"],
+            "imageLinks": {"thumbnail": "http://books.google.com/x.jpg"},
+            "publishedDate": "2001",
+            "pageCount": 96,
+        },
+    )
     res = api.get(f"/api/isbn/{HOBBIT}/")
     assert res.status_code == 200
     assert res.data["source"] == "google_books"
@@ -132,6 +141,8 @@ def test_lookup_open_library_down_google_works(api, monkeypatch):
 def test_google_books_request(monkeypatch, settings):
     settings.GOOGLE_BOOKS_API_KEY = ""
     seen = []
-    monkeypatch.setattr(isbn_module, "_get_json", lambda url: seen.append(url) or {"items": [{"volumeInfo": {"title": "T"}}]})
+    monkeypatch.setattr(
+        isbn_module, "_get_json", lambda url: seen.append(url) or {"items": [{"volumeInfo": {"title": "T"}}]}
+    )
     assert isbn_module._fetch_google(HOBBIT) == {"title": "T"}
     assert seen[0].startswith(isbn_module.GOOGLE_BOOKS_URL) and f"isbn%3A{HOBBIT}" in seen[0] and "key=" not in seen[0]

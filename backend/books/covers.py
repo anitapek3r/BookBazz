@@ -78,13 +78,15 @@ def search_covers(title: str, author: str = "") -> list[dict]:
         if not cover_id or cover_id in seen:
             continue
         seen.add(cover_id)
-        results.append({
-            "cover_url": COVER_URL.format(cover_id=cover_id),
-            "thumb_url": COVER_URL.format(cover_id=cover_id).replace("-L.jpg", "-M.jpg"),
-            "title": doc.get("title", ""),
-            "author": ", ".join(doc.get("author_name", [])[:2]),
-            "year": doc.get("first_publish_year"),
-        })
+        results.append(
+            {
+                "cover_url": COVER_URL.format(cover_id=cover_id),
+                "thumb_url": COVER_URL.format(cover_id=cover_id).replace("-L.jpg", "-M.jpg"),
+                "title": doc.get("title", ""),
+                "author": ", ".join(doc.get("author_name", [])[:2]),
+                "year": doc.get("first_publish_year"),
+            }
+        )
         if len(results) == MAX_CHOICES:
             break
     cache.set(key, results, CACHE_SECONDS)

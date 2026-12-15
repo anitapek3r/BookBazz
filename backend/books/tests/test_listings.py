@@ -145,7 +145,10 @@ def test_wishlist_photo_beats_open_library_cover_on_cards(api, fantasy, omer, mo
     without = create(api, fantasy, library="BUY", n_photos=0, title="Another").data
     other = APIClient()
     other.force_authenticate(omer)
-    cards = {c["id"]: c for c in other.get(f"/api/users/{with_photo['owner']['id']}/listings/", {"library": "BUY"}).data["results"]}
+    cards = {
+        c["id"]: c
+        for c in other.get(f"/api/users/{with_photo['owner']['id']}/listings/", {"library": "BUY"}).data["results"]
+    }
     assert "/media/" in cards[with_photo["id"]]["cover_photo"]
     assert cards[without["id"]]["cover_photo"] == "https://covers.openlibrary.org/b/id/5-L.jpg"
 

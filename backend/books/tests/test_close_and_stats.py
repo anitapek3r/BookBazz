@@ -31,8 +31,14 @@ def api(dana):
 def make(owner, library="SELL", title="Book", genres=("Fantasy",), bundle=None, price="50"):
     """Create a listing directly in the DB (photo rules are tested in test_listings.py)."""
     listing = Listing.objects.create(
-        owner=owner, library=library, title=title, author="Someone", condition="GOOD",
-        language="EN", price=Decimal(price), is_bundle=bool(bundle),
+        owner=owner,
+        library=library,
+        title=title,
+        author="Someone",
+        condition="GOOD",
+        language="EN",
+        price=Decimal(price),
+        is_bundle=bool(bundle),
     )
     listing.genres.set(Genre.objects.filter(name__in=genres))
     for i, t in enumerate(bundle or []):
@@ -123,8 +129,13 @@ def test_stats_empty_user(api):
     res = api.get(STATS)
     assert res.status_code == 200
     assert res.data == {
-        "money_earned": "0.00", "money_spent": "0.00", "books_sold": 0, "books_bought": 0,
-        "top_genre": None, "active_selling": 0, "active_wishlist": 0,
+        "money_earned": "0.00",
+        "money_spent": "0.00",
+        "books_sold": 0,
+        "books_bought": 0,
+        "top_genre": None,
+        "active_selling": 0,
+        "active_wishlist": 0,
     }
 
 
@@ -134,7 +145,9 @@ def test_stats_requires_login(db):
 
 def test_stats_money_and_counts(api, dana, omer):
     services.close_listing(make(dana, "SELL", title="A"), Decimal("40"))
-    services.close_listing(make(dana, "SELL", title="Series", bundle=["1", "2", "3", "4", "5", "6", "7"]), Decimal("150"))
+    services.close_listing(
+        make(dana, "SELL", title="Series", bundle=["1", "2", "3", "4", "5", "6", "7"]), Decimal("150")
+    )
     make(dana, "SELL", title="Not sold yet")  # active: not counted
     services.close_listing(make(dana, "BUY", title="B"), Decimal("25.50"))
     services.close_listing(make(dana, "BUY", title="C"), Decimal("10"))

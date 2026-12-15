@@ -63,7 +63,11 @@ export default function PickupCities() {
           </li>
         )}
       </ul>
-      {cities.length === 0 && <p className="muted pickup-hint">Add where buyers can pick up your books, so they find you with “Near me” in the Market.</p>}
+      {cities.length === 0 && (
+        <p className="muted pickup-hint">
+          Add where buyers can pick up your books, so they find you with “Near me” in the Market.
+        </p>
+      )}
       {error && !adding && <p className="form-error">{error}</p>}
 
       <Modal open={adding} onClose={() => setAdding(false)} title="Add a pickup city">

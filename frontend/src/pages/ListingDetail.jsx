@@ -147,7 +147,9 @@ export default function ListingDetail() {
         <div className="seller-row">
           <p>
             {wishlist ? "Wished for by " : "Sold by "}
-            <Link to={mine ? "/profile" : `/users/${listing.owner.id}`}>{mine ? "you" : listing.owner.display_name}</Link>
+            <Link to={mine ? "/profile" : `/users/${listing.owner.id}`}>
+              {mine ? "you" : listing.owner.display_name}
+            </Link>
             <span className="muted"> on {formatDate(listing.created_at)}</span>
           </p>
           {!wishlist && listing.owner.pickup_cities?.length > 0 && (

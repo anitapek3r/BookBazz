@@ -2,30 +2,31 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.filters import SearchFilter
 from rest_framework.pagination import PageNumberPagination
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
-from django_filters.rest_framework import DjangoFilterBackend
 
+from users import places
+
+from . import covers, services
+from . import isbn as isbn_lookup
+from .filters import MarketFilter, MarketOrderingFilter
 from .models import MAX_PHOTOS, MIN_PHOTOS, Genre, Listing, ListingPhoto
 from .permissions import IsOwnerOrReadOnly
-from . import isbn as isbn_lookup
-from . import covers, services
-from users import places
-from .filters import MarketFilter, MarketOrderingFilter
 from .serializers import (
     CloseListingSerializer,
     GenreSerializer,
+    InsightsSerializer,
     ListingPhotoSerializer,
     ListingSerializer,
     MarketListingSerializer,
     PhotoUploadSerializer,
-    InsightsSerializer,
     StatsSerializer,
 )
 
@@ -138,7 +139,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         try:
             services.close_listing(listing, serializer.validated_data["final_price"])
         except services.ListingStateError as e:
-            raise ValidationError({"detail": str(e)})
+            raise ValidationError({"detail": str(e)}) from e
         return Response(self.get_serializer(listing).data)
 
     @action(detail=True, methods=["post"])
@@ -147,7 +148,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         try:
             services.reopen_listing(listing)
         except services.ListingStateError as e:
-            raise ValidationError({"detail": str(e)})
+            raise ValidationError({"detail": str(e)}) from e
         return Response(self.get_serializer(listing).data)
 
     # ------------------------------------------------------------------ photos
@@ -163,7 +164,9 @@ class ListingViewSet(viewsets.ModelViewSet):
         photo = ListingPhoto.objects.create(
             listing=listing, image=serializer.validated_data["image"], position=(last.position + 1) if last else 0
         )
-        return Response(ListingPhotoSerializer(photo, context={"request": request}).data, status=status.HTTP_201_CREATED)
+        return Response(
+            ListingPhotoSerializer(photo, context={"request": request}).data, status=status.HTTP_201_CREATED
+        )
 
     @action(detail=True, methods=["delete"], url_path=r"photos/(?P<photo_id>\d+)")
     def delete_photo(self, request, pk=None, photo_id=None):
@@ -264,7 +267,7 @@ def near_point(params):
         lat, lon = float(params["near_lat"]), float(params["near_lon"])
         radius = float(params.get("radius_km", 25))
     except (KeyError, ValueError):
-        raise ValidationError({"near": "near_lat and near_lon must both be numbers."})
+        raise ValidationError({"near": "near_lat and near_lon must both be numbers."}) from None
     if not (-90 <= lat <= 90 and -180 <= lon <= 180) or not (0 < radius <= MAX_RADIUS_KM):
         raise ValidationError({"near": f"Invalid point, or radius not between 1 and {MAX_RADIUS_KM} km."})
     return lat, lon, radius

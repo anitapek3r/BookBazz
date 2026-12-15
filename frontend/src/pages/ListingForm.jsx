@@ -71,16 +71,16 @@ export default function ListingForm() {
           is_bundle: l.is_bundle,
           title: l.title,
           author: l.author,
-          condition: l.condition,
           language: l.language,
           genres: l.genres,
-          price: l.price,
           details: l.details,
           isbn: l.isbn,
           cover_url: l.cover_url || "",
           price: l.price ?? "",
           condition: l.condition || "",
-          bundle_items: l.bundle_items.length ? l.bundle_items.map(({ title, author }) => ({ title, author })) : EMPTY.bundle_items,
+          bundle_items: l.bundle_items.length
+            ? l.bundle_items.map(({ title, author }) => ({ title, author }))
+            : EMPTY.bundle_items,
           status: l.status,
           owner: l.owner,
         });
@@ -133,7 +133,7 @@ export default function ListingForm() {
         setDetailsNote(
           data.source === "gemini"
             ? "Written by AI from the book's description. Edit it as you like."
-            : "Taken from the book's description. Edit it as you like."
+            : "Taken from the book's description. Edit it as you like.",
         );
       })
       .catch(() => setDetailsNote(""));
@@ -141,10 +141,17 @@ export default function ListingForm() {
 
   // ---------------------------------------------------------------- bundle books
   function setBundleItem(i, key, value) {
-    set("bundle_items", form.bundle_items.map((b, j) => (j === i ? { ...b, [key]: value } : b)));
+    set(
+      "bundle_items",
+      form.bundle_items.map((b, j) => (j === i ? { ...b, [key]: value } : b)),
+    );
   }
   const addBundleItem = () => set("bundle_items", [...form.bundle_items, { title: "", author: "" }]);
-  const removeBundleItem = (i) => set("bundle_items", form.bundle_items.filter((_, j) => j !== i));
+  const removeBundleItem = (i) =>
+    set(
+      "bundle_items",
+      form.bundle_items.filter((_, j) => j !== i),
+    );
 
   // ---------------------------------------------------------------- photos
   function checkFiles(files) {
@@ -324,7 +331,9 @@ export default function ListingForm() {
                     name="library"
                     value={value}
                     checked={form.library === value}
-                    onChange={() => setForm((f) => ({ ...f, library: value, is_bundle: value === "BUY" ? false : f.is_bundle }))}
+                    onChange={() =>
+                      setForm((f) => ({ ...f, library: value, is_bundle: value === "BUY" ? false : f.is_bundle }))
+                    }
                   />
                   <span className="choice-label">{label}</span>
                   <span className="choice-hint">{hint}</span>
@@ -333,19 +342,24 @@ export default function ListingForm() {
             </fieldset>
 
             {!wishlist && (
-            <fieldset className="choice-row">
-              <legend>One book or a bundle?</legend>
-              {[
-                [false, "One book", ""],
-                [true, "Bundle", "A series or set, sold together only"],
-              ].map(([value, label, hint]) => (
-                <label key={label} className={`choice ${form.is_bundle === value ? "selected" : ""}`}>
-                  <input type="radio" name="is_bundle" checked={form.is_bundle === value} onChange={() => set("is_bundle", value)} />
-                  <span className="choice-label">{label}</span>
-                  {hint && <span className="choice-hint">{hint}</span>}
-                </label>
-              ))}
-            </fieldset>
+              <fieldset className="choice-row">
+                <legend>One book or a bundle?</legend>
+                {[
+                  [false, "One book", ""],
+                  [true, "Bundle", "A series or set, sold together only"],
+                ].map(([value, label, hint]) => (
+                  <label key={label} className={`choice ${form.is_bundle === value ? "selected" : ""}`}>
+                    <input
+                      type="radio"
+                      name="is_bundle"
+                      checked={form.is_bundle === value}
+                      onChange={() => set("is_bundle", value)}
+                    />
+                    <span className="choice-label">{label}</span>
+                    {hint && <span className="choice-hint">{hint}</span>}
+                  </label>
+                ))}
+              </fieldset>
             )}
           </section>
         )}
@@ -362,11 +376,27 @@ export default function ListingForm() {
 
           <div className="field">
             <label htmlFor="title">{form.is_bundle ? "Series name" : "Title"}</label>
-            <input id="title" name="title" type="text" dir="auto" maxLength={200} value={form.title} onChange={onField} />
+            <input
+              id="title"
+              name="title"
+              type="text"
+              dir="auto"
+              maxLength={200}
+              value={form.title}
+              onChange={onField}
+            />
           </div>
           <div className="field">
             <label htmlFor="author">Author</label>
-            <input id="author" name="author" type="text" dir="auto" maxLength={120} value={form.author} onChange={onField} />
+            <input
+              id="author"
+              name="author"
+              type="text"
+              dir="auto"
+              maxLength={120}
+              value={form.author}
+              onChange={onField}
+            />
           </div>
 
           {form.is_bundle && (
@@ -412,17 +442,17 @@ export default function ListingForm() {
 
           <div className="field-row">
             {!wishlist && (
-            <div className="field">
-              <label htmlFor="condition">Condition</label>
-              <select id="condition" name="condition" value={form.condition} onChange={onField}>
-                <option value="">Choose…</option>
-                {CONDITIONS.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </div>
+              <div className="field">
+                <label htmlFor="condition">Condition</label>
+                <select id="condition" name="condition" value={form.condition} onChange={onField}>
+                  <option value="">Choose…</option>
+                  {CONDITIONS.map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
             <div className="field">
               <label htmlFor="language">Language</label>
@@ -438,7 +468,16 @@ export default function ListingForm() {
             {!wishlist && (
               <div className="field">
                 <label htmlFor="price">Price (₪)</label>
-                <input id="price" name="price" type="number" min="0" step="0.5" inputMode="decimal" value={form.price} onChange={onField} />
+                <input
+                  id="price"
+                  name="price"
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  inputMode="decimal"
+                  value={form.price}
+                  onChange={onField}
+                />
               </div>
             )}
           </div>
@@ -458,28 +497,40 @@ export default function ListingForm() {
           {!form.is_bundle && !wishlist && (
             <div className="field">
               <label htmlFor="isbn">ISBN (optional)</label>
-              <input id="isbn" name="isbn" type="text" inputMode="numeric" maxLength={20} value={form.isbn} onChange={onField} />
+              <input
+                id="isbn"
+                name="isbn"
+                type="text"
+                inputMode="numeric"
+                maxLength={20}
+                value={form.isbn}
+                onChange={onField}
+              />
             </div>
           )}
 
           {!wishlist && (
-          <div className="field">
-            <label htmlFor="details">Details (optional)</label>
-            <textarea
-              id="details"
-              name="details"
-              dir="auto"
-              placeholder={wishlist ? "Edition, cover, anything you're looking for" : "Edition, marks, missing pages, signed copy…"}
-              value={form.details}
-              onChange={onField}
-              aria-describedby={detailsNote ? "details-note" : undefined}
-            />
-            {detailsNote && (
-              <p id="details-note" className="field-hint">
-                {detailsNote}
-              </p>
-            )}
-          </div>
+            <div className="field">
+              <label htmlFor="details">Details (optional)</label>
+              <textarea
+                id="details"
+                name="details"
+                dir="auto"
+                placeholder={
+                  wishlist
+                    ? "Edition, cover, anything you're looking for"
+                    : "Edition, marks, missing pages, signed copy…"
+                }
+                value={form.details}
+                onChange={onField}
+                aria-describedby={detailsNote ? "details-note" : undefined}
+              />
+              {detailsNote && (
+                <p id="details-note" className="field-hint">
+                  {detailsNote}
+                </p>
+              )}
+            </div>
           )}
         </section>
 

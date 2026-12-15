@@ -20,7 +20,9 @@ def close(listing, price, when):
 
 def test_genres_bought_counts_books_bundle_as_n(api, dana):
     close(make(dana, "BUY", "Dune", genres=("Science Fiction",)), "40", datetime(2026, 12, 1))
-    close(make(dana, "BUY", "LOTR", genres=("Fantasy", "Adventure"), bundle=["A", "B", "C"]), "120", datetime(2026, 12, 2))
+    close(
+        make(dana, "BUY", "LOTR", genres=("Fantasy", "Adventure"), bundle=["A", "B", "C"]), "120", datetime(2026, 12, 2)
+    )
     close(make(dana, "BUY", "Eragon", genres=("Fantasy",)), "30", datetime(2026, 12, 3))
     make(dana, "BUY", "Wished only", genres=("Romance",))  # still on the wishlist: not bought
     close(make(dana, "SELL", "Sold one", genres=("Horror",)), "20", datetime(2026, 12, 3))  # sold, not bought

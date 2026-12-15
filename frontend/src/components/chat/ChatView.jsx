@@ -252,8 +252,7 @@ export default function ChatView({ conversationId, onChanged }) {
         {messages.length === 0 && (
           <li className="system-note">
             <p>
-              Say hello to {other?.display_name}.{" "}
-              {canTrade && "Or press TRADE to see if you have a book they want."}
+              Say hello to {other?.display_name}. {canTrade && "Or press TRADE to see if you have a book they want."}
             </p>
           </li>
         )}

@@ -57,21 +57,29 @@ def start_conversation(buyer, listing: Listing) -> tuple[Conversation, bool]:
         return existing, False
 
     conversation = Conversation.objects.create(listing=listing)
-    Participant.objects.bulk_create([
-        Participant(conversation=conversation, user=buyer),
-        Participant(conversation=conversation, user_id=listing.owner_id),
-    ])
+    Participant.objects.bulk_create(
+        [
+            Participant(conversation=conversation, user=buyer),
+            Participant(conversation=conversation, user_id=listing.owner_id),
+        ]
+    )
     return conversation, True
 
 
 @transaction.atomic
-def post_message(conversation: Conversation, sender, *, kind=Message.Kind.TEXT, text="", image=None,
-                 payload=None) -> Message:
+def post_message(
+    conversation: Conversation, sender, *, kind=Message.Kind.TEXT, text="", image=None, payload=None
+) -> Message:
     """Save a message, bump the chat to the top of both lists, un-hide it, and broadcast it."""
     now = timezone.now()
     message = Message.objects.create(
-        conversation=conversation, sender=sender, kind=kind, text=text, image=image or "",
-        payload=payload or {}, created_at=now,
+        conversation=conversation,
+        sender=sender,
+        kind=kind,
+        text=text,
+        image=image or "",
+        payload=payload or {},
+        created_at=now,
     )
     Conversation.objects.filter(pk=conversation.pk).update(last_message_at=now)
     conversation.participants.update(hidden=False)

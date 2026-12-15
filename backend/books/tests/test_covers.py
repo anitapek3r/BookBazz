@@ -62,21 +62,33 @@ def test_search_lists_covers_to_choose(api, monkeypatch):
 
     def get_json(url):
         seen.append(url)
-        return {"docs": [
-            {"cover_i": 1, "title": "Dune", "author_name": ["Frank Herbert"], "first_publish_year": 1965},
-            {"title": "Dune (no cover)"},
-            {"cover_i": 1, "title": "Dune duplicate"},
-            {"cover_i": 2, "title": "Dune Messiah", "author_name": ["Frank Herbert", "B", "C"]},
-        ]}
+        return {
+            "docs": [
+                {"cover_i": 1, "title": "Dune", "author_name": ["Frank Herbert"], "first_publish_year": 1965},
+                {"title": "Dune (no cover)"},
+                {"cover_i": 1, "title": "Dune duplicate"},
+                {"cover_i": 2, "title": "Dune Messiah", "author_name": ["Frank Herbert", "B", "C"]},
+            ]
+        }
 
     monkeypatch.setattr(covers, "_get_json", get_json)
     res = api.get(SEARCH, {"title": "dune", "author": "herbert"})
     assert res.status_code == 200
     assert res.data["results"] == [
-        {"cover_url": "https://covers.openlibrary.org/b/id/1-L.jpg", "thumb_url": "https://covers.openlibrary.org/b/id/1-M.jpg",
-         "title": "Dune", "author": "Frank Herbert", "year": 1965},
-        {"cover_url": "https://covers.openlibrary.org/b/id/2-L.jpg", "thumb_url": "https://covers.openlibrary.org/b/id/2-M.jpg",
-         "title": "Dune Messiah", "author": "Frank Herbert, B", "year": None},
+        {
+            "cover_url": "https://covers.openlibrary.org/b/id/1-L.jpg",
+            "thumb_url": "https://covers.openlibrary.org/b/id/1-M.jpg",
+            "title": "Dune",
+            "author": "Frank Herbert",
+            "year": 1965,
+        },
+        {
+            "cover_url": "https://covers.openlibrary.org/b/id/2-L.jpg",
+            "thumb_url": "https://covers.openlibrary.org/b/id/2-M.jpg",
+            "title": "Dune Messiah",
+            "author": "Frank Herbert, B",
+            "year": None,
+        },
     ]
     assert "title=dune" in seen[0] and "author=herbert" in seen[0]
 

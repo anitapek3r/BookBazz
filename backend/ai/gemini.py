@@ -25,8 +25,15 @@ def enabled() -> bool:
     return bool(getattr(settings, "GEMINI_API_KEY", ""))
 
 
-def generate(contents: list, *, system: str = "", tools: list | None = None, tool_config: dict | None = None,
-             temperature: float = 0.5, max_output_tokens: int = 4096) -> dict:
+def generate(
+    contents: list,
+    *,
+    system: str = "",
+    tools: list | None = None,
+    tool_config: dict | None = None,
+    temperature: float = 0.5,
+    max_output_tokens: int = 4096,
+) -> dict:
     """
     One generateContent call. `contents` is the conversation: [{"role": "user"|"model", "parts": [...]}].
     Returns the model's reply content {"role": "model", "parts": [...]} — append it to `contents` unchanged
@@ -34,7 +41,10 @@ def generate(contents: list, *, system: str = "", tools: list | None = None, too
     """
     if not enabled():
         raise AIUnavailable("No GEMINI_API_KEY set.")
-    body = {"contents": contents, "generationConfig": {"temperature": temperature, "maxOutputTokens": max_output_tokens}}
+    body = {
+        "contents": contents,
+        "generationConfig": {"temperature": temperature, "maxOutputTokens": max_output_tokens},
+    }
     if system:
         body["systemInstruction"] = {"parts": [{"text": system}]}
     if tools:

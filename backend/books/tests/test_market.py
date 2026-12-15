@@ -30,11 +30,26 @@ def api(omer):
     return client
 
 
-def make(owner, title="Book", author="Someone", library="SELL", price="50", language="EN",
-         condition="GOOD", genres=("Fantasy",), bundle=None):
+def make(
+    owner,
+    title="Book",
+    author="Someone",
+    library="SELL",
+    price="50",
+    language="EN",
+    condition="GOOD",
+    genres=("Fantasy",),
+    bundle=None,
+):
     listing = Listing.objects.create(
-        owner=owner, library=library, title=title, author=author, condition=condition,
-        language=language, price=Decimal(price), is_bundle=bool(bundle),
+        owner=owner,
+        library=library,
+        title=title,
+        author=author,
+        condition=condition,
+        language=language,
+        price=Decimal(price),
+        is_bundle=bool(bundle),
     )
     listing.genres.set(Genre.objects.filter(name__in=genres))
     for i, item in enumerate(bundle or []):
@@ -106,9 +121,15 @@ def test_search_by_series_name(api, dana):
 
 
 def test_search_finds_bundle_by_book_inside_it_once(api, dana):
-    make(dana, "The Lord of the Rings", bundle=[
-        ("The Fellowship of the Ring", "Tolkien"), ("The Two Towers", "Tolkien"), ("The Return of the King", "Tolkien"),
-    ])
+    make(
+        dana,
+        "The Lord of the Rings",
+        bundle=[
+            ("The Fellowship of the Ring", "Tolkien"),
+            ("The Two Towers", "Tolkien"),
+            ("The Return of the King", "Tolkien"),
+        ],
+    )
     make(dana, "Two Towers cookbook", author="Chef")
     res = api.get(URL, {"search": "two towers"})
     assert sorted(titles(res)) == ["The Lord of the Rings", "Two Towers cookbook"]

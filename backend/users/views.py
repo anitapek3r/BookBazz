@@ -1,12 +1,11 @@
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
-
-from rest_framework.exceptions import ValidationError
-from rest_framework.throttling import UserRateThrottle
 
 from . import places
 from .serializers import (
@@ -58,10 +57,15 @@ class PublicProfileView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         active = Q(listings__status="ACTIVE")
-        return get_user_model().objects.filter(is_active=True).annotate(
-            selling_count=Count("listings", filter=active & Q(listings__library="SELL")),
-            wishlist_count=Count("listings", filter=active & Q(listings__library="BUY")),
-        ).prefetch_related("pickup_cities")
+        return (
+            get_user_model()
+            .objects.filter(is_active=True)
+            .annotate(
+                selling_count=Count("listings", filter=active & Q(listings__library="SELL")),
+                wishlist_count=Count("listings", filter=active & Q(listings__library="BUY")),
+            )
+            .prefetch_related("pickup_cities")
+        )
 
 
 class PickupCityListView(generics.ListCreateAPIView):

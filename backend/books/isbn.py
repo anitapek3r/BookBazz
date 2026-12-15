@@ -149,9 +149,14 @@ def _from_open_library(isbn: str, data: dict) -> dict:
     subjects = [s.get("name", "") for s in data.get("subjects", []) if s.get("name")]
     cover = data.get("cover") or {}
     return _result(
-        isbn, title, authors, subjects,
+        isbn,
+        title,
+        authors,
+        subjects,
         cover_url=cover.get("large") or cover.get("medium") or cover.get("small"),
-        publish_date=data.get("publish_date"), pages=data.get("number_of_pages"), source="open_library",
+        publish_date=data.get("publish_date"),
+        pages=data.get("number_of_pages"),
+        source="open_library",
     )
 
 
@@ -164,9 +169,14 @@ def _from_google(isbn: str, info: dict) -> dict:
     images = info.get("imageLinks") or {}
     cover = images.get("thumbnail") or images.get("smallThumbnail")
     return _result(
-        isbn, title, info.get("authors", []), subjects,
+        isbn,
+        title,
+        info.get("authors", []),
+        subjects,
         cover_url=cover.replace("http://", "https://") if cover else None,
-        publish_date=info.get("publishedDate"), pages=info.get("pageCount"), source="google_books",
+        publish_date=info.get("publishedDate"),
+        pages=info.get("pageCount"),
+        source="google_books",
     )
 
 

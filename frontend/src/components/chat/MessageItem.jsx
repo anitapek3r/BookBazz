@@ -42,7 +42,12 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
   if (myTurn && message.kind === "TRADE_REQUEST" && trade.status === "PENDING") {
     actions = (
       <div className="trade-actions">
-        <button type="button" className="btn btn-green" disabled={busy} onClick={() => onTrade("respond", { accept: true })}>
+        <button
+          type="button"
+          className="btn btn-green"
+          disabled={busy}
+          onClick={() => onTrade("respond", { accept: true })}
+        >
           Yes, let's trade
         </button>
         <button type="button" className="btn" disabled={busy} onClick={() => onTrade("respond", { accept: false })}>
@@ -54,7 +59,12 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
   if (myTurn && message.kind === "TRADE_SELECTION" && trade.status === "AWAITING_BUYER") {
     actions = (
       <div className="trade-actions">
-        <button type="button" className="btn btn-green" disabled={busy} onClick={() => onTrade("confirm", { approve: true })}>
+        <button
+          type="button"
+          className="btn btn-green"
+          disabled={busy}
+          onClick={() => onTrade("confirm", { approve: true })}
+        >
           Approve the trade
         </button>
         <button type="button" className="btn" disabled={busy} onClick={() => onTrade("confirm", { approve: false })}>

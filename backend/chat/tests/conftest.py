@@ -47,11 +47,17 @@ def client_for(user):
 def make_listing():
     def make(owner, title="Dune", library="SELL"):
         listing = Listing.objects.create(
-            owner=owner, library=library, title=title, author="Frank Herbert", condition="GOOD",
-            language="EN", price=Decimal("40"),
+            owner=owner,
+            library=library,
+            title=title,
+            author="Frank Herbert",
+            condition="GOOD",
+            language="EN",
+            price=Decimal("40"),
         )
         listing.genres.set(Genre.objects.filter(name="Science Fiction"))
         return listing
+
     return make
 
 

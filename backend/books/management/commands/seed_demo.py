@@ -37,31 +37,53 @@ BOOKS = [
     ("noa", "SELL", "The Hobbit", "J.R.R. Tolkien", ["Fantasy", "Classics"], 35, "GOOD", "EN", None),
     ("noa", "SELL", "Dune", "Frank Herbert", ["Science Fiction"], 45, "VERY_GOOD", "EN", None),
     ("noa", "SELL", "Pride and Prejudice", "Jane Austen", ["Classics", "Romance"], 25, "ACCEPTABLE", "EN", None),
-    ("noa", "SELL", "Harry Potter", "J.K. Rowling", ["Fantasy", "Young Adult"], 180, "GOOD", "EN", [
-        "Harry Potter and the Philosopher's Stone", "Harry Potter and the Chamber of Secrets",
-        "Harry Potter and the Prisoner of Azkaban", "Harry Potter and the Goblet of Fire",
-        "Harry Potter and the Order of the Phoenix", "Harry Potter and the Half-Blood Prince",
-        "Harry Potter and the Deathly Hallows",
-    ]),
+    (
+        "noa",
+        "SELL",
+        "Harry Potter",
+        "J.K. Rowling",
+        ["Fantasy", "Young Adult"],
+        180,
+        "GOOD",
+        "EN",
+        [
+            "Harry Potter and the Philosopher's Stone",
+            "Harry Potter and the Chamber of Secrets",
+            "Harry Potter and the Prisoner of Azkaban",
+            "Harry Potter and the Goblet of Fire",
+            "Harry Potter and the Order of the Phoenix",
+            "Harry Potter and the Half-Blood Prince",
+            "Harry Potter and the Deathly Hallows",
+        ],
+    ),
     ("noa", "BUY", "Sapiens", "Yuval Noah Harari", ["History", "Non-fiction"], 50, "GOOD", "EN", None),
     ("noa", "BUY", "The Little Prince", "Antoine de Saint-Exupéry", ["Children's", "Classics"], 30, "GOOD", "EN", None),
-
     ("daniel", "SELL", "Sapiens", "Yuval Noah Harari", ["History", "Non-fiction"], 55, "LIKE_NEW", "EN", None),
     ("daniel", "SELL", "הנסיך הקטן", "אנטואן דה סנט-אכזופרי", ["Children's", "Classics"], 28, "VERY_GOOD", "HE", None),
     ("daniel", "SELL", "Война и мир", "Лев Толстой", ["Classics", "Historical Fiction"], 60, "GOOD", "RU", None),
-    ("daniel", "SELL", "The Lord of the Rings", "J.R.R. Tolkien", ["Fantasy", "Adventure"], 120, "GOOD", "EN", [
-        "The Fellowship of the Ring", "The Two Towers", "The Return of the King",
-    ]),
+    (
+        "daniel",
+        "SELL",
+        "The Lord of the Rings",
+        "J.R.R. Tolkien",
+        ["Fantasy", "Adventure"],
+        120,
+        "GOOD",
+        "EN",
+        [
+            "The Fellowship of the Ring",
+            "The Two Towers",
+            "The Return of the King",
+        ],
+    ),
     ("daniel", "SELL", "Gone Girl", "Gillian Flynn", ["Mystery & Thriller"], 32, "LIKE_NEW", "EN", None),
     ("daniel", "BUY", "Dune", "Frank Herbert", ["Science Fiction"], 40, "GOOD", "EN", None),
-
     ("maya", "SELL", "Matilda", "Roald Dahl", ["Children's", "Humor"], 22, "GOOD", "EN", None),
     ("maya", "SELL", "Atomic Habits", "James Clear", ["Self-help"], 48, "NEW", "EN", None),
     ("maya", "SELL", "1984", "George Orwell", ["Classics", "Science Fiction"], 30, "VERY_GOOD", "EN", None),
     ("maya", "SELL", "Salt, Fat, Acid, Heat", "Samin Nosrat", ["Cooking"], 70, "LIKE_NEW", "EN", None),
     ("maya", "BUY", "The Two Towers", "J.R.R. Tolkien", ["Fantasy"], 40, "GOOD", "EN", None),
     ("maya", "BUY", "Gone Girl", "Gillian Flynn", ["Mystery & Thriller"], 30, "GOOD", "EN", None),
-
     ("alex", "SELL", "Brave New World", "Aldous Huxley", ["Classics", "Science Fiction"], 27, "ACCEPTABLE", "EN", None),
     ("alex", "SELL", "The Name of the Wind", "Patrick Rothfuss", ["Fantasy"], 38, "VERY_GOOD", "EN", None),
     ("alex", "SELL", "Steve Jobs", "Walter Isaacson", ["Biography & Memoir"], 42, "GOOD", "EN", None),
@@ -71,22 +93,45 @@ BOOKS = [
 # Noa's history, so Explore My Stats has charts to show: (library, title, author, genres, final price, months ago, bundle)
 HISTORY = [
     ("BUY", "The Name of the Rose", "Umberto Eco", ["Mystery & Thriller", "Historical Fiction"], 38, 5, None),
-    ("BUY", "Mistborn", "Brandon Sanderson", ["Fantasy"], 90, 4, ["The Final Empire", "The Well of Ascension", "The Hero of Ages"]),
+    (
+        "BUY",
+        "Mistborn",
+        "Brandon Sanderson",
+        ["Fantasy"],
+        90,
+        4,
+        ["The Final Empire", "The Well of Ascension", "The Hero of Ages"],
+    ),
     ("BUY", "Educated", "Tara Westover", ["Biography & Memoir"], 35, 3, None),
     ("BUY", "The Night Circus", "Erin Morgenstern", ["Fantasy", "Romance"], 30, 1, None),
     ("BUY", "Sapiens: A Graphic History", "Yuval Noah Harari", ["History", "Comics & Graphic Novels"], 60, 0, None),
     ("SELL", "Twilight", "Stephenie Meyer", ["Young Adult", "Romance"], 20, 4, None),
     ("SELL", "The Da Vinci Code", "Dan Brown", ["Mystery & Thriller"], 25, 2, None),
-    ("SELL", "Percy Jackson", "Rick Riordan", ["Young Adult", "Fantasy"], 75, 1, ["The Lightning Thief", "The Sea of Monsters", "The Titan's Curse"]),
+    (
+        "SELL",
+        "Percy Jackson",
+        "Rick Riordan",
+        ["Young Adult", "Fantasy"],
+        75,
+        1,
+        ["The Lightning Thief", "The Sea of Monsters", "The Titan's Curse"],
+    ),
 ]
 
 # ISBNs of the wishlist books: their covers come from the Open Library Covers API, like a real user's wishlist.
 # (A real save looks up the cover id with books/covers.py; the seed links covers by ISBN so it works offline.)
 WISHLIST_ISBN = {
-    "Sapiens": "9780062316097", "The Little Prince": "9780156012195", "Dune": "9780441172719",
-    "The Two Towers": "9780547928203", "Gone Girl": "9780307588371", "Matilda": "9780142410370",
-    "The Name of the Rose": "9780156001311", "Mistborn": "9780765311788", "Educated": "9780399590504",
-    "The Night Circus": "9780307744432", "Sapiens: A Graphic History": "9780063051331",
+    "Sapiens": "9780062316097",
+    "The Little Prince": "9780156012195",
+    "Dune": "9780441172719",
+    "The Two Towers": "9780547928203",
+    "Gone Girl": "9780307588371",
+    "Matilda": "9780142410370",
+    "The Name of the Rose": "9780156001311",
+    "Mistborn": "9780765311788",
+    "Educated": "9780399590504",
+    "The Night Circus": "9780307744432",
+    "Sapiens: A Graphic History": "9780063051331",
 }
 OPEN_LIBRARY_COVER = "https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false"
 
@@ -99,10 +144,14 @@ def wishlist_cover(title: str) -> dict:
 # Pickup cities (OpenStreetMap coordinates, typed in so seeding needs no internet)
 CITIES = {
     "noa": [("Haifa", "Haifa, Haifa District, Israel", 32.7940, 34.9896)],
-    "daniel": [("Tel Aviv", "Tel Aviv-Yafo, Tel Aviv District, Israel", 32.0853, 34.7818),
-               ("Jerusalem", "Jerusalem, Jerusalem District, Israel", 31.7683, 35.2137)],
-    "maya": [("Haifa", "Haifa, Haifa District, Israel", 32.7940, 34.9896),
-             ("Kiryat Tivon", "Kiryat Tivon, Haifa District, Israel", 32.7166, 35.1263)],
+    "daniel": [
+        ("Tel Aviv", "Tel Aviv-Yafo, Tel Aviv District, Israel", 32.0853, 34.7818),
+        ("Jerusalem", "Jerusalem, Jerusalem District, Israel", 31.7683, 35.2137),
+    ],
+    "maya": [
+        ("Haifa", "Haifa, Haifa District, Israel", 32.7940, 34.9896),
+        ("Kiryat Tivon", "Kiryat Tivon, Haifa District, Israel", 32.7166, 35.1263),
+    ],
     "alex": [("Be'er Sheva", "Be'er Sheva, Southern District, Israel", 31.2520, 34.7915)],
 }
 
@@ -166,7 +215,11 @@ class Command(BaseCommand):
         genres = {g.name: g for g in Genre.objects.all()}
         for n, (owner, library, title, author, genre_names, price, condition, language, items) in enumerate(BOOKS):
             listing = Listing.objects.create(
-                owner=users[owner], library=library, title=title, author=author, language=language,
+                owner=users[owner],
+                library=library,
+                title=title,
+                author=author,
+                language=language,
                 is_bundle=bool(items),
                 # the wishlist form has no price or condition (only cover, title, author, genres, language)
                 price=Decimal(price) if library == "SELL" else None,
@@ -187,11 +240,16 @@ class Command(BaseCommand):
         now = timezone.now()
         for n, (library, title, author, genre_names, price, months_ago, items) in enumerate(HISTORY):
             listing = Listing.objects.create(
-                owner=users["noa"], library=library, title=title, author=author, language="EN",
+                owner=users["noa"],
+                library=library,
+                title=title,
+                author=author,
+                language="EN",
                 is_bundle=bool(items),
                 price=Decimal(price) if library == "SELL" else None,
                 condition="GOOD" if library == "SELL" else "",
-                status="SOLD" if library == "SELL" else "BOUGHT", final_price=Decimal(price),
+                status="SOLD" if library == "SELL" else "BOUGHT",
+                final_price=Decimal(price),
                 closed_at=now - timedelta(days=30 * months_ago + 3),
                 **(wishlist_cover(title) if library == "BUY" else {}),
             )
@@ -203,11 +261,13 @@ class Command(BaseCommand):
 
         chats = self.seed_chats(users)
 
-        self.stdout.write(self.style.SUCCESS(
-            f"Created {len(READERS)} demo readers, {len(BOOKS)} listings, {len(HISTORY)} sold/bought books "
-            f"and {chats} chats. "
-            f"Log in as e.g. noa@{DEMO_DOMAIN} / {DEMO_PASSWORD}"
-        ))
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Created {len(READERS)} demo readers, {len(BOOKS)} listings, {len(HISTORY)} sold/bought books "
+                f"and {chats} chats. "
+                f"Log in as e.g. noa@{DEMO_DOMAIN} / {DEMO_PASSWORD}"
+            )
+        )
 
     def seed_chats(self, users) -> int:
         """
@@ -218,7 +278,8 @@ class Command(BaseCommand):
           4. Maya -> Noa (The Hobbit): plain chat with a photo, unread for Noa
         Everything goes through the same services the API uses, then timestamps are spread over the last days.
         """
-        from chat import services as chat, trades
+        from chat import services as chat
+        from chat import trades
         from chat.models import Message, Participant
 
         def listing(owner, title):
@@ -246,8 +307,7 @@ class Command(BaseCommand):
         conv4, _ = chat.start_conversation(users["maya"], listing("noa", "The Hobbit"))
         chat.post_message(conv4, users["maya"], text="Hi Noa, what edition is The Hobbit?")
         chat.post_message(conv4, users["noa"], text="Paperback, 2012. Here's the cover:")
-        chat.post_message(conv4, users["noa"], kind=Message.Kind.IMAGE,
-                          image=make_cover(99, "#2D6CA2"))
+        chat.post_message(conv4, users["noa"], kind=Message.Kind.IMAGE, image=make_cover(99, "#2D6CA2"))
         chat.post_message(conv4, users["maya"], text="Looks great. Could you do 30₪?")
 
         # spread the history over the last days, then mark each user as having read up to their own last message

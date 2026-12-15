@@ -3,14 +3,14 @@
    One bold idea: cartoon ink outlines (like the mascot) + yellow price stickers.
    ========================================================================== */
 :root {
-  --leaf: #2f8a43;        /* primary green: top bar, hero */
-  --forest: #1e5e34;      /* dark green: headings, hover */
-  --cream: #f2f0c4;       /* page background */
-  --paper: #fffdf4;       /* cards, inputs */
-  --sticker: #f7c51e;     /* price stickers, primary buttons */
-  --mascot: #f5a04a;      /* badges, small accents */
-  --ink: #1a1a1a;         /* outlines + text */
-  --muted: #5b6153;       /* secondary text (AA on cream and paper) */
+  --leaf: #2f8a43; /* primary green: top bar, hero */
+  --forest: #1e5e34; /* dark green: headings, hover */
+  --cream: #f2f0c4; /* page background */
+  --paper: #fffdf4; /* cards, inputs */
+  --sticker: #f7c51e; /* price stickers, primary buttons */
+  --mascot: #f5a04a; /* badges, small accents */
+  --ink: #1a1a1a; /* outlines + text */
+  --muted: #5b6153; /* secondary text (AA on cream and paper) */
   --danger: #b3261e;
 
   --font-display: "Lilita One", "Rubik", system-ui, sans-serif;
@@ -25,9 +25,9 @@
   --t-3xl: clamp(2.5rem, 6vw, 4rem);
 
   --line: 2px solid var(--ink);
-  --pop: 3px 3px 0 var(--ink);   /* hard cartoon shadow — only on things you can press or pick up */
-  --radius: 10px;      /* panels, cards */
-  --radius-sm: 6px;    /* buttons, inputs, tabs, stickers, badges */
+  --pop: 3px 3px 0 var(--ink); /* hard cartoon shadow — only on things you can press or pick up */
+  --radius: 10px; /* panels, cards */
+  --radius-sm: 6px; /* buttons, inputs, tabs, stickers, badges */
   --page: 1180px;
 }
 
@@ -128,7 +128,9 @@ a {
   text-decoration: none;
   cursor: pointer;
   box-shadow: var(--pop);
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease;
 }
 .btn:hover {
   transform: translate(-1px, -1px);

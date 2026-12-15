@@ -47,7 +47,7 @@ export default function Pagination({ page, count, pageSize = 30, onChange }) {
             <li key={item} className="page-gap" aria-hidden="true">
               …
             </li>
-          )
+          ),
         )}
       </ol>
       <button type="button" className="btn btn-small" disabled={page >= pages} onClick={() => onChange(page + 1)}>

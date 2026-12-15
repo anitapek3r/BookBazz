@@ -57,8 +57,19 @@ class TradeSerializer(serializers.ModelSerializer):
     class Meta:
         model = TradeRequest
         fields = (
-            "id", "conversation", "status", "is_open", "waiting_for", "initiator", "buyer", "seller",
-            "seller_listing", "matches", "selected_listing", "created_at", "updated_at",
+            "id",
+            "conversation",
+            "status",
+            "is_open",
+            "waiting_for",
+            "initiator",
+            "buyer",
+            "seller",
+            "seller_listing",
+            "matches",
+            "selected_listing",
+            "created_at",
+            "updated_at",
         )
 
     def get_buyer(self, obj):
@@ -69,10 +80,12 @@ class TradeSerializer(serializers.ModelSerializer):
 
     def get_seller_listing(self, obj):
         from .trades import listing_summary
+
         return listing_summary(obj.seller_listing)
 
     def _with_details(self, obj, listing):
         from .trades import listing_summary
+
         summary = listing_summary(listing)
         if summary is not None:
             summary.update(obj.match_details.get(str(listing.id), {"in_bundle": False, "matched_titles": []}))
@@ -117,8 +130,15 @@ class ConversationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Conversation
         fields = (
-            "id", "other_user", "listing", "my_role", "last_message", "unread_count", "active_trade",
-            "created_at", "last_message_at",
+            "id",
+            "other_user",
+            "listing",
+            "my_role",
+            "last_message",
+            "unread_count",
+            "active_trade",
+            "created_at",
+            "last_message_at",
         )
 
     def _me(self):

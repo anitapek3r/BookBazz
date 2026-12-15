@@ -216,7 +216,11 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
           )}
         </span>
       </div>
-      {listing.price != null ? <span className="sticker">{formatPrice(listing.price)}</span> : <span aria-hidden="true" />}
+      {listing.price != null ? (
+        <span className="sticker">{formatPrice(listing.price)}</span>
+      ) : (
+        <span aria-hidden="true" />
+      )}
       <div className="my-book-actions">
         {active ? (
           <>
@@ -324,9 +328,7 @@ function DeleteDialog({ listing, onDone }) {
       <p dir="auto">
         <strong>{listing.title}</strong> and its photos will be deleted for good. This can't be undone.
       </p>
-      {listing.status !== "ACTIVE" && (
-        <p className="muted">It also won't count in your stats anymore.</p>
-      )}
+      {listing.status !== "ACTIVE" && <p className="muted">It also won't count in your stats anymore.</p>}
       {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button type="button" className="btn btn-ghost" onClick={() => onDone()}>

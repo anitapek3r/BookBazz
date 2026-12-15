@@ -70,7 +70,9 @@ def find_matches(buyer, seller) -> list[tuple[Listing, dict]]:
         if key in wanted_series:
             matches.append((listing, {"in_bundle": False, "matched_titles": [listing.title.strip()]}))
             continue
-        inside = [item.title.strip() for item in listing.bundle_items.all() if normalize_title(item.title) in wanted_books]
+        inside = [
+            item.title.strip() for item in listing.bundle_items.all() if normalize_title(item.title) in wanted_books
+        ]
         if inside:
             matches.append((listing, {"in_bundle": True, "matched_titles": inside}))
     return matches
@@ -129,9 +131,11 @@ def _done_by(trade: TradeRequest, user) -> None:
 
 def _locked(trade: TradeRequest) -> TradeRequest:
     """Re-read the trade with a row lock, so two clicks at once can't both succeed."""
-    return TradeRequest.objects.select_for_update().select_related(
-        "buyer", "seller", "initiator", "conversation", "seller_listing"
-    ).get(pk=trade.pk)
+    return (
+        TradeRequest.objects.select_for_update()
+        .select_related("buyer", "seller", "initiator", "conversation", "seller_listing")
+        .get(pk=trade.pk)
+    )
 
 
 def _require(trade: TradeRequest, user, *, status: str, actor_id: int, who: str) -> None:
@@ -166,14 +170,19 @@ def start_trade(conversation: Conversation, user) -> TradeRequest:
     try:
         with transaction.atomic():
             trade = TradeRequest.objects.create(
-                conversation=conversation, initiator=user, buyer_id=buyer_id, seller_id=seller_id,
+                conversation=conversation,
+                initiator=user,
+                buyer_id=buyer_id,
+                seller_id=seller_id,
                 seller_listing=listing,
             )
     except IntegrityError:  # two TRADE clicks at the same moment
-        raise TradeError("There is already an open trade request in this chat.")
+        raise TradeError("There is already an open trade request in this chat.") from None
 
     services.post_message(
-        conversation, user, kind=Message.Kind.TRADE_REQUEST,
+        conversation,
+        user,
+        kind=Message.Kind.TRADE_REQUEST,
         text=f"{user.display_name} wants to trade for “{listing.title}”. Do you accept?",
         payload={"trade_id": trade.id, "recipient_id": trade.recipient_id},
     )
@@ -256,7 +265,9 @@ def select_book(trade: TradeRequest, user, listing_id: int) -> TradeRequest:
     trade.save(update_fields=["selected_listing", "status", "updated_at"])
     details = trade.match_details.get(str(listing.id), {"in_bundle": False, "matched_titles": [listing.title]})
     services.post_message(
-        trade.conversation, user, kind=Message.Kind.TRADE_SELECTION,
+        trade.conversation,
+        user,
+        kind=Message.Kind.TRADE_SELECTION,
         text=f"{user.display_name} chose {match_label(listing, details)}. "
         f"{trade.buyer.display_name}, do you confirm the trade?",
         payload={"trade_id": trade.id, "listing": {**listing_summary(listing), **details}},

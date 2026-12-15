@@ -30,8 +30,9 @@ Original spec: `docs/BookBazzInfo.txt`.
 | Auth | Custom `User` model, **email + password** login, **JWT** via `djangorestframework-simplejwt` (access + refresh tokens) |
 | Realtime chat / TRADE | **Django Channels** + **Daphne** (ASGI), WebSockets under `/ws/` |
 | Channel layer | In-memory in dev, **Redis** in production |
-| Database | **SQLite** in dev, **PostgreSQL** in production (`dj-database-url`) |
-| Images | `ImageField`; **Cloudinary** storage in production (`django-cloudinary-storage`), local `media/` in dev |
+| Database | **SQLite** in dev, **PostgreSQL** in production on **Neon** (free, never expires), via `env.db()` + psycopg 3 |
+| Images | `ImageField`; **Cloudinary** in production (`config/storage.py`, own Storage on the official SDK), local `media/` in dev |
+| Static files | **WhiteNoise** in production (admin CSS/JS; only when `DEBUG=False`) |
 | Config | Environment variables (`.env`, loaded with `django-environ`); never commit secrets |
 | Filtering | `django-filter` + DRF `SearchFilter` / `OrderingFilter` |
 | CORS | `django-cors-headers` |
@@ -41,7 +42,7 @@ Original spec: `docs/BookBazzInfo.txt`.
 | Maps (free) | **OpenStreetMap Nominatim** city search (pickup cities), proxied + cached by the backend, ≤1 req/s |
 | Tests | `pytest` + `pytest-django` (backend), Vitest (frontend, optional) |
 | Lint/format | `ruff` + `black` (Python), ESLint + Prettier (JS) |
-| Hosting | **Render** (free tier): Django web service + PostgreSQL + Redis; React built as a static site |
+| Hosting | **Render** (free, region Frankfurt), Blueprint `render.yaml`: `bookbazz-api` web service (Daphne), `bookbazz` static site, `bookbazz-redis` Key Value |
 | Version control | Git + GitHub, public repo `bookbazz`, branch `main` |
 
 ---
@@ -53,8 +54,9 @@ bookbazz/
 ├── CLAUDE.md
 ├── README.md                 # setup + run + demo accounts + live link (for the professor)
 ├── .gitignore
-├── .github/workflows/ci.yml  # GitHub Actions: backend ruff + black + migrations check + pytest (Py 3.12 & 3.14),
-│                             # frontend ESLint + Prettier check + build
+├── render.yaml               # Render Blueprint: API + static site + Key Value (deploy guide in README)
+├── .github/workflows/ci.yml  # GitHub Actions: backend ruff + black + migrations check + pytest (Py 3.12 on SQLite,
+│                             # Py 3.14 on PostgreSQL 16), frontend ESLint + Prettier check + build
 ├── docs/
 │   ├── BookBazzInfo.txt      # original spec
 │   └── api.md                # endpoint reference
@@ -67,7 +69,8 @@ bookbazz/
 │   ├── requirements-dev.txt  # + pytest, ruff, black (pinned) — use this locally and in CI
 │   ├── pyproject.toml        # ruff + black settings (line length 120, migrations excluded)
 │   ├── .env.example
-│   ├── config/               # Django project: settings, urls, asgi, wsgi
+│   ├── config/               # Django project: settings, urls, asgi, wsgi; storage.py (Cloudinary),
+│   │                         # websocket.py (which sites may open the chat socket)
 │   ├── users/                # custom User, register/login/me, profile stats
 │   ├── books/                # Listing, Photo, BundleItem, Genre; libraries + market
 │   ├── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
@@ -359,6 +362,14 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Note: SQLite's case-insensitive search only folds ASCII (Russian `Война` ≠ `война` locally); PostgreSQL in production handles it.
 
 ### Decisions log
+- 2026-12-15: Step 11 — Render free (Blueprint) for the API, the static site and Key Value; **Neon** instead of Render
+  Postgres (Render's free DB is deleted after 30 days + 14-day grace); Cloudinary via a small own Storage class
+  (django-cloudinary-storage is unmaintained). Start command = migrate + seed_demo (skips itself if data exists) +
+  Daphne, so a fresh database fills itself. The frontend gets the API URL from `RENDER_EXTERNAL_URL`
+  (`fromService.envVarKey`); CORS + the WebSocket origin check allow `^https://bookbazz(-[a-z0-9]+)?\.onrender\.com$`
+  (Render may add a suffix). The WebSocket used `AllowedHostsOriginValidator` (same host only) → replaced by
+  `config/websocket.py`. **Bug found on PostgreSQL**: `select_for_update()` with `select_related` on a nullable FK
+  is refused by Postgres (every TRADE step) → `of=("self",)`; CI now also runs the tests on PostgreSQL.
 - 2026-12-15: Step 10 — dev tools live in `requirements-dev.txt` (server installs only `requirements.txt`); ruff for
   linting + black for formatting (as planned), both at 120 columns; CI tests Python 3.12 (school minimum) and 3.14
   (owner's version) with SQLite and no AI key, so it needs no secrets. The API reference moved to `docs/api.md`.
@@ -568,7 +579,10 @@ npm run dev                       # http://localhost:5173
   (fixed: duplicate `price`/`condition` keys in the edit form, a ref written during render, `raise … from e`);
   `.github/workflows/ci.yml`; `docs/api.md` (full API reference, moved out of the README); README: CI badge,
   feature list, dev setup + code-quality commands. 219 tests.
-- [ ] Step 11 — Deploy to Render (Postgres, Redis, Cloudinary), put live link + demo accounts in README
+- [x] **Step 11 (code)** — production settings (WhiteNoise, Cloudinary storage, Render hosts, proxy HTTPS, console
+  logging), `config/websocket.py`, `render.yaml`, Postgres row-lock fix, CI on PostgreSQL, README deploy guide;
+  tested locally in production mode (PostgreSQL 16 + Redis + DEBUG=False + built frontend on another origin). 233 tests.
+- [ ] Step 11 (owner) — create Neon + Cloudinary + Render (Blueprint), then put the live link in README
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

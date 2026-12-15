@@ -36,10 +36,11 @@ for sale in the Market right now, AI-written listing details after an ISBN scan,
 | Layer | Technology |
 |---|---|
 | Backend / API | Python, Django, Django REST Framework |
-| Images | Pillow (validation), local `media/` folder in development |
+| Images | Pillow (validation); local `media/` folder in development, Cloudinary in production |
 | Authentication | Email + password, hashed passwords, JWT (access + refresh tokens) |
-| Database | SQLite (development), PostgreSQL (production) |
+| Database | SQLite (development), PostgreSQL on Neon (production) |
 | Realtime chat | Django Channels + Daphne (WebSockets), Redis in production |
+| Hosting | Render (free): API web service, static React site, Key Value (Redis) — see [`render.yaml`](render.yaml) |
 | Frontend | React 19 + Vite, React Router, Axios; fonts bundled with `@fontsource` (Lilita One, Rubik) |
 | AI | Google Gemini API (free tier, optional): tool-calling book agent + listing details writer, with a built-in fallback |
 | Outside APIs (free) | Open Library (ISBN lookup, descriptions, wishlist covers) + Google Books, OpenStreetMap Nominatim (city search) |
@@ -130,6 +131,34 @@ npm run format         # Prettier
 
 **GitHub Actions** (`.github/workflows/ci.yml`) runs all of this on every push to `main` — the backend on
 Python 3.12 and 3.14 — and the badge at the top shows the result.
+
+## Deploy (Render, free)
+
+Everything runs on free plans with no credit card: **Render** (API, website, Redis), **Neon** (PostgreSQL — Render's
+free database is deleted after 30 days, Neon's never expires) and **Cloudinary** (photos — a free Render server
+forgets its files on every restart). The whole setup is described in [`render.yaml`](render.yaml).
+
+1. **Database — [neon.com](https://neon.com)**: sign up (GitHub works) → create a project named `bookbazz`,
+   region **AWS Europe Central (Frankfurt)** → **Connect** → copy the connection string
+   (`postgresql://…neon.tech/neondb?sslmode=require`).
+2. **Photos — [cloudinary.com](https://cloudinary.com)**: sign up (free plan) → Dashboard → **API Keys** → copy the
+   **API environment variable**: everything after `CLOUDINARY_URL=`, i.e. `cloudinary://<key>:<secret>@<cloud name>`.
+3. **Render — [render.com](https://render.com)**: sign up with GitHub → **New → Blueprint** → choose this repository.
+   Render reads `render.yaml` and asks for three values:
+   - `DATABASE_URL` = the Neon connection string
+   - `CLOUDINARY_URL` = the Cloudinary value
+   - `GEMINI_API_KEY` = your free Gemini key, or leave it empty
+
+   → **Apply**. The first deploy takes about 5–10 minutes. Then open the **bookbazz** static site's URL.
+
+On its first start the API creates the tables and the demo readers by itself (see the start command in
+`render.yaml`). Every push to `main` redeploys automatically.
+
+Good to know (free plan):
+- The API **sleeps after 15 minutes** without visitors; the next visit wakes it in about a minute.
+- The demo accounts are public: anyone can change their books. To reset them, put the Neon string in your local
+  `backend\.env` as `DATABASE_URL` and run `python manage.py seed_demo --reset` (then remove it again).
+- Secrets live only in Render's dashboard (Environment tab), never in the repository.
 
 ## API
 

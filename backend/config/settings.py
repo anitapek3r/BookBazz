@@ -16,12 +16,20 @@ env = environ.Env(
     DEBUG=(bool, False),
     ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
     CORS_ALLOWED_ORIGINS=(list, ["http://localhost:5173", "http://127.0.0.1:5173"]),
+    CORS_ALLOWED_ORIGIN_REGEXES=(list, []),
 )
 environ.Env.read_env(BASE_DIR / ".env")
 
 SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
+CSRF_TRUSTED_ORIGINS = []
+
+# On Render these are set automatically (e.g. bookbazz-api.onrender.com / https://bookbazz-api.onrender.com).
+RENDER_EXTERNAL_HOSTNAME = env("RENDER_EXTERNAL_HOSTNAME", default="")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")  # the /admin/ login form
 
 # --------------------------------------------------------------------------- apps
 
@@ -56,6 +64,11 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+if not DEBUG:
+    # Production: WhiteNoise serves /static/ (the admin's CSS/JS) from STATIC_ROOT, filled by `collectstatic`.
+    # (In development `runserver` serves static files itself.)
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 ROOT_URLCONF = "config.urls"
 
@@ -96,6 +109,8 @@ CHANNEL_LAYERS = {
 DATABASES = {
     "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
 }
+# Under ASGI (Daphne) Django opens a fresh connection per request (CONN_MAX_AGE stays 0), which also suits Neon:
+# its free database sleeps when idle and wakes on the next connection.
 
 # --------------------------------------------------------------------------- auth
 
@@ -130,9 +145,13 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
-# --------------------------------------------------------------------------- CORS (React dev server)
+# --------------------------------------------------------------------------- CORS (which sites may call the API)
+# Local: the React dev server. Production: the frontend site, e.g. CORS_ALLOWED_ORIGINS=https://bookbazz.onrender.com,
+# or a pattern (CORS_ALLOWED_ORIGIN_REGEXES) when the exact address isn't known before the first deploy.
+# The live-chat WebSocket uses the same lists (config/websocket.py).
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
+CORS_ALLOWED_ORIGIN_REGEXES = env("CORS_ALLOWED_ORIGIN_REGEXES")
 
 # --------------------------------------------------------------------------- outside APIs (all free, all optional)
 
@@ -153,8 +172,43 @@ USE_TZ = True
 # --------------------------------------------------------------------------- static & media
 
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = BASE_DIR / "staticfiles"  # `collectstatic` puts the admin's files here; WhiteNoise serves them
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Uploaded photos: the local media/ folder, or Cloudinary when CLOUDINARY_URL is set (production — a free Render
+# server forgets its files on every restart). See config/storage.py.
+CLOUDINARY_URL = env("CLOUDINARY_URL", default="")
+STORAGES = {
+    "default": {
+        "BACKEND": (
+            "config.storage.CloudinaryMediaStorage" if CLOUDINARY_URL else "django.core.files.storage.FileSystemStorage"
+        )
+    },
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+
+# --------------------------------------------------------------------------- production security
+# Render terminates HTTPS and forwards plain HTTP with X-Forwarded-Proto: trust it, and only send cookies over HTTPS.
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+# --------------------------------------------------------------------------- logging
+# Everything to the console, so it shows up in Render's "Logs" tab (Django hides errors there by default).
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"simple": {"format": "{levelname} {name}: {message}", "style": "{"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simple"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": env("DJANGO_LOG_LEVEL", default="INFO"), "propagate": False},
+        "ai": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

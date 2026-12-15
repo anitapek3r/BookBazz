@@ -130,9 +130,13 @@ def _done_by(trade: TradeRequest, user) -> None:
 
 
 def _locked(trade: TradeRequest) -> TradeRequest:
-    """Re-read the trade with a row lock, so two clicks at once can't both succeed."""
+    """Re-read the trade with a row lock, so two clicks at once can't both succeed.
+
+    of=("self",) locks only the trade row: PostgreSQL refuses FOR UPDATE on the nullable side of the outer join
+    that select_related("seller_listing") needs (SQLite ignores row locks, so only PostgreSQL catches this).
+    """
     return (
-        TradeRequest.objects.select_for_update()
+        TradeRequest.objects.select_for_update(of=("self",))
         .select_related("buyer", "seller", "initiator", "conversation", "seller_listing")
         .get(pk=trade.pk)
     )

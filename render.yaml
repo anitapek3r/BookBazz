@@ -1,0 +1,75 @@
+# Render Blueprint: Render → New → Blueprint → pick this repo, and it creates everything below on the free plan.
+# Step-by-step guide: README.md → "Deploy (Render, free)".
+#
+#   bookbazz-api    Django API + live chat (Daphne, ASGI)      https://bookbazz-api.onrender.com
+#   bookbazz        React site (static files)                  https://bookbazz.onrender.com
+#   bookbazz-redis  Key Value (Redis) for the live-chat layer  internal only
+#
+# Not on Render: the database is Neon PostgreSQL (free, never expires — Render's free Postgres is deleted after
+# 30 days) and photos are on Cloudinary (a free Render server forgets its files on restart). Their secret URLs are
+# typed in once when the Blueprint is created (`sync: false`), never committed.
+# Render names a service with a short suffix if its name is taken; nothing here depends on the exact address.
+
+services:
+  - type: web
+    name: bookbazz-api
+    runtime: python
+    plan: free
+    region: frankfurt # closest to Israel; the database (Neon) should be in Frankfurt too
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    # Every start: apply new migrations, add the demo readers if they aren't there yet (seed_demo skips itself
+    # when they exist), then serve HTTP + WebSockets on Render's port.
+    startCommand: >-
+      python manage.py migrate --noinput &&
+      python manage.py seed_demo &&
+      daphne --proxy-headers -b 0.0.0.0 -p $PORT config.asgi:application
+    healthCheckPath: /api/health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.10
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL # Neon connection string: postgresql://...neon.tech/neondb?sslmode=require
+        sync: false
+      - key: CLOUDINARY_URL # cloudinary://<api key>:<api secret>@<cloud name>
+        sync: false
+      - key: GEMINI_API_KEY # optional — leave empty to use the built-in recommender
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          name: bookbazz-redis
+          type: keyvalue
+          property: connectionString
+      # The frontend site may call the API and open the chat socket (with or without Render's name suffix).
+      - key: CORS_ALLOWED_ORIGIN_REGEXES
+        value: '^https://bookbazz(-[a-z0-9]+)?\.onrender\.com$'
+
+  - type: web
+    name: bookbazz
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    # React Router: every page (/market, /messages/3, ...) is index.html; the app reads the URL itself.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: VITE_API_URL # the API's public address, e.g. https://bookbazz-api.onrender.com (WebSocket: wss://...)
+        fromService:
+          name: bookbazz-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: keyvalue
+    name: bookbazz-redis
+    plan: free
+    region: frankfurt # must match the API's region (private network)
+    ipAllowList: [] # internal connections only
+    maxmemoryPolicy: noeviction

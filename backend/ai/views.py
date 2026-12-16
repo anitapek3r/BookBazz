@@ -25,6 +25,13 @@ class SuggestRequestSerializer(serializers.Serializer):
         default=None,
         help_text='Only for "random": a genre id, or null/omitted for any genre',
     )
+    genres = serializers.PrimaryKeyRelatedField(
+        queryset=Genre.objects.all(),
+        many=True,
+        required=False,
+        default=list,
+        help_text='Only for "like": the genre ids the reader chose (one or more; empty = any genre)',
+    )
     language = serializers.ChoiceField(choices=agent.LANGUAGES)
     exclude = serializers.ListField(
         child=serializers.IntegerField(min_value=1),
@@ -38,7 +45,7 @@ class SuggestRequestSerializer(serializers.Serializer):
 class AgentSuggestView(GenericAPIView):
     """
     POST /api/agent/suggest/  {"mode": "like"|"new"|"random", "language": "EN"|"HE"|"RU"|"OTHER"|"ANY",
-                               "genre": <id>|null (random only), "exclude": [ids]?}
+                               "genre": <id>|null (random only), "genres": [ids] (like only), "exclude": [ids]?}
     -> {"source": "gemini"|"builtin"|"random", "ai_enabled": bool, "message": str,
         "suggestions": [{"listing": <market card>, "reason": str}]}   (0-3, always books for sale right now)
     """
@@ -50,7 +57,9 @@ class AgentSuggestView(GenericAPIView):
         params = SuggestRequestSerializer(data=request.data)
         params.is_valid(raise_exception=True)
         data = params.validated_data
-        result = agent.suggest(request.user, data["mode"], data["language"], data["exclude"], data["genre"])
+        result = agent.suggest(
+            request.user, data["mode"], data["language"], data["exclude"], data["genre"], data["genres"]
+        )
         context = {"request": request}
         return Response(
             {

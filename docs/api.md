@@ -45,7 +45,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 | GET / POST | `/api/profile/cities/` | Bearer | My pickup cities (max 5) / add one `{name, full_name, latitude, longitude}` |
 | DELETE | `/api/profile/cities/<id>/` | Bearer | Remove a pickup city |
 | GET | `/api/places/search/?q=haifa` | Bearer | Find a city on [OpenStreetMap](https://www.openstreetmap.org) (Nominatim) |
-| POST | `/api/agent/suggest/` | Bearer | AI book agent: `{mode: like\|new\|random, language: EN\|HE\|RU\|OTHER\|ANY, genre?: id (random only), exclude?: [ids]}` → up to 3 Market books + reasons |
+| POST | `/api/agent/suggest/` | Bearer | AI book agent: `{mode: like\|new\|random, language: EN\|HE\|RU\|OTHER\|ANY, genres?: [ids] (like: one or more chosen genres), genre?: id (random only), exclude?: [ids]}` → up to 3 Market books + reasons |
 | GET | `/api/users/<id>/` | Bearer | Someone's public profile (name, join date, counts — no email) |
 | GET | `/api/users/<id>/listings/?library=SELL\|BUY&ordering=title` | Bearer | Their active Selling library / wishlist |
 | GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 30 per page (see below) |

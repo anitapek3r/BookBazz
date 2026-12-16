@@ -8,6 +8,10 @@ bills: past the free credits it only sends warnings.
 A small Django Storage on top of Cloudinary's official SDK (the old django-cloudinary-storage package is
 unmaintained). Django keeps the same relative name it would use on disk (e.g. "listings/12/photo_ab12cd.jpg");
 on Cloudinary that becomes the public id "<folder>/listings/12/photo_ab12cd" and the URL is built from it.
+
+The URL has NO file extension: on Cloudinary an extension asks for a format conversion, so a phone photo named
+"IMG_1234.JPG", ".jpeg" or ".heic" produced a broken address. Instead f_auto lets Cloudinary send each browser a
+format it can show (and q_auto a sensible quality), whatever was uploaded.
 """
 
 import os
@@ -62,9 +66,8 @@ class CloudinaryMediaStorage(Storage):
         return name
 
     def url(self, name):
-        _root, ext = posixpath.splitext(name)
         url, _options = cloudinary.utils.cloudinary_url(
-            self._public_id(name), format=ext.lstrip(".") or None, secure=True, resource_type="image"
+            self._public_id(name), secure=True, resource_type="image", fetch_format="auto", quality="auto"
         )
         return url
 

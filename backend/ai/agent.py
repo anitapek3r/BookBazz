@@ -3,8 +3,9 @@ The AI book agent ("Find me a book" on the Explore My Stats page).
 
 It only ever recommends listings that are for sale in the BookBazz Market right now:
 
-1. The user picks a mode — "like" (something I'll like), "new" (try a genre I haven't read) or "random" (surprise
-   me, optionally in one genre) — and a language ("Show me more" repeats it with the ids already shown in `exclude`).
+1. The user picks a mode — "like" (something I'll like, in one or more genres they choose), "new" (try a genre I
+   haven't read) or "random" (surprise me, optionally in one genre) — and a language ("Show me more" repeats it with
+   the ids already shown in `exclude`). Chosen genres are enforced by the server, like the language.
    "random" needs no AI: random_suggest() draws 3 books at random from the same Market candidates.
 2. We build a taste profile from their Buying library: wishlist titles/authors, genres they buy, what they bought.
 3. Gemini gets the profile and two tools:
@@ -73,8 +74,14 @@ def public_profile(profile: dict) -> dict:
 # --------------------------------------------------------------------------- the market tool
 
 
-def market_candidates(user, language: str, exclude=()):
-    """ACTIVE listings in other people's Selling libraries, in the chosen language (minus ones already shown)."""
+def join_names(names) -> str:
+    names = list(names)
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def market_candidates(user, language: str, exclude=(), genres=()):
+    """ACTIVE listings in other people's Selling libraries, in the chosen language (minus ones already shown).
+    `genres`: genre names the reader chose — a listing needs at least one of them."""
     qs = (
         Listing.objects.filter(library=Listing.Library.SELL, status=Listing.Status.ACTIVE)
         .exclude(owner=user)
@@ -85,14 +92,16 @@ def market_candidates(user, language: str, exclude=()):
         qs = qs.filter(language=language)
     if exclude:
         qs = qs.exclude(pk__in=exclude)
+    if genres:
+        qs = qs.filter(genres__name__in=list(genres)).distinct()
     return qs
 
 
 def search_market(
-    user, language: str, text: str = "", genre: str = "", profile: dict | None = None, exclude=()
+    user, language: str, text: str = "", genre: str = "", profile: dict | None = None, exclude=(), genres=()
 ) -> list[dict]:
-    """The agent's tool. Language comes from the user's choice, not from the model."""
-    qs = market_candidates(user, language, exclude)
+    """The agent's tool. Language and chosen genres come from the user's choice, not from the model."""
+    qs = market_candidates(user, language, exclude, genres)
     text = (text or "").strip()
     if text:
         qs = qs.filter(
@@ -114,6 +123,10 @@ def search_market(
     return results
 
 
+def genres_of(listing: Listing) -> list[str]:
+    return [g.name for g in listing.genres.all()]
+
+
 def describe(listing: Listing) -> dict:
     return {
         "listing_id": listing.id,
@@ -131,14 +144,16 @@ def describe(listing: Listing) -> dict:
 # --------------------------------------------------------------------------- checking picks
 
 
-def valid_listing(user, listing_id, language: str, mode: str, profile: dict, seen: set, exclude=()) -> Listing | None:
+def valid_listing(
+    user, listing_id, language: str, mode: str, profile: dict, seen: set, exclude=(), genres=()
+) -> Listing | None:
     try:
         listing_id = int(listing_id)
     except (TypeError, ValueError):
         return None
     if listing_id not in seen:
         return None  # the model never got this id from search_market: refuse it
-    listing = market_candidates(user, language, exclude).filter(pk=listing_id).first()
+    listing = market_candidates(user, language, exclude, genres).filter(pk=listing_id).first()
     if listing is None:
         return None
     if (
@@ -159,6 +174,8 @@ Rules:
 - You may ONLY recommend listings returned by the search_market tool in this conversation, by their listing_id.
   Never invent a book, title or id. If nothing fits, recommend nothing and say so kindly.
 - The reader already chose the language; search_market only returns books in that language.
+- If the reader chose genres (chosen_genres), search_market only returns books in those genres: find the ones
+  closest to their taste among them.
 - Mode "like": find books close to their taste — wishlist titles first, then their favorite genres and authors.
 - Mode "new": suggest a genre they have NOT read (not in known_genres) that still suits them; say which genre and why.
 - Never suggest a book they already bought.
@@ -207,14 +224,16 @@ TOOLS = [
 ]
 
 
-def gemini_suggest(user, mode: str, language: str, profile: dict, exclude=()) -> dict:
+def gemini_suggest(user, mode: str, language: str, profile: dict, exclude=(), genres=()) -> dict:
     """Run the agent loop. Raises gemini.AIUnavailable if Gemini can't be used or gives nothing usable."""
     request = {
         "mode": mode,
         "language": LANGUAGE_NAMES[language],
         "reader": public_profile(profile),
-        "available_genres": list(Genre.objects.order_by("name").values_list("name", flat=True)),
+        "available_genres": list(genres) or list(Genre.objects.order_by("name").values_list("name", flat=True)),
     }
+    if genres:
+        request["chosen_genres"] = list(genres)
     contents = [{"role": "user", "parts": [{"text": "Find me a book.\n" + json.dumps(request, ensure_ascii=False)}]}]
     seen: set[int] = set()
     searches = 0
@@ -231,7 +250,7 @@ def gemini_suggest(user, mode: str, language: str, profile: dict, exclude=()) ->
 
         final = next((args for name, args in calls if name == "recommend"), None)
         if final is not None:
-            return _checked_answer(user, mode, language, profile, seen, final, exclude)
+            return _checked_answer(user, mode, language, profile, seen, final, exclude, genres)
 
         answers = []
         for name, args in calls:
@@ -239,18 +258,20 @@ def gemini_suggest(user, mode: str, language: str, profile: dict, exclude=()) ->
                 answers.append(gemini.function_response(name, {"error": "Not available now. Call recommend."}))
                 continue
             searches += 1
-            results = search_market(user, language, args.get("text", ""), args.get("genre", ""), profile, exclude)
+            results = search_market(
+                user, language, args.get("text", ""), args.get("genre", ""), profile, exclude, genres
+            )
             seen.update(r["listing_id"] for r in results)
             answers.append(gemini.function_response(name, {"results": results}))
         contents.append({"role": "user", "parts": answers})
 
 
-def _checked_answer(user, mode, language, profile, seen, final: dict, exclude=()) -> dict:
+def _checked_answer(user, mode, language, profile, seen, final: dict, exclude=(), genres=()) -> dict:
     suggestions, used = [], set()
     for pick in final.get("picks") or []:
         if not isinstance(pick, dict):
             continue
-        listing = valid_listing(user, pick.get("listing_id"), language, mode, profile, seen, exclude)
+        listing = valid_listing(user, pick.get("listing_id"), language, mode, profile, seen, exclude, genres)
         if listing is None or listing.id in used:
             continue
         used.add(listing.id)
@@ -267,19 +288,19 @@ def _checked_answer(user, mode, language, profile, seen, final: dict, exclude=()
 # --------------------------------------------------------------------------- built-in fallback
 
 
-def builtin_suggest(user, mode: str, language: str, profile: dict, exclude=()) -> dict:
+def builtin_suggest(user, mode: str, language: str, profile: dict, exclude=(), genres=()) -> dict:
     """No AI: score every candidate with simple rules and explain the score."""
     known = set(profile["known_genres"])
     counts = profile["_genre_counts"]
     scored = []
-    for listing in market_candidates(user, language, exclude).order_by("-created_at", "-id")[:300]:
+    for listing in market_candidates(user, language, exclude, genres).order_by("-created_at", "-id")[:300]:
         title = normalize(listing.title)
         if title in profile["_bought_titles"]:
             continue
-        genres = [g.name for g in listing.genres.all()]
+        listing_genres = genres_of(listing)
         inner = {normalize(b.title) for b in listing.bundle_items.all()}
         if mode == "new":
-            fresh = [g for g in genres if g not in known]
+            fresh = [g for g in listing_genres if g not in known]
             if known and not fresh:
                 continue
             score = len(fresh) + 0.1
@@ -297,27 +318,31 @@ def builtin_suggest(user, mode: str, language: str, profile: dict, exclude=()) -
             if normalize(listing.author) in profile["_wished_authors"]:
                 score += 4
                 reason = reason or f"You wished for other books by {listing.author}."
-            liked = [g for g in genres if counts.get(g)]
+            liked = [g for g in listing_genres if counts.get(g)]
             if liked:
                 score += sum(counts[g] for g in liked)
                 reason = reason or f"You like {liked[0]} books."
             if score == 0:
-                continue
+                if not genres:
+                    continue
+                # the reader asked for these genres: any book in them is a fair pick, ranked after the closer ones
+                score = 0.5
+                reason = f"A {next(g for g in listing_genres if g in genres)} book, like you asked."
         scored.append((score, listing, reason))
     scored.sort(key=lambda item: -item[0])
     suggestions = [{"listing": b, "reason": r} for _, b, r in scored[:MAX_SUGGESTIONS]]
+    kind = f"{join_names(genres)} " if genres else ""
     if suggestions:
-        message = (
-            "Here are some genres you haven't read yet:"
-            if mode == "new"
-            else "Based on your wishlist and favorite genres:"
-        )
+        if mode == "new":
+            message = "Here are some genres you haven't read yet:"
+        elif genres:
+            message = f"Here are some {kind}books for you:"
+        else:
+            message = "Based on your wishlist and favorite genres:"
+    elif exclude:
+        message = "That's everything I found for you for now. Try other genres or another language!"
     else:
-        message = (
-            "That's everything I found for you for now. Try another language or mode!"
-            if exclude
-            else f"I couldn't find a matching book in {LANGUAGE_NAMES[language]} in the Market right now."
-        )
+        message = f"I couldn't find a matching {kind}book in {LANGUAGE_NAMES[language]} in the Market right now."
     return {"source": "builtin", "message": message, "suggestions": suggestions}
 
 
@@ -348,15 +373,17 @@ def random_suggest(user, language: str, genre: Genre | None, profile: dict, excl
     return {"source": "random", "message": message, "suggestions": suggestions}
 
 
-def suggest(user, mode: str, language: str, exclude=(), genre: Genre | None = None) -> dict:
-    """`exclude`: listing ids already shown in this chat ("Show me more"). `genre`: only for mode "random"."""
+def suggest(user, mode: str, language: str, exclude=(), genre: Genre | None = None, genres=()) -> dict:
+    """`exclude`: listing ids already shown in this chat ("Show me more"). `genre`: one genre for mode "random".
+    `genres`: the genres chosen for mode "like" (Genre objects or names; empty = any genre)."""
     profile = taste_profile(user)
     exclude = set(exclude)
     if mode == "random":
         return random_suggest(user, language, genre, profile, exclude)
+    names = tuple(sorted({getattr(g, "name", g) for g in genres})) if mode == "like" else ()
     if gemini.enabled():
         try:
-            return gemini_suggest(user, mode, language, profile, exclude)
+            return gemini_suggest(user, mode, language, profile, exclude, names)
         except gemini.AIUnavailable as exc:
             log.info("Book agent falling back to built-in suggestions: %s", exc)
-    return builtin_suggest(user, mode, language, profile, exclude)
+    return builtin_suggest(user, mode, language, profile, exclude, names)

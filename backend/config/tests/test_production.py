@@ -3,6 +3,7 @@
 from unittest import mock
 from urllib.parse import urlparse
 
+import cloudinary
 import pytest
 from django.core.files.base import ContentFile
 
@@ -18,13 +19,6 @@ def cloud(settings):
         mock.patch("cloudinary.uploader.upload") as upload,
         mock.patch("cloudinary.uploader.destroy") as destroy,
         mock.patch("cloudinary.config", return_value=mock.Mock(cloud_name="demo")),
-        mock.patch(
-            "cloudinary.utils.cloudinary_url",
-            side_effect=lambda public_id, format=None, **kw: (
-                f"https://res.cloudinary.com/demo/image/upload/{public_id}.{format}",
-                {},
-            ),
-        ),
     ):
         yield mock.Mock(upload=upload, destroy=destroy)
 
@@ -40,11 +34,24 @@ def test_save_uploads_under_the_folder_with_a_unique_name(cloud):
     assert cloud.upload.call_args_list[0].kwargs["resource_type"] == "image"
 
 
-def test_url_and_delete(cloud):
+@pytest.mark.parametrize(
+    "name", ["chat/3/photo_ab12cd34.png", "chat/3/photo_ab12cd34.JPG", "chat/3/photo_ab12cd34.heic"]
+)
+def test_url_has_no_extension_and_auto_format(name):
+    # Real SDK URL builder: the extension of the uploaded file must not end up in the address
+    # (on Cloudinary it would ask for a format conversion, and ".JPG" / ".heic" broke the image).
+    config = cloudinary.config()
+    before = config.cloud_name
+    config.cloud_name = "demo"
+    try:
+        url = storage.CloudinaryMediaStorage(folder="bookbazz").url(name)
+    finally:
+        config.cloud_name = before
+    assert url == "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto/v1/bookbazz/chat/3/photo_ab12cd34"
+
+
+def test_delete(cloud):
     store = storage.CloudinaryMediaStorage(folder="bookbazz")
-    assert store.url("chat/3/photo_ab12cd34.png") == (
-        "https://res.cloudinary.com/demo/image/upload/bookbazz/chat/3/photo_ab12cd34.png"
-    )
     store.delete("chat/3/photo_ab12cd34.png")
     cloud.destroy.assert_called_once_with("bookbazz/chat/3/photo_ab12cd34", resource_type="image", invalidate=True)
 

@@ -314,3 +314,86 @@ def test_random_skips_books_already_bought(reader, seller):
 def test_random_unknown_genre_is_400(reader):
     res = client_for(reader).post(URL, {"mode": "random", "language": "EN", "genre": 99999}, format="json")
     assert res.status_code == 400
+
+
+# ------------------------------------------------------------------ "Something I'll like" in chosen genres
+
+
+def genre_ids(*names):
+    return list(Genre.objects.filter(name__in=names).values_list("id", flat=True))
+
+
+def test_builtin_like_only_returns_the_chosen_genres(reader, seller):
+    make(reader, "Wished thriller", library="BUY", genres=("Mystery & Thriller",))
+    make(seller, "Wished thriller", genres=("Mystery & Thriller",))  # on the wishlist, but not a chosen genre
+    poems = make(seller, "Poems", genres=("Poetry",), author="A Poet")
+    cosy = make(seller, "Cosy fantasy", genres=("Fantasy", "Romance"), author="A Storyteller")
+    body = {"mode": "like", "language": "EN", "genres": genre_ids("Poetry", "Fantasy")}
+    res = client_for(reader).post(URL, body, format="json")
+    assert res.status_code == 200
+    assert {s["listing"]["id"] for s in res.data["suggestions"]} == {poems.id, cosy.id}
+    reasons = {s["listing"]["id"]: s["reason"] for s in res.data["suggestions"]}
+    assert reasons[poems.id] == "A Poetry book, like you asked."
+    assert reasons[cosy.id] == "A Fantasy book, like you asked."
+    assert res.data["message"] == "Here are some Fantasy and Poetry books for you:"
+
+
+def test_builtin_like_ranks_taste_first_within_the_chosen_genres(reader, seller):
+    make(reader, "Mistborn", library="BUY", genres=("Fantasy",))
+    other = make(seller, "Some fantasy", genres=("Fantasy",))
+    wished = make(seller, "Mistborn", genres=("Fantasy",))
+    res = client_for(reader).post(
+        URL, {"mode": "like", "language": "EN", "genres": genre_ids("Fantasy")}, format="json"
+    )
+    assert [s["listing"]["id"] for s in res.data["suggestions"]] == [wished.id, other.id]
+
+
+def test_like_with_genres_and_nothing_found(reader, seller):
+    make(seller, "Poems", genres=("Poetry",))
+    res = client_for(reader).post(
+        URL, {"mode": "like", "language": "EN", "genres": genre_ids("Cooking")}, format="json"
+    )
+    assert res.data["suggestions"] == []
+    assert res.data["message"] == "I couldn't find a matching Cooking book in English in the Market right now."
+
+
+def test_gemini_like_is_limited_to_the_chosen_genres(ai_key, reader, seller):
+    poems = make(seller, "Poems", genres=("Poetry",))
+    thriller = make(seller, "Thriller", genres=("Mystery & Thriller",))
+    replies = [
+        call("search_market", genre="Mystery & Thriller"),  # asks outside the chosen genres: gets nothing
+        call("search_market"),
+        call(
+            "recommend",
+            message="Poetry for you!",
+            picks=[
+                {"listing_id": thriller.id, "reason": "Not a chosen genre"},
+                {"listing_id": poems.id, "reason": "Lovely verses."},
+            ],
+        ),
+    ]
+    fake = FakeGemini(replies)
+    with mock.patch("ai.gemini.urllib.request.urlopen", fake):
+        res = client_for(reader).post(
+            URL, {"mode": "like", "language": "EN", "genres": genre_ids("Poetry")}, format="json"
+        )
+    assert res.data["source"] == "gemini"
+    assert [s["listing"]["id"] for s in res.data["suggestions"]] == [poems.id]
+    request = json.loads(fake.requests[0]["contents"][0]["parts"][0]["text"].split("\n", 1)[1])
+    assert request["chosen_genres"] == ["Poetry"] and request["available_genres"] == ["Poetry"]
+    first_search = fake.requests[1]["contents"][2]["parts"][0]["functionResponse"]["response"]["results"]
+    second_search = fake.requests[2]["contents"][4]["parts"][0]["functionResponse"]["response"]["results"]
+    assert first_search == [] and [r["listing_id"] for r in second_search] == [poems.id]
+
+
+def test_genres_only_count_for_like(reader, seller):
+    make(reader, "Some fantasy", library="BUY", genres=("Fantasy",))
+    poems = make(seller, "Poems", genres=("Poetry",))
+    # "new" ignores genres: it looks for genres the reader hasn't read
+    res = client_for(reader).post(URL, {"mode": "new", "language": "EN", "genres": genre_ids("Fantasy")}, format="json")
+    assert [s["listing"]["id"] for s in res.data["suggestions"]] == [poems.id]
+
+
+def test_unknown_genre_id_is_400(reader):
+    res = client_for(reader).post(URL, {"mode": "like", "language": "EN", "genres": [99999]}, format="json")
+    assert res.status_code == 400

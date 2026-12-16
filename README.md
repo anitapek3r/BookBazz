@@ -14,7 +14,9 @@ for sale in the Market right now, AI-written listing details after an ISBN scan,
 > 3rd-year Computer Science project.
 > Full feature spec: [`docs/BookBazzInfo.txt`](docs/BookBazzInfo.txt)
 
-**Live site:** _coming soon_
+**Live site:** **https://bookbazz.onrender.com** — log in with a demo account below (password `bookbazz-demo`).
+The free server sleeps when nobody uses it, so the first visit can take about a minute to wake it up.
+API: https://bookbazz-api.onrender.com/api/health/
 
 ## Features
 
@@ -190,7 +192,7 @@ Only one open trade per chat. Books are **not** marked sold automatically — ea
 
 ## Bazz, the AI book agent
 
-On **Explore My Stats**, press the waving mascot (*Ask Bazz for help*) next to the genre chart. Bazz asks what you want (*something I'll like*, *try a new genre* or *random books*: pick a genre or any genre, then 3 random Market books, no AI needed)
+On **Explore My Stats**, press the waving mascot (*Ask Bazz for help*) next to the genre chart. Bazz asks what you want (*something I'll like*: pick one or more genres; *try a new genre*; or *random books*: pick a genre or any genre, then 3 random Market books, no AI needed)
 and in which language, then:
 
 ```

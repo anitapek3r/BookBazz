@@ -131,7 +131,8 @@ bookbazz/
   **history** tabs Bought / Sold (final price + date, newest first, **10 per page** with ← Previous / Next → arrows).
 - **Bazz, the AI book agent**: the waving mascot (`design/agent_mascot_wave.png`, "find me a book") sits in its own
   panel next to the genre chart; pressing it opens the chat in that same panel.
-  Chat: *Something I'll like* / *Try a new genre* / *Random books* (→ *which genre?* Any genre or one from a list)
+  Chat: *Something I'll like* (→ *which genres?* one or more, toggle chips + Next) / *Try a new genre* /
+  *Random books* (→ *which genre?* Any genre or one from a list)
   → *which language?* (EN/HE/RU/Other/Any) → up to 3 Market books with reasons → *Show me more* (skips shown ones) /
   *Start over*. Only books for sale right now (section 8). Random books need no AI (`agent.random_suggest`).
 
@@ -282,7 +283,7 @@ GET    /api/listings/?status=SOLD|BOUGHT&ordering=closed&page_size=10   history,
 GET    /api/profile/cities/   POST {name, full_name, latitude, longitude}   DELETE /api/profile/cities/{id}/   (max 5)
 GET    /api/places/search/?q=                    OpenStreetMap cities [{name, full_name, latitude, longitude}]; 503 if down
 POST   /api/agent/suggest/                       {mode: like|new|random, language: EN|HE|RU|OTHER|ANY,
-                                                  genre?: id|null (random only), exclude?: [ids]}
+                                                  genres?: [ids] (like), genre?: id|null (random only), exclude?: [ids]}
                                                  -> {source: gemini|builtin|random, ai_enabled, message, suggestions: [{listing, reason}]}
                                                  throttled 10/min per user
 ```
@@ -356,12 +357,18 @@ Market shows only `library=SELL, status=ACTIVE`.
 - **AI book agent safety**: Gemini only gets book data (wishlist/bought titles + authors, genre counts) — never name
   or email. It may call `search_market` (language + "not my own books" enforced by the server) up to 4 times, then must
   call `recommend`. Every pick must be an id returned by `search_market` in that conversation, still ACTIVE in someone
-  else's Selling library, in the chosen language, not already bought by the user, and (mode `new`) carry a genre the
+  else's Selling library, in the chosen language (and, mode `like`, one of the chosen genres — enforced in
+  `market_candidates`, so the search tool never returns others), not already bought by the user, and (mode `new`) carry a genre the
   user hasn't got in their Buying library. Max 3. No valid pick / no key / 429 / network error → `builtin_suggest`.
 - **Pickup cities**: max 5 per user, unique name per user; Market "near" = bounding box in SQL, then haversine.
 - Note: SQLite's case-insensitive search only folds ASCII (Russian `Война` ≠ `война` locally); PostgreSQL in production handles it.
 
 ### Decisions log
+- 2026-12-15: owner — Bazz "Something I'll like" asks for one or more genres first (`genres` ids, server-enforced
+  like the language; the built-in matcher ranks wishlist/taste matches first, then any book in the chosen genres).
+  Listing photos = slideshow (`components/PhotoSlideshow.jsx`: small ‹ › arrows, "2 / 5", wraps, ← → keys, swipe,
+  thumbnails). **Uploaded photos didn't show on the live site**: the Cloudinary URL carried the file's extension,
+  which Cloudinary treats as a format conversion (".JPG", ".heic" broke) → URLs now have no extension + `f_auto,q_auto`.
 - 2026-12-15: Step 11 — Render free (Blueprint) for the API, the static site and Key Value; **Neon** instead of Render
   Postgres (Render's free DB is deleted after 30 days + 14-day grace); Cloudinary via a small own Storage class
   (django-cloudinary-storage is unmaintained). Start command = migrate + seed_demo (skips itself if data exists) +
@@ -582,11 +589,13 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 11 (code)** — production settings (WhiteNoise, Cloudinary storage, Render hosts, proxy HTTPS, console
   logging), `config/websocket.py`, `render.yaml`, Postgres row-lock fix, CI on PostgreSQL, README deploy guide;
   tested locally in production mode (PostgreSQL 16 + Redis + DEBUG=False + built frontend on another origin). 233 tests.
-- [ ] Step 11 (owner) — create Neon + Cloudinary + Render (Blueprint), then put the live link in README
+- [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at
+  https://bookbazz.onrender.com (API https://bookbazz-api.onrender.com). First deploy failed: CLOUDINARY_URL still had
+  Cloudinary's `<your_api_key>` placeholders → seed_demo's photo upload was refused; fixed in Render's Environment tab.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`
 - Repo URL: https://github.com/anitapek3r/BookBazz (public, branch `main`)
 - Local folder: `C:\Users\qaz\Desktop\BookBazz` (Windows, uses `cmd`/PowerShell)
 - git 2.52.0 / Python 3.14.1 / Node 26.15.0
-- Live URL: _TBD_
+- Live URL: https://bookbazz.onrender.com (API: https://bookbazz-api.onrender.com; Render free, sleeps after 15 min)

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import api, { errorMessage, mediaUrl } from "../api/client";
+import api, { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import BookCover from "../components/BookCover";
+import PhotoSlideshow from "../components/PhotoSlideshow";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
 import { conditionLabel, formatDate, formatPrice, languageLabel } from "../lib/labels";
@@ -50,28 +51,17 @@ export default function ListingDetail() {
   return (
     <div className="page listing">
       <div className="listing-gallery">
-        <div className="listing-photo">
-          {photos.length ? (
-            <img src={mediaUrl(photos[photo].image)} alt={`Photo ${photo + 1} of ${listing.title}`} />
-          ) : (
+        {photos.length ? (
+          <PhotoSlideshow
+            photos={photos}
+            index={Math.min(photo, photos.length - 1)}
+            onChange={setPhoto}
+            title={listing.title}
+          />
+        ) : (
+          <div className="listing-photo">
             <BookCover src={listing.cover_url} size={120} alt={`Cover of ${listing.title}`} loading="eager" />
-          )}
-          {!photos.length && listing.cover_url && <p className="cover-credit muted">Cover: Open Library</p>}
-        </div>
-        {photos.length > 1 && (
-          <div className="listing-thumbs" role="group" aria-label="Photos">
-            {photos.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                className={i === photo ? "active" : ""}
-                aria-label={`Show photo ${i + 1}`}
-                aria-pressed={i === photo}
-                onClick={() => setPhoto(i)}
-              >
-                <img src={mediaUrl(p.image)} alt="" />
-              </button>
-            ))}
+            {listing.cover_url && <p className="cover-credit muted">Cover: Open Library</p>}
           </div>
         )}
       </div>

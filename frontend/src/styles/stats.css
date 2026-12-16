@@ -309,6 +309,44 @@
   padding: 0.75rem;
   border-top: 2px dashed rgba(26, 26, 26, 0.25);
 }
+.agent-genre-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+}
+.agent-genre-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-height: 9.5rem; /* 23 genres: scroll inside the panel instead of pushing the chat away */
+  overflow-y: auto;
+  padding: 2px;
+}
+.agent-chip {
+  font: inherit;
+  font-size: var(--t-sm);
+  padding: 0.25rem 0.55rem;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.agent-chip:hover {
+  background: var(--cream);
+}
+.agent-chip.is-on {
+  background: var(--leaf);
+  color: var(--cream);
+}
+.agent-chip:focus-visible {
+  outline: 3px solid var(--sticker);
+  outline-offset: 1px;
+}
+.agent-genre-picker > .btn {
+  align-self: flex-start;
+}
 .agent-genre-select {
   flex: 1 1 12rem;
   min-width: 0;

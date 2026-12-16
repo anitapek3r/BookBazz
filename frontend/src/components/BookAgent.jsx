@@ -26,15 +26,17 @@ const GREETING = {
 
 /**
  * The AI book agent, shown in its own panel on Explore My Stats. Press the waving mascot to open a small chat:
- * Bazz asks what you want (like / new genre / random), for "random" which genre (or any), then which language,
+ * Bazz asks what you want (like / new genre / random). For "like" you pick one or more genres, for "random" one genre
+ * (or any); then the language,
  * then POST /api/agent/suggest/ returns up to 3 Market listings with a reason for each
  * (Gemini AI or the built-in matcher; random picks need no AI).
  */
 export default function BookAgent() {
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState("mode"); // mode | genre | language | loading | done
+  const [step, setStep] = useState("mode"); // mode | genres | genre | language | loading | done
   const [mode, setMode] = useState(null);
   const [genre, setGenre] = useState(null); // {id, name} for "random"; null = any genre
+  const [liked, setLiked] = useState([]); // genre ids picked for "like" (one or more)
   const [genres, setGenres] = useState([]);
   const [messages, setMessages] = useState([GREETING]);
   const panel = useRef(null);
@@ -73,7 +75,25 @@ export default function BookAgent() {
       setStep("genre");
       return;
     }
+    if (value === "like") {
+      say(
+        { from: "me", text: label },
+        { from: "bazz", text: "Which genres are you in the mood for? Pick one or more." },
+      );
+      setStep("genres");
+      return;
+    }
     say({ from: "me", text: label }, { from: "bazz", text: "In what language do you want the book?" });
+    setStep("language");
+  }
+
+  function toggleLiked(id) {
+    setLiked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  }
+
+  function confirmLiked() {
+    const names = genres.filter((g) => liked.includes(g.id)).map((g) => g.name);
+    say({ from: "me", text: names.join(", ") }, { from: "bazz", text: "And in what language?" });
     setStep("language");
   }
 
@@ -91,6 +111,7 @@ export default function BookAgent() {
     try {
       const body = { mode: chosenMode, language, exclude };
       if (chosenMode === "random") body.genre = genre?.id ?? null;
+      if (chosenMode === "like") body.genres = liked;
       const res = await api.post("/agent/suggest/", body);
       say({
         from: "bazz",
@@ -108,6 +129,7 @@ export default function BookAgent() {
   function restart() {
     setMode(null);
     setGenre(null);
+    setLiked([]);
     setMessages([GREETING]);
     setStep("mode");
   }
@@ -172,6 +194,31 @@ export default function BookAgent() {
                   {label}
                 </button>
               ))}
+            {step === "genres" && (
+              <div className="agent-genre-picker">
+                <div className="agent-genre-chips" role="group" aria-label="Genres">
+                  {genres.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      className={`agent-chip${liked.includes(g.id) ? " is-on" : ""}`}
+                      aria-pressed={liked.includes(g.id)}
+                      onClick={() => toggleLiked(g.id)}
+                    >
+                      {g.name}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-small btn-primary"
+                  onClick={confirmLiked}
+                  disabled={liked.length === 0}
+                >
+                  {liked.length ? `Next (${liked.length})` : "Pick at least one"}
+                </button>
+              </div>
+            )}
             {step === "genre" && (
               <>
                 <button type="button" className="btn btn-small" onClick={() => chooseGenre(null)}>

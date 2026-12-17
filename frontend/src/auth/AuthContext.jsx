@@ -49,6 +49,14 @@ export function AuthProvider({ children }) {
     [setUser],
   );
 
+  /** "Try the demo": log in as the demo reader (the server knows which account; no password in this code). */
+  const loginDemo = useCallback(async () => {
+    const res = await api.post("/auth/demo/");
+    tokens.save(res.data);
+    setUser(res.data.user);
+    return res.data.user;
+  }, [setUser]);
+
   /** Save changes to my account (PATCH /auth/me/), e.g. { gender: "F" }. */
   const updateUser = useCallback(
     async (changes) => {
@@ -60,8 +68,8 @@ export function AuthProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ user, checking, login, register, updateUser, logout }),
-    [user, checking, login, register, updateUser, logout],
+    () => ({ user, checking, login, loginDemo, register, updateUser, logout }),
+    [user, checking, login, loginDemo, register, updateUser, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

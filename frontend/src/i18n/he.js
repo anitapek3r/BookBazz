@@ -111,6 +111,22 @@ export default {
   "One moment…": "רק רגע…",
   "Create account": "יצירת חשבון",
   "Wrong email or password.": "האימייל או הסיסמה שגויים.",
+  "Wishlist alerts": "התראות מרשימת המשאלות",
+  "{count} new alert": "התראה חדשה אחת",
+  "{count} new alerts": "{count} התראות חדשות",
+  "Couldn't load alerts.": "לא הצלחנו לטעון את ההתראות.",
+  "No alerts yet. When someone lists a book from your wishlist, it shows up here.":
+    "אין עדיין התראות. כשמישהו יעלה למכירה ספר מרשימת המשאלות שלך, הוא יופיע כאן.",
+  "“{title}” from your wishlist is for sale": "“{title}” מרשימת המשאלות שלך עכשיו למכירה",
+  "Inside the bundle “{bundle}”": "בתוך החבילה “{bundle}”",
+  "{name} sells it for {price}": { m: "{name} מוכר ב־{price}", f: "{name} מוכרת ב־{price}" },
+  or: "או",
+  "Try the demo": "לנסות את ההדגמה",
+  "Look around as a demo reader with books, chats and trades. No sign-up needed.":
+    "כניסה בתור קוראת לדוגמה עם ספרים, צ׳אטים והחלפות. בלי הרשמה.",
+  "Waking up the server…": "מעירים את השרת…",
+  "This can take up to a minute: BookBazz runs on a free server that naps when nobody is using it.":
+    "זה יכול לקחת עד דקה: BookBazz רץ על שרת חינמי שנרדם כשאף אחד לא משתמש בו.",
   Gender: "מגדר",
   Male: "זכר",
   Female: "נקבה",

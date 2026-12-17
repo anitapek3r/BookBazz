@@ -152,6 +152,21 @@ MAIN PAGES
   5. If the AI isn't available (no key, or the free limit is used up), a built-in matcher suggests books with
      simple rules instead, so the feature always works.
 
+Wishlist alerts (added)
+- A bell in the top bar shows how many new alerts I have. An alert means: a book from my wishlist (Buying Library)
+  is now for sale in the Book Market by another user. It also finds a wished book that is inside a bundle for sale,
+  and a wished series that is for sale as a bundle. Titles are compared like the search (capitals, accents and
+  symbols don't matter).
+- Alerts arrive live (no reload). Opening the bell lists them, newest first, and marks them as seen; clicking one
+  opens the book. Adding a book to my wishlist also checks the books already for sale.
+- An alert disappears when the book is sold or deleted, or when I mark my wished book as bought.
+
+Try the demo (added)
+- The login page has a "Try the demo" button: it logs in as a demo reader (with books, chats and trades) without
+  signing up. A real site can turn it off (DEMO_LOGIN_EMAIL="").
+- The free server sleeps after 15 minutes without visitors; while it wakes up (up to a minute) the site shows
+  "Waking up the server…" instead of looking broken.
+
 Site language (added)
 - The whole site can be used in English or in Hebrew. A button in the top bar (and on the login page) switches
   between them; the choice is remembered in the browser. In Hebrew the layout is right-to-left.

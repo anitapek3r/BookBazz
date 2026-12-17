@@ -51,9 +51,14 @@ function apply(lang) {
 }
 apply(current);
 
+// In Hebrew, a Latin name or title inside a sentence ("“The Lord of the Rings” של Daniel") is wrapped in Unicode
+// isolates (FSI … PDI, invisible), so it is laid out as one unit and quotes/punctuation stay in place on wrap.
+const LATIN = /[A-Za-z]/;
+const isolate = (value) => (current === "he" && LATIN.test(value) ? `\u2068${value}\u2069` : value);
+
 function fill(text, vars) {
   if (!vars) return text;
-  return text.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match));
+  return text.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? isolate(String(vars[name])) : match));
 }
 
 /** Marks a text for translation without translating it yet (labels in constant lists, translated when shown). */

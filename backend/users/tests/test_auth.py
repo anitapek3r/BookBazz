@@ -112,3 +112,39 @@ def test_others_see_gender_but_not_email(client, user):
     client.force_authenticate(user)
     data = client.get(f"/api/users/{other.id}/").data
     assert data["gender"] == "M" and "email" not in data
+
+
+DEMO = "/api/auth/demo/"
+
+
+@pytest.mark.django_db
+def test_demo_login_logs_in_as_the_demo_account(client, settings):
+    """'Try the demo' on the login page: no password in the website's code, just this endpoint."""
+    settings.DEMO_LOGIN_EMAIL = "noa@demo.bookbazz.app"
+    assert client.get(DEMO).data == {"available": False}  # no demo data yet
+    assert client.post(DEMO).status_code == 404
+    User.objects.create_user(email="noa@demo.bookbazz.app", password="bookbazz-demo", display_name="Noa", gender="F")
+    assert client.get(DEMO).data == {"available": True}
+    res = client.post(DEMO)
+    assert res.status_code == 200
+    assert res.data["user"]["display_name"] == "Noa"
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {res.data['access']}")
+    assert client.get(ME).data["email"] == "noa@demo.bookbazz.app"
+
+
+@pytest.mark.django_db
+def test_demo_login_can_be_turned_off(client, settings):
+    User.objects.create_user(email="noa@demo.bookbazz.app", password="bookbazz-demo", display_name="Noa")
+    settings.DEMO_LOGIN_EMAIL = ""
+    assert client.get(DEMO).data == {"available": False}
+    assert client.post(DEMO).status_code == 404
+
+
+@pytest.mark.django_db
+def test_only_demo_logins_are_rate_limited(client, settings):
+    settings.DEMO_LOGIN_EMAIL = "noa@demo.bookbazz.app"
+    User.objects.create_user(email="noa@demo.bookbazz.app", password="bookbazz-demo", display_name="Noa")
+    for _ in range(25):  # every visit to the login page asks
+        assert client.get(DEMO).status_code == 200
+    codes = [client.post(DEMO).status_code for _ in range(21)]
+    assert codes[:20] == [200] * 20 and codes[20] == 429

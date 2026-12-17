@@ -8,6 +8,7 @@ from django.db.models import Count
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from . import alerts
 from .models import Listing
 
 
@@ -28,6 +29,7 @@ def close_listing(listing: Listing, final_price: Decimal) -> Listing:
     listing.final_price = final_price
     listing.closed_at = timezone.now()
     listing.save(update_fields=["status", "final_price", "closed_at", "updated_at"])
+    alerts.sync_listing(listing)  # sold / bought: its alerts go away
     return listing
 
 
@@ -40,6 +42,7 @@ def reopen_listing(listing: Listing) -> Listing:
     listing.final_price = None
     listing.closed_at = None
     listing.save(update_fields=["status", "final_price", "closed_at", "updated_at"])
+    alerts.sync_listing(listing)  # for sale / wanted again
     return listing
 
 

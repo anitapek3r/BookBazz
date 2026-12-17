@@ -36,6 +36,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 | POST | `/api/auth/register/` | – | `{email, display_name, gender: M\|F, password}` → user + tokens |
 | POST | `/api/auth/login/` | – | `{email, password}` → `{access, refresh, user}` |
 | POST | `/api/auth/refresh/` | – | `{refresh}` → new `access` token |
+| GET / POST | `/api/auth/demo/` | – | GET `{available}`: is there a demo account? POST → `{access, refresh, user}` of the demo reader (`DEMO_LOGIN_EMAIL`; `""` = off). POST limited to 20/min |
 | GET / PATCH | `/api/auth/me/` | Bearer | Current user `{id, email, display_name, gender, date_joined}` / change display name or gender (can't be cleared) |
 | GET | `/api/genres/` | – | List of genres |
 | GET | `/api/covers/search/?title=&author=` | Bearer | Open Library covers to choose from for a wishlist book |
@@ -57,6 +58,8 @@ In development the base URL is `http://127.0.0.1:8000`.
 | GET | `/api/users/<id>/` | Bearer | Someone's public profile (name, join date, counts — no email) |
 | GET | `/api/users/<id>/listings/?library=SELL\|BUY&ordering=title` | Bearer | Their active Selling library / wishlist |
 | GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 30 per page (see below) |
+| GET | `/api/alerts/` | Bearer | Wishlist alerts: `{unseen_count, results: [30 newest]}`, see below |
+| POST | `/api/alerts/read/` | Bearer | `{ids?: [..]}` → mark those (or all) as seen → `{unseen_count}` |
 | GET | `/api/isbn/<isbn>/` | Bearer | Look up a scanned ISBN on [Open Library](https://openlibrary.org), [Google Books](https://books.google.com) as backup → title, author, suggested genres, cover |
 | GET | `/api/isbn/<isbn>/details/` | Bearer | A short "Details" text from the book's description (Gemini, or the description itself) |
 | GET | `/api/conversations/` | Bearer | My chats (newest first) with last message + unread count |
@@ -124,6 +127,21 @@ In development (`DEBUG=True`) you can also log in at `/admin/` and browse the AP
 `waiting_for` = the user id whose move it is (`null` when the trade is finished). The full state machine is in the
 [README](../README.md#the-trade-workflow).
 
+## Wishlist alerts
+
+A book for sale (someone else's, ACTIVE) that answers a book on my wishlist (ACTIVE), matched by title like TRADE
+(capitals, accents, symbols ignored): a wished book ↔ a book with that title or a bundle with that book inside it;
+a wished bundle ↔ a bundle with that series name. Worked out when either book is added, edited, sold/bought or
+reopened (`books/alerts.py`); gone when either is sold, bought or deleted.
+
+```json
+{
+  "id": 4, "wish": {"id": 31, "title": "The Two Towers"},
+  "listing": {"id": 18, "title": "The Lord of the Rings", "price": "120.00", "owner": {"id": 2, "display_name": "Daniel", "gender": "M", "...": "..."}, "...": "Market card"},
+  "in_bundle": true, "matched_title": "The Two Towers", "seen": false, "created_at": "2026-12-17T15:02:11Z"
+}
+```
+
 ## WebSocket
 
 `ws://127.0.0.1:8000/ws/chat/?token=<access token>` — one socket per user for all their chats.
@@ -132,6 +150,7 @@ In development (`DEBUG=True`) you can also log in at `/admin/` and browse the AP
 |---|---|
 | server → client | `{"type": "message", "conversation_id": 3, "message": {...same as the messages API...}}` |
 | server → client | `{"type": "trade", "conversation_id": 3, "trade": {...trade object...}}` (every trade step) |
+| server → client | `{"type": "alert", "alert": {...same as /api/alerts/...}, "unseen_count": 2}` (new wishlist alert) |
 | client → server | `{"type": "ping"}` → `{"type": "pong"}` (keep-alive) |
 
 Messages are **sent** through the REST API (`POST /api/conversations/<id>/messages/`), never through the socket.

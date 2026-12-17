@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics, permissions, status, viewsets
@@ -11,13 +12,14 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
+from rest_framework.views import APIView
 
 from users import places
 
-from . import covers, services
+from . import alerts, covers, services
 from . import isbn as isbn_lookup
 from .filters import MarketFilter, MarketOrderingFilter
-from .models import MAX_PHOTOS, Genre, Listing, ListingPhoto
+from .models import MAX_PHOTOS, Genre, Listing, ListingPhoto, WishlistAlert
 from .permissions import IsOwnerOrReadOnly
 from .serializers import (
     CloseListingSerializer,
@@ -28,6 +30,7 @@ from .serializers import (
     MarketListingSerializer,
     PhotoUploadSerializer,
     StatsSerializer,
+    WishlistAlertSerializer,
 )
 
 # ?ordering= values for a user's library (A-Z by title or author, case-insensitive)
@@ -115,6 +118,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         listing = serializer.save(owner=self.request.user)
         if not listing.cover_url and not listing.photos.exists():
             services.refresh_cover(listing)  # wishlist book, no cover picked: use Open Library's best match
+        alerts.sync_listing(listing)  # a wished book is now for sale / a new wish is already for sale
 
     def perform_update(self, serializer):
         before = (serializer.instance.title, serializer.instance.author, serializer.instance.isbn)
@@ -122,6 +126,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         picked = "cover_url" in serializer.validated_data
         if not picked and (listing.title, listing.author, listing.isbn) != before:
             services.refresh_cover(listing)
+        alerts.sync_listing(listing)  # the title or the books in the bundle may have changed
 
     # ------------------------------------------------------------------ sold / bought
 
@@ -314,3 +319,33 @@ class UserLibraryView(generics.ListAPIView):
             .prefetch_related("genres", "photos", "bundle_items", "owner__pickup_cities")
             .order_by(*LIBRARY_ORDERING[ordering], "-id")
         )
+
+
+# ---------------------------------------------------------------------- wishlist alerts
+
+
+class AlertListView(APIView):
+    """GET /api/alerts/ -> {unseen_count, results: [30 newest alerts]}: books from my wishlist that are for sale."""
+
+    def get(self, request):
+        latest = alerts.visible(request.user)[:30]
+        return Response(
+            {
+                "unseen_count": alerts.unseen_count(request.user),
+                "results": WishlistAlertSerializer(latest, many=True, context={"request": request}).data,
+            }
+        )
+
+
+class AlertReadView(APIView):
+    """POST /api/alerts/read/ {ids?: [..]} -> marks those alerts (or all of mine) as seen -> {unseen_count}."""
+
+    def post(self, request):
+        mine = WishlistAlert.objects.filter(user=request.user, seen_at__isnull=True)
+        ids = request.data.get("ids")
+        if ids is not None:
+            if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
+                raise ValidationError({"ids": _("Send a list of alert ids.")})
+            mine = mine.filter(id__in=ids)
+        mine.update(seen_at=timezone.now())
+        return Response({"unseen_count": alerts.unseen_count(request.user)})

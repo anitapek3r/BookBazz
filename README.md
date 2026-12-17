@@ -14,8 +14,9 @@ for sale in the Market right now, AI-written listing details after an ISBN scan,
 > 3rd-year Computer Science project.
 > Full feature spec: [`docs/BookBazzInfo.txt`](docs/BookBazzInfo.txt)
 
-**Live site:** **https://bookbazz.onrender.com** — log in with a demo account below (password `bookbazz-demo`).
-The free server sleeps when nobody uses it, so the first visit can take about a minute to wake it up.
+**Live site:** **https://bookbazz.onrender.com** — press **Try the demo** on the login page (no sign-up), or log in
+with a demo account below (password `bookbazz-demo`). The free server sleeps when nobody uses it, so the first visit
+can take about a minute to wake it up (the site says so while it waits).
 API: https://bookbazz-api.onrender.com/api/health/
 
 ## Features
@@ -28,6 +29,8 @@ API: https://bookbazz-api.onrender.com/api/health/
 - **Book Market** — every book for sale, 30 per page; search by title, series or author (capitals, accents and
   symbols don't matter: "JRR tolkien" finds "J.R.R. Tolkien"); filter by language, genre,
   condition, bundles, price and **near a city**; sort by price.
+- **Wishlist alerts** — a bell in the top bar tells you, live, when someone lists a book from your wishlist (also a
+  book inside a bundle); adding a wish also finds books already for sale.
 - **Messages** — live chat with photos (camera on phones) and the **TRADE** workflow (below).
 - **Explore My Stats** — money earned/spent, books sold/bought, favorite genre, genre chart, history.
 - **Bazz, the book agent** — recommends books for sale right now (Google Gemini, or a built-in matcher), or 3 random
@@ -127,7 +130,7 @@ Everything works without this; with it, the book agent and the listing details a
 
 ```powershell
 cd backend
-pytest                 # 268 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
+pytest                 # 286 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
 ruff check .           # lint
 black .                # format
 

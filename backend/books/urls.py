@@ -2,6 +2,8 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .views import (
+    AlertListView,
+    AlertReadView,
     CoverSearchView,
     GenreListView,
     InsightsView,
@@ -21,6 +23,8 @@ urlpatterns = [
     path("profile/stats/", StatsView.as_view(), name="profile-stats"),
     path("profile/insights/", InsightsView.as_view(), name="profile-insights"),
     path("market/", MarketView.as_view(), name="market"),
+    path("alerts/", AlertListView.as_view(), name="alerts"),
+    path("alerts/read/", AlertReadView.as_view(), name="alerts-read"),
     path("isbn/<str:isbn>/", IsbnLookupView.as_view(), name="isbn-lookup"),
     path("users/<int:user_id>/listings/", UserLibraryView.as_view(), name="user-library"),
     path("", include(router.urls)),

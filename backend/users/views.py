@@ -1,10 +1,11 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from django.utils.translation import gettext as _
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
@@ -40,6 +41,42 @@ class LoginView(TokenObtainPairView):
 
     serializer_class = EmailTokenObtainPairSerializer
     permission_classes = [permissions.AllowAny]
+
+
+class DemoLoginThrottle(AnonRateThrottle):
+    rate = "20/min"
+
+
+class DemoLoginView(generics.GenericAPIView):
+    """
+    GET  /api/auth/demo/ -> {"available": bool}: is there a demo account to try? (The login page asks on load, which
+                            also wakes the free server up.)
+    POST /api/auth/demo/ -> {access, refresh, user} for the demo account (settings.DEMO_LOGIN_EMAIL), like login.
+    The password never has to be in the website's code; DEMO_LOGIN_EMAIL="" turns this off.
+    """
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get_throttles(self):
+        # only logging in is limited; the availability check runs on every visit to the login page
+        return [DemoLoginThrottle()] if self.request.method == "POST" else []
+
+    def demo_user(self):
+        email = settings.DEMO_LOGIN_EMAIL
+        return get_user_model().objects.filter(email=email, is_active=True).first() if email else None
+
+    def get(self, request):
+        return Response({"available": self.demo_user() is not None})
+
+    def post(self, request):
+        user = self.demo_user()
+        if user is None:
+            return Response({"detail": _("The demo account isn't available.")}, status=status.HTTP_404_NOT_FOUND)
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {"user": UserSerializer(user).data, "access": str(refresh.access_token), "refresh": str(refresh)}
+        )
 
 
 class MeView(generics.RetrieveUpdateAPIView):

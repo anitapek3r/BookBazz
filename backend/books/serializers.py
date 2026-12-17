@@ -5,7 +5,7 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from .covers import COVER_HOST
-from .models import MAX_PHOTO_MB, MAX_PHOTOS, MIN_PHOTOS, BundleItem, Genre, Listing, ListingPhoto
+from .models import MAX_PHOTO_MB, MAX_PHOTOS, MIN_PHOTOS, BundleItem, Genre, Listing, ListingPhoto, WishlistAlert
 
 
 class GenreSerializer(serializers.ModelSerializer):
@@ -66,6 +66,7 @@ def owner_summary(obj):
     return {
         "id": obj.owner_id,
         "display_name": obj.owner.display_name,
+        "gender": obj.owner.gender,  # Hebrew grammar: "Noa sells it" = מוכרת
         "pickup_cities": [c.name for c in obj.owner.pickup_cities.all()],
     }
 
@@ -300,3 +301,21 @@ class PhotoUploadSerializer(serializers.Serializer):
 
 class InsightsSerializer(StatsSerializer):
     genres_bought = GenreCountSerializer(many=True)
+
+
+class WishlistAlertSerializer(serializers.ModelSerializer):
+    """A book from my wishlist that is for sale: the wish (id, title) + the Market card of the book for sale."""
+
+    wish = serializers.SerializerMethodField()
+    listing = MarketListingSerializer(read_only=True)
+    seen = serializers.SerializerMethodField()
+
+    class Meta:
+        model = WishlistAlert
+        fields = ("id", "wish", "listing", "in_bundle", "matched_title", "seen", "created_at")
+
+    def get_wish(self, obj):
+        return {"id": obj.wish_id, "title": obj.wish.title}
+
+    def get_seen(self, obj):
+        return obj.seen_at is not None

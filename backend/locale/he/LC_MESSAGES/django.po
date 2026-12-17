@@ -425,3 +425,9 @@ msgstr "יש להעלות תמונה תקינה. הקובץ שהועלה אינ�
 # Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
 msgid "No file was submitted."
 msgstr "לא נשלח קובץ."
+
+msgid "The demo account isn't available."
+msgstr "חשבון ההדגמה לא זמין."
+
+msgid "Send a list of alert ids."
+msgstr "יש לשלוח רשימה של מספרי התראות."

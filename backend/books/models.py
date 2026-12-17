@@ -2,7 +2,7 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 
-from .text import search_text
+from .text import search_key, search_text
 
 MIN_PHOTOS = 1  # books for sale; wishlist books need no photo (their cover comes from Open Library)
 MAX_PHOTOS = 10
@@ -64,6 +64,8 @@ class Listing(models.Model):
     # Search keys of title, author and the books inside a bundle (books/text.py): "|jrrtolkien|thehobbit|".
     # Kept up to date by save() here and in BundleItem; searched by books.text.filter_search.
     search_text = models.TextField(blank=True, editable=False)
+    # Search key of the title alone ("thehobbit"): exact-title matching for TRADE and wishlist alerts.
+    title_key = models.CharField(max_length=200, blank=True, db_index=True, editable=False)
 
     status = models.CharField(max_length=6, choices=Status.choices, default=Status.ACTIVE)
     final_price = models.DecimalField(
@@ -87,9 +89,10 @@ class Listing(models.Model):
 
     def save(self, *args, **kwargs):
         self.search_text = self.build_search_text()
+        self.title_key = search_key(self.title)[:200]
         update_fields = kwargs.get("update_fields")
-        if update_fields is not None and "search_text" not in update_fields:
-            kwargs["update_fields"] = [*update_fields, "search_text"]
+        if update_fields is not None:
+            kwargs["update_fields"] = list({*update_fields, "search_text", "title_key"})
         super().save(*args, **kwargs)
 
     @property
@@ -148,3 +151,28 @@ class BundleItem(models.Model):
         super().save(*args, **kwargs)
         # the bundle is found by the books inside it
         Listing.objects.filter(pk=self.listing_id).update(search_text=self.listing.build_search_text())
+
+
+class WishlistAlert(models.Model):
+    """
+    "A book from your wishlist is for sale": `listing` (someone else's ACTIVE book or bundle for sale) matches `wish`
+    (an ACTIVE book in `user`'s Buying library) by title, like TRADE does (books/alerts.py). Kept in sync whenever
+    either side is added, edited, closed or reopened; deleted with either listing.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="wishlist_alerts")
+    wish = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="alerts_as_wish")
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="alerts_as_listing")
+    # the wished book was found inside a bundle (`matched_title` = that book's title in the bundle)
+    in_bundle = models.BooleanField(default=False)
+    matched_title = models.CharField(max_length=200, blank=True)
+    seen_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [models.UniqueConstraint(fields=["wish", "listing"], name="one_alert_per_wish_and_listing")]
+        indexes = [models.Index(fields=["user", "seen_at"])]
+
+    def __str__(self):
+        return f"{self.user} wants {self.wish.title}: listing {self.listing_id}"

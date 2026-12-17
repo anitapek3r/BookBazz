@@ -51,9 +51,51 @@ export const tokens = {
 
 const api = axios.create({ baseURL: `${API_URL}/api` });
 
+// ---- "Waking up the server…"
+// Render's free plan puts the server to sleep after 15 minutes without visitors; the next request then takes up to
+// a minute. A request that is still waiting after SLOW_MS, when the server hasn't answered anything for a while,
+// means it is waking up (an AI answer that is just slow doesn't count: the server was awake).
+const SLOW_MS = 3500;
+const ASLEEP_AFTER_MS = 14 * 60 * 1000;
+let lastAnswerAt = 0; // never answered yet = may be asleep
+let waitingSlow = 0;
+const wakingListeners = new Set();
+
+function changeWaiting(delta) {
+  const before = waitingSlow > 0;
+  waitingSlow += delta;
+  if (before !== waitingSlow > 0) wakingListeners.forEach((fn) => fn(waitingSlow > 0));
+}
+
+/** Subscribe to "the server is waking up" (true) / "it answered" (false). Returns the unsubscribe function. */
+export function onServerWaking(fn) {
+  wakingListeners.add(fn);
+  return () => wakingListeners.delete(fn);
+}
+
+function startWaitTimer(config) {
+  clearTimeout(config._slowTimer);
+  if (Date.now() - lastAnswerAt < ASLEEP_AFTER_MS) return;
+  config._slowTimer = setTimeout(() => {
+    config._slow = true;
+    changeWaiting(1);
+  }, SLOW_MS);
+}
+
+function stopWaitTimer(config) {
+  lastAnswerAt = Date.now();
+  if (!config) return;
+  clearTimeout(config._slowTimer);
+  if (config._slow) {
+    config._slow = false;
+    changeWaiting(-1);
+  }
+}
+
 api.interceptors.request.use((config) => {
   if (tokens.access) config.headers.Authorization = `Bearer ${tokens.access}`;
   config.headers["Accept-Language"] = getLanguage(); // server errors and Bazz answer in the site language
+  startWaitTimer(config);
   return config;
 });
 
@@ -80,9 +122,21 @@ export function setLoggedOutHandler(fn) {
 }
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    stopWaitTimer(res.config);
+    return res;
+  },
   async (error) => {
     const original = error.config;
+    if (error.response) stopWaitTimer(original);
+    else if (original) {
+      // no answer at all (network error / server down): stop waiting for this request, but don't count it as awake
+      clearTimeout(original._slowTimer);
+      if (original._slow) {
+        original._slow = false;
+        changeWaiting(-1);
+      }
+    }
     const isAuthCall = original?.url?.startsWith("/auth/");
     if (error.response?.status === 401 && tokens.refresh && !original._retried && !isAuthCall) {
       original._retried = true;

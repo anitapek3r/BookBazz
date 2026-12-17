@@ -738,3 +738,208 @@ textarea {
   align-items: center;
   gap: 0.35rem;
 }
+
+/* --------------------------------------------------------------------------
+   "Waking up the server…" (components/ServerWaking.jsx): the free server sleeps after 15 quiet minutes
+   -------------------------------------------------------------------------- */
+.server-waking {
+  position: fixed;
+  inset-block-end: 1rem;
+  inset-inline: 1rem;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 0.7rem 1rem;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--pop);
+}
+.server-waking p {
+  margin: 0.15rem 0 0;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.server-waking-dots {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.server-waking-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--leaf);
+  animation: waking-dot 1.2s ease-in-out infinite;
+}
+.server-waking-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.server-waking-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes waking-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .server-waking-dots span {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Wishlist alerts: bell in the top bar + its panel (components/AlertsBell.jsx)
+   -------------------------------------------------------------------------- */
+.alerts {
+  position: relative;
+}
+.alerts-bell {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--cream);
+  cursor: pointer;
+}
+.alerts-bell:hover,
+.alerts-bell[aria-expanded="true"] {
+  background: var(--forest);
+}
+.alerts-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  z-index: 30;
+  width: min(380px, calc(100vw - 1.5rem));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 0.9rem;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--pop);
+}
+.alerts-title {
+  margin: 0 0 0.6rem;
+  font-size: var(--t-lg);
+  color: var(--forest);
+}
+.alerts-empty {
+  margin: 0;
+  font-size: var(--t-sm);
+  white-space: normal;
+}
+.alerts-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav .alerts-list a.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-weight: 400;
+  white-space: normal;
+}
+.nav .alerts-list a.alert-item:hover {
+  background: var(--cream);
+  border-color: var(--ink);
+}
+.alerts-list li.is-new a.alert-item {
+  background: color-mix(in srgb, var(--sticker) 22%, transparent);
+}
+.alert-item .no-photo,
+.alert-item img {
+  flex: none;
+  width: 44px;
+}
+.alert-text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  font-size: var(--t-sm);
+}
+.alert-new {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0.1rem 0.4rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--sticker);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .alerts-bell {
+    padding: 0.4rem 0.45rem;
+  }
+}
+@media (max-width: 480px) {
+  /* the bell sits near the middle of a phone's top bar: the panel spans the screen instead */
+  .alerts {
+    position: static;
+  }
+  .alerts-panel {
+    position: fixed;
+    inset-block-start: 3.6rem;
+    inset-inline: 0.75rem;
+    width: auto;
+  }
+}
+
+/* Narrow phones: the top bar (logo, Market, Messages, alerts, Profile, language) needs ~450px in English.
+   The logo keeps only its mascot and "Messages" becomes a chat icon (its name stays for screen readers). */
+.nav-icon {
+  display: none;
+  vertical-align: middle;
+}
+@media (max-width: 480px) {
+  .topbar .wordmark > span[aria-hidden="true"]:first-child {
+    display: none;
+  }
+  .nav .nav-icon {
+    display: inline-block;
+  }
+  .nav .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 380px) {
+  .topbar-inner {
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+  }
+  .nav {
+    gap: 0;
+  }
+  .nav a,
+  .alerts-bell {
+    padding-inline: 0.4rem;
+  }
+}

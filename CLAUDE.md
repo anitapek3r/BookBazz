@@ -75,7 +75,8 @@ bookbazz/
 │   ├── config/               # Django project: settings, urls, asgi, wsgi; storage.py (Cloudinary),
 │   │                         # websocket.py (which sites may open the chat socket)
 │   ├── users/                # custom User, register/login/me, profile stats
-│   ├── books/                # Listing, Photo, BundleItem, Genre; libraries + market; text.py (search keys)
+│   ├── books/                # Listing, Photo, BundleItem, Genre, WishlistAlert; libraries + market;
+│   │                         # text.py (search keys), alerts.py (wishlist alerts)
 │   ├── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
 │   └── ai/                   # gemini.py (client), agent.py (book agent), details.py (ISBN → Details text)
 └── frontend/
@@ -98,6 +99,12 @@ bookbazz/
 ### 4.1 Login / Sign Up (landing page)
 - First page a visitor sees. BookBazz logo + short intro paragraph about the platform.
 - Sign Up and Log In with **email + password**. Logged-in users are redirected to the Market/Profile.
+- **Try the demo** (owner, 2026-12-17): button under Log in → `POST /api/auth/demo/` logs in as
+  `settings.DEMO_LOGIN_EMAIL` (default Noa; `""` hides the button; the page asks `GET /api/auth/demo/` on load, which
+  also wakes the server). No password in the frontend. Only POST is throttled (20/min per IP).
+- **"Waking up the server…"** (`components/ServerWaking.jsx`): `api/client.js` shows it when a request waits > 3.5 s
+  and the server hasn't answered anything for 14 min (Render free sleeps after 15) — a slow Gemini answer from an
+  awake server doesn't trigger it.
 
 ### 4.2 Profile
 - **Two libraries**: **Selling Library** (books I sell) and **Buying Library** (my wishlist).
@@ -169,6 +176,19 @@ bookbazz/
   (= Rubik Bold, Hebrew unicode-range) in `--font-display`. Book covers mirror (spine on the right in Hebrew);
   ← → arrows and slideshow keys/swipes flip; the "2 / 4" counter stays `dir="ltr"`.
 
+### 4.9 Wishlist alerts (owner's addition, 2026-12-17)
+- Bell in the top bar (`components/AlertsBell.jsx`) with the number of unseen alerts; opening it lists them (newest
+  first, max 30), marks them seen (`POST /api/alerts/read/`), "New" tags stay while open; click → the book. Live:
+  WebSocket `{"type":"alert", alert, unseen_count}`.
+- `WishlistAlert(user, wish, listing, in_bundle, matched_title, seen_at)`; `books/alerts.py`: `match()` uses the TRADE
+  rules on `Listing.title_key` (wished book ↔ same title or inside a bundle; wished bundle ↔ same series), never own
+  books. `sync_listing()` runs after create/edit (views) and close/reopen (services) for either side, so a new wish
+  also finds books already for sale; deletes stale ones; both books must be ACTIVE. `seed_demo` creates the demo's
+  alerts (`rebuild_all`), and on an existing database fills them once if there are none.
+- Phones ≤480px: top bar shows only the logo's mascot and a chat icon for Messages (label kept for screen readers).
+- In Hebrew, placeholders with Latin letters are wrapped in Unicode isolates (FSI/PDI, `i18n/index.jsx` `isolate`),
+  so an English title inside a Hebrew sentence keeps its quotes in place.
+
 ### 4.7 ISBN → Details text (owner's addition)
 - After an ISBN lookup the form asks `/api/isbn/<isbn>/details/`: Gemini writes 2–3 spoiler-free sentences from the
   book's description (Google Books, else Open Library work); without AI the start of the description is used.
@@ -202,6 +222,7 @@ Listing                               # one row per book OR bundle
   details        text, optional
   isbn           str, optional
   search_text    text, not editable  # "|thehobbit|jrrtolkien|<bundle book keys>|" (books/text.py), set in save()
+  title_key      str, indexed        # search key of the title alone ("thehobbit"), set in save()
   cover_url      url, blank           # wishlist (BUY): Open Library cover picked by the user (only covers.openlibrary.org
                                       # URLs accepted; rejected for SELL); if none picked + no photo, best match on save
   status         "ACTIVE" | "SOLD" | "BOUGHT"
@@ -214,6 +235,10 @@ ListingPhoto
 
 BundleItem
   listing FK Listing (is_bundle=True), title, author (optional), position
+
+WishlistAlert                         # books/models.py, logic in books/alerts.py
+  user FK, wish FK Listing (BUY), listing FK Listing (SELL), in_bundle, matched_title, seen_at, created_at
+  UniqueConstraint (wish, listing)
 
 Conversation
   users          M2M User through Participant (exactly 2)
@@ -287,6 +312,7 @@ POST /api/auth/register/          {email, display_name, gender: M|F, password}
 POST /api/auth/login/             {email, password} -> {access, refresh}
 POST /api/auth/refresh/           {refresh} -> {access}
 GET  /api/auth/me/                PATCH {display_name?, gender?}
+GET  /api/auth/demo/              {available}     POST -> {access, refresh, user} of the demo reader
 ```
 Profile & libraries
 ```
@@ -315,6 +341,12 @@ POST   /api/agent/suggest/                       {mode: like|new|random, languag
                                                   genres?: [ids] (like), genre?: id|null (random only), exclude?: [ids]}
                                                  -> {source: gemini|builtin|random, ai_enabled, message, suggestions: [{listing, reason}]}
                                                  throttled 10/min per user
+```
+Wishlist alerts
+```
+GET    /api/alerts/                              {unseen_count, results: [{id, wish{id,title}, listing (market card), in_bundle,
+                                                  matched_title, seen, created_at}]}  (30 newest, both books ACTIVE)
+POST   /api/alerts/read/                         {ids?: [..]} (none = all) -> {unseen_count}
 ```
 Public profiles (click a user's name)
 ```
@@ -349,6 +381,7 @@ POST   /api/trades/{id}/cancel/                  either participant, while open
 WS     /ws/chat/?token=<access JWT>          ONE socket per user (group user_<id>), all chats.
                                                  server -> {"type":"message","conversation_id","message"}
                                                            {"type":"trade","conversation_id","trade"}  (every transition)
+                                                           {"type":"alert","alert","unseen_count"}     (wishlist alert)
                                                  client -> {"type":"ping"} -> {"type":"pong"}; close code 4001 = bad/expired token
                                                  Messages are SENT via REST, not the socket.
 ```
@@ -396,6 +429,11 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-17: owner — **Try the demo** button (server endpoint, so no password in the JS; `DEMO_LOGIN_EMAIL`), a
+  **"Waking up the server…"** notice for Render's cold start, and **wishlist alerts** (4.9; bell + live push; TRADE's
+  matching rules; alerts kept in sync on every change of either book instead of being computed per request, so the
+  bell count is one cheap query). The phone top bar was already ~450px wide in English → logo mascot only + chat
+  icon at ≤480px; the Market tools row also overflowed at 360px → own row. Hebrew sentences isolate Latin titles.
 - 2026-12-17: owner — search ignores capitals, accents and symbols ("JRR tolkien" → "J.R.R. Tolkien", "Marquez" →
   "Márquez"). One `books/text.search_key` (NFKD, drop combining marks, casefold, letters/digits only — spaces too, so
   "J. R. R." = "JRR") used by the Market search, Bazz's `search_market`, TRADE title matching and Bazz's
@@ -649,6 +687,8 @@ npm run dev                       # http://localhost:5173
   `reply_language`, Nominatim in the site language; `config/tests/test_i18n.py`. 252 tests.
   + gender for Hebrew grammar (`User.gender`, `GenderChoice`/`GenderSetting`, `{m, f}` entries), 255 tests.
   + search that ignores capitals/accents/symbols (`books/text.py`, `Listing.search_text`), 268 tests.
+- [x] **Step 13** (owner's additions) — Try the demo (`/api/auth/demo/`), `ServerWaking`, wishlist alerts
+  (`WishlistAlert`, `books/alerts.py`, `/api/alerts/`, `AlertsBell.jsx`, WS `alert`), phone top bar. 286 tests.
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at
   https://bookbazz.onrender.com (API https://bookbazz-api.onrender.com). First deploy failed: CLOUDINARY_URL still had
   Cloudinary's `<your_api_key>` placeholders → seed_demo's photo upload was refused; fixed in Render's Environment tab.

@@ -96,3 +96,17 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* small phones: title, then search, then the Filters button + sort menu on their own row */
+@media (max-width: 400px) {
+  .market-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .market-tools {
+    grid-row: 3;
+  }
+  .market-tools select {
+    flex: 1;
+    min-width: 0;
+  }
+}

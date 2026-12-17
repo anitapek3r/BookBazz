@@ -158,6 +158,10 @@ CORS_ALLOWED_ORIGIN_REGEXES = env("CORS_ALLOWED_ORIGIN_REGEXES")
 
 # Google Gemini (free tier, no billing): the AI book agent and the ISBN "Details" writer (ai app).
 # Without a key everything still works with the built-in recommender / the book's own description.
+# "Try the demo" on the login page logs in as this account (seed_demo creates it). "" turns the button off
+# (a real site without demo data).
+DEMO_LOGIN_EMAIL = env("DEMO_LOGIN_EMAIL", default="noa@demo.bookbazz.app")
+
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-3.5-flash")
 # Google Books works without a key; a key only raises the daily limit.

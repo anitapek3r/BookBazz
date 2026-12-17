@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { errorMessage } from "../api/client";
+import api, { errorMessage } from "../api/client";
 import GenderChoice from "../components/GenderChoice";
 import { useAuth } from "../auth/AuthContext";
 import LanguageSwitch from "../components/LanguageSwitch";
@@ -16,9 +16,35 @@ export default function Landing() {
   // The mascot hides its face while the password box is focused (typing) or under the mouse.
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [passwordHovered, setPasswordHovered] = useState(false);
-  const { login, register } = useAuth();
+  const { login, loginDemo, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  // Is there a demo account to try? Asking right away also wakes the free server while the visitor reads the page.
+  const [demoAvailable, setDemoAvailable] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .get("/auth/demo/")
+      .then((res) => alive && setDemoAvailable(res.data.available))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function tryDemo() {
+    setError("");
+    setBusy(true);
+    try {
+      await loginDemo();
+      navigate(location.state?.from || "/market", { replace: true });
+    } catch (err) {
+      setError(errorMessage(err, t("Couldn't sign you in.")));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -167,6 +193,18 @@ export default function Landing() {
           <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
             {busy ? t("One moment…") : signingUp ? t("Create account") : t("Log in")}
           </button>
+
+          {demoAvailable && (
+            <div className="demo-try">
+              <span className="demo-try-or">{t("or")}</span>
+              <button type="button" className="btn btn-green demo-try-btn" onClick={tryDemo} disabled={busy}>
+                {t("Try the demo")}
+              </button>
+              <span className="hint">
+                {t("Look around as a demo reader with books, chats and trades. No sign-up needed.")}
+              </span>
+            </div>
+          )}
         </form>
       </section>
     </div>

@@ -17,7 +17,8 @@ from django.db import transaction
 from django.utils import timezone
 from PIL import Image, ImageDraw
 
-from books.models import BundleItem, Genre, Listing, ListingPhoto
+from books import alerts
+from books.models import BundleItem, Genre, Listing, ListingPhoto, WishlistAlert
 from users.models import PickupCity
 
 DEMO_PASSWORD = "bookbazz-demo"
@@ -205,6 +206,9 @@ class Command(BaseCommand):
             # demo readers created before genders existed (2026-12-16) get theirs, so Hebrew addresses them right
             for key, _name, gender in READERS:
                 demo_users.filter(email=f"{key}@{DEMO_DOMAIN}", gender="").update(gender=gender)
+            # sites created before wishlist alerts existed (2026-12-17): alerts for the books already listed
+            if not WishlistAlert.objects.exists():
+                self.stdout.write(f"Created {alerts.rebuild_all()} wishlist alerts.")
             self.stdout.write("Demo data already exists (use --reset to recreate it).")
             return
 
@@ -263,11 +267,12 @@ class Command(BaseCommand):
                 BundleItem.objects.create(listing=listing, title=item, author=author, position=i)
 
         chats = self.seed_chats(users)
+        alert_count = alerts.rebuild_all()  # e.g. Noa's wishlist books that others sell
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Created {len(READERS)} demo readers, {len(BOOKS)} listings, {len(HISTORY)} sold/bought books "
-                f"and {chats} chats. "
+                f"Created {len(READERS)} demo readers, {len(BOOKS)} listings, {len(HISTORY)} sold/bought books"
+                f", {chats} chats and {alert_count} wishlist alerts. "
                 f"Log in as e.g. noa@{DEMO_DOMAIN} / {DEMO_PASSWORD}"
             )
         )

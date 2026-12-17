@@ -40,7 +40,7 @@ msgid "A fresh pick from the Market to start exploring."
 msgstr "בחירה טרייה מהשוק כדי להתחיל לגלות."
 
 msgid "It's on your wishlist — inside this bundle!"
-msgstr "הוא ברשימת המשאלות שלך — בתוך החבילה הזו!"
+msgstr "הוא ברשימת המשאלות שלך — בתוך סדרת הספרים הזו!"
 
 msgid "It's on your wishlist!"
 msgstr "הוא ברשימת המשאלות שלך!"
@@ -204,10 +204,10 @@ msgid "Upload at most {max} photos."
 msgstr "אפשר להעלות עד {max} תמונות."
 
 msgid "A bundle needs at least 2 books."
-msgstr "בחבילה צריכים להיות לפחות 2 ספרים."
+msgstr "בסדרת ספרים צריכים להיות לפחות 2 ספרים."
 
 msgid "Only bundles can contain books."
-msgstr "רק חבילה יכולה להכיל ספרים."
+msgstr "רק סדרת ספרים יכולה להכיל ספרים."
 
 msgid "This is not a valid ISBN-10 or ISBN-13."
 msgstr "זה לא ISBN-10 או ISBN-13 תקין."

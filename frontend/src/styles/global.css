@@ -40,7 +40,25 @@
   --pop: 3px 3px 0 var(--ink); /* hard cartoon shadow — only on things you can press or pick up */
   --radius: 10px; /* panels, cards */
   --radius-sm: 6px; /* buttons, inputs, tabs, stickers, badges */
-  --page: 1180px;
+  --page: 73.75rem; /* 1180px at the normal 16px text size; grows with the text on big monitors (below) */
+}
+
+/* Big monitors: the base text size steps up, and with it everything sized in rem (text, page width, cards, panels),
+   like zooming in, so a 2560px screen isn't a small strip in the middle. Phones/tablets/laptops keep 16px. */
+@media (min-width: 1600px) {
+  html {
+    font-size: 106.25%; /* 17px */
+  }
+}
+@media (min-width: 1880px) {
+  html {
+    font-size: 118.75%; /* 19px: Full HD */
+  }
+}
+@media (min-width: 2300px) {
+  html {
+    font-size: 137.5%; /* 22px: 1440p / 4K */
+  }
 }
 
 *,
@@ -426,7 +444,7 @@ textarea {
    -------------------------------------------------------------------------- */
 .book-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(11.25rem, 1fr));
   gap: 1.75rem 1.25rem;
 }
 @media (max-width: 640px) {
@@ -611,7 +629,7 @@ textarea {
    Modal (native <dialog>)
    -------------------------------------------------------------------------- */
 .modal {
-  width: min(460px, calc(100vw - 2rem));
+  width: min(28.75rem, calc(100vw - 2rem));
   padding: 0;
   border: var(--line);
   border-radius: var(--radius);
@@ -620,7 +638,7 @@ textarea {
   box-shadow: 6px 6px 0 var(--ink);
 }
 .modal-wide {
-  width: min(640px, calc(100vw - 2rem));
+  width: min(40rem, calc(100vw - 2rem));
 }
 .modal::backdrop {
   background: rgba(26, 26, 26, 0.55);
@@ -824,7 +842,7 @@ textarea {
   inset-block-start: calc(100% + 0.5rem);
   inset-inline-end: 0;
   z-index: 30;
-  width: min(380px, calc(100vw - 1.5rem));
+  width: min(23.75rem, calc(100vw - 1.5rem));
   max-height: min(70vh, 520px);
   overflow-y: auto;
   padding: 0.9rem;

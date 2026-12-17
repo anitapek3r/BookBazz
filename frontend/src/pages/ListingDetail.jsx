@@ -130,8 +130,8 @@ export default function ListingDetail() {
             <p className="muted">{wishlist ? t("Wanted as a complete set.") : t("Sold together only.")}</p>
             <ol>
               {listing.bundle_items.map((b) => (
-                <li key={b.id} dir="auto">
-                  {b.title}
+                <li key={b.id}>
+                  <bdi>{b.title}</bdi>
                   {b.author && <span className="muted"> {t("by {author}", { author: b.author })}</span>}
                 </li>
               ))}

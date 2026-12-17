@@ -5,7 +5,7 @@
   margin: 0 auto;
   height: calc(100dvh - var(--top));
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: 20rem minmax(0, 1fr);
   border-inline-start: var(--line);
   border-inline-end: var(--line);
   background: var(--paper);
@@ -175,7 +175,7 @@
   justify-content: flex-end;
 }
 .bubble {
-  max-width: min(70%, 520px);
+  max-width: min(70%, 32.5rem);
   padding: 0.55rem 0.8rem 0.35rem;
   border: 2px solid var(--ink);
   border-radius: var(--radius) var(--radius) var(--radius) 3px;
@@ -225,7 +225,7 @@
 /* trade cards */
 .trade-card {
   align-self: center;
-  width: min(100%, 520px);
+  width: min(100%, 32.5rem);
   padding: 0.85rem 1rem;
   border: var(--line);
   border-radius: var(--radius);

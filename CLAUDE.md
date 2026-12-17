@@ -429,6 +429,9 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-17: owner — **every screen size**: rem layout widths + bigger base text on big monitors (zoom-like, rather
+  than CSS `zoom`, whose viewport units still differ between browsers); listing page re-laid for phones/tablets;
+  Market heading no longer wraps at 430px; filter sidebar scales; Hebrew bundle list overflow fixed (section 9).
 - 2026-12-17: owner — **Try the demo** button (server endpoint, so no password in the JS; `DEMO_LOGIN_EMAIL`), a
   **"Waking up the server…"** notice for Render's cold start, and **wishlist alerts** (4.9; bell + live push; TRADE's
   matching rules; alerts kept in sync on every change of either book instead of being computed per request, so the
@@ -573,6 +576,14 @@ Market shows only `library=SELL, status=ACTIVE`.
   hard offset shadow (`--pop`) only on pressable things, **yellow rotated price stickers** on every book,
   book-shaped covers (squarer spine side). Prices shown in ₪ (`formatPrice` in `src/lib/labels.js`).
   Sentence-case headings, no all-caps labels. Page CSS files are imported after `global.css` (see `main.jsx`).
+- **Screen sizes (owner, 2026-12-17)**: checked at 360/390/430 (phones), 768 (tablet), 1024/1366 (laptops),
+  1920 and 2560 (monitors), both languages, no sideways scrolling on any page. Layout widths are in **rem**
+  (`--page: 73.75rem`, cards, sidebar, panels), and big monitors raise the base text size (`html` font-size 17px at
+  ≥1600, 19px at ≥1880, 22px at ≥2300), so the whole site grows like a zoom instead of sitting in a strip; phones to
+  laptops keep 16px. Listing page: photo column `min(26rem, 44%)`; ≤640px one column with a smaller centred photo
+  (title + price on the first screen). Market tools get their own row ≤480px. New fixed widths: use rem, not px
+  (borders, shadows, icons may stay px). Bundle book rows use `<bdi>` for the title (an LTR `<li>` in a Hebrew page
+  pushed its number off the screen).
 
 ---
 

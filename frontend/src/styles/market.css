@@ -27,7 +27,7 @@
 
 .market-body {
   display: grid;
-  grid-template-columns: 230px 1fr;
+  grid-template-columns: 14.5rem minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
 }
@@ -56,8 +56,8 @@
   cursor: pointer;
 }
 .check input {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   accent-color: var(--leaf);
 }
 .genre-list {
@@ -98,7 +98,7 @@
 }
 
 /* small phones: title, then search, then the Filters button + sort menu on their own row */
-@media (max-width: 400px) {
+@media (max-width: 480px) {
   .market-head {
     grid-template-columns: minmax(0, 1fr);
   }

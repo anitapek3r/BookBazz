@@ -581,7 +581,8 @@ Market shows only `library=SELL, status=ACTIVE`.
   (`--page: 73.75rem`, cards, sidebar, panels), and big monitors raise the base text size (`html` font-size 17px at
   ≥1600, 19px at ≥1880, 22px at ≥2300), so the whole site grows like a zoom instead of sitting in a strip; phones to
   laptops keep 16px. Listing page: photo column `min(26rem, 44%)`; ≤640px one column with a smaller centred photo
-  (title + price on the first screen). Market tools get their own row ≤480px. New fixed widths: use rem, not px
+  (title + price on the first screen). Market tools get their own row ≤480px. Login page ≤860px: the language
+  button sits in the top corner of the green area (it used to overlap the login card on phones). New fixed widths: use rem, not px
   (borders, shadows, icons may stay px). Bundle book rows use `<bdi>` for the title (an LTR `<li>` in a Hebrew page
   pushed its number off the screen).
 

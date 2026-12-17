@@ -142,5 +142,19 @@
   }
   .landing-form-side {
     padding-top: 1.75rem;
+    position: static; /* the language button is placed against .landing instead (below) */
+  }
+  /* phones/tablets: the language button sits in the top corner of the green area, first thing on the screen,
+     instead of over the login card */
+  .landing {
+    position: relative;
+  }
+  .landing-hero {
+    padding-top: 3rem;
+  }
+  .landing-lang {
+    top: 0.6rem;
+    inset-inline-end: 0.75rem;
+    color: var(--cream);
   }
 }

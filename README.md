@@ -30,7 +30,7 @@ API: https://bookbazz-api.onrender.com/api/health/
   symbols don't matter: "JRR tolkien" finds "J.R.R. Tolkien"); filter by language, genre,
   condition, bundles, price and **near a city**; sort by price.
 - **Wishlist alerts** — a bell in the top bar tells you, live, when someone lists a book from your wishlist (also a
-  book inside a bundle); adding a wish also finds books already for sale.
+  book inside a bundle); adding a wish also finds books already for sale. Delete one alert or clear them all.
 - **Messages** — live chat with photos (camera on phones) and the **TRADE** workflow (below).
 - **Explore My Stats** — money earned/spent, books sold/bought, favorite genre, genre chart, history.
 - **Bazz, the book agent** — recommends books for sale right now (Google Gemini, or a built-in matcher), or 3 random
@@ -130,7 +130,7 @@ Everything works without this; with it, the book agent and the listing details a
 
 ```powershell
 cd backend
-pytest                 # 286 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
+pytest                 # 290 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
 ruff check .           # lint
 black .                # format
 

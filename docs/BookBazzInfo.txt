@@ -160,6 +160,8 @@ Wishlist alerts (added)
 - Alerts arrive live (no reload). Opening the bell lists them, newest first, and marks them as seen; clicking one
   opens the book. Adding a book to my wishlist also checks the books already for sale.
 - An alert disappears when the book is sold or deleted, or when I mark my wished book as bought.
+- I can delete an alert (✕) or all of them ("Clear all"). A deleted alert doesn't come back for the same book,
+  but if the book is sold and listed again later, that is a new alert.
 
 Try the demo (added)
 - The login page has a "Try the demo" button: it logs in as a demo reader (with books, chats and trades) without

@@ -10,6 +10,7 @@ import BookCover from "./BookCover";
 /**
  * Wishlist alerts in the top bar: a bell with the number of new alerts. Opening it lists the books from my wishlist
  * that are for sale now (GET /api/alerts/) and marks them as seen. New alerts arrive live over the WebSocket.
+ * ✕ deletes one alert (DELETE /api/alerts/<id>/), "Clear all" deletes them all (DELETE /api/alerts/).
  */
 export default function AlertsBell() {
   const { user } = useAuth();
@@ -57,6 +58,28 @@ export default function AlertsBell() {
       setError(errorMessage(err, t("Couldn't load alerts.")));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function remove(id) {
+    setError("");
+    try {
+      const res = await api.delete(`/alerts/${id}/`);
+      setAlerts((list) => list.filter((a) => a.id !== id));
+      setUnseen(res.data.unseen_count);
+    } catch (err) {
+      setError(errorMessage(err, t("Couldn't delete the alert.")));
+    }
+  }
+
+  async function clearAll() {
+    setError("");
+    try {
+      const res = await api.delete("/alerts/");
+      setAlerts([]);
+      setUnseen(res.data.unseen_count);
+    } catch (err) {
+      setError(errorMessage(err, t("Couldn't delete the alert.")));
     }
   }
 
@@ -109,9 +132,16 @@ export default function AlertsBell() {
 
       {open && (
         <section id={panelId} className="alerts-panel" aria-labelledby={`${panelId}-title`}>
-          <h2 id={`${panelId}-title`} className="alerts-title">
-            {t("Wishlist alerts")}
-          </h2>
+          <div className="alerts-head">
+            <h2 id={`${panelId}-title`} className="alerts-title">
+              {t("Wishlist alerts")}
+            </h2>
+            {alerts.length > 0 && (
+              <button type="button" className="btn btn-ghost btn-small alerts-clear" onClick={clearAll}>
+                {t("Clear all")}
+              </button>
+            )}
+          </div>
           {error && (
             <p className="form-error" role="alert">
               {error}
@@ -125,7 +155,7 @@ export default function AlertsBell() {
           {alerts.length > 0 && (
             <ul className="alerts-list">
               {alerts.map((alert) => (
-                <AlertItem key={alert.id} alert={alert} t={t} />
+                <AlertItem key={alert.id} alert={alert} t={t} onRemove={() => remove(alert.id)} />
               ))}
             </ul>
           )}
@@ -135,7 +165,7 @@ export default function AlertsBell() {
   );
 }
 
-function AlertItem({ alert, t }) {
+function AlertItem({ alert, t, onRemove }) {
   const { listing, wish } = alert;
   return (
     <li className={alert.seen ? "" : "is-new"}>
@@ -158,6 +188,15 @@ function AlertItem({ alert, t }) {
         </span>
         {!alert.seen && <span className="alert-new">{t("New")}</span>}
       </Link>
+      <button
+        type="button"
+        className="alert-remove"
+        onClick={onRemove}
+        aria-label={t("Delete alert: “{title}”", { title: alert.wish.title })}
+        title={t("Delete alert")}
+      >
+        <span aria-hidden="true">✕</span>
+      </button>
     </li>
   );
 }

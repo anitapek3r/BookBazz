@@ -7,7 +7,9 @@ spaces and symbols ignored):
   wished bundle <-> a bundle for sale with that series name
 Never your own books. Only ACTIVE listings on both sides: when either is sold / bought / deleted the alert goes away,
 when it is reopened or edited the alerts are worked out again (sync_listing). New alerts are pushed to the wisher's
-browser over the WebSocket, like chat messages.
+browser over the WebSocket, like chat messages. An alert the user deletes is only marked `dismissed_at`, so syncing
+the same pair again doesn't bring it back; if the match ends (e.g. the book is sold) the row goes, and a later new
+match is a new alert.
 """
 
 from django.db import transaction
@@ -105,10 +107,13 @@ def rebuild_all() -> int:
 
 
 def visible(user):
-    """The user's alerts whose two books are still ACTIVE (newest first)."""
+    """The user's alerts whose two books are still ACTIVE and that they haven't deleted (newest first)."""
     return (
         WishlistAlert.objects.filter(
-            user=user, wish__status=Listing.Status.ACTIVE, listing__status=Listing.Status.ACTIVE
+            user=user,
+            dismissed_at__isnull=True,
+            wish__status=Listing.Status.ACTIVE,
+            listing__status=Listing.Status.ACTIVE,
         )
         .select_related("wish", "listing__owner")
         .prefetch_related(

@@ -204,3 +204,57 @@ def test_new_alert_is_pushed_live_to_the_wisher(noa, dan, monkeypatch, django_ca
     event = sent[0][1]
     assert event["type"] == "alert.new" and event["unseen_count"] == 1
     assert event["alert"]["listing"]["title"] == "Dune"
+
+
+# ---------------------------------------------------------------- deleting alerts
+
+
+def test_delete_one_alert(noa, dan):
+    make(noa, "Dune", library="BUY")
+    make(noa, "Emma", library="BUY")
+    make(dan, "Dune")
+    make(dan, "Emma")
+    client = api_for(noa)
+    first, second = client.get("/api/alerts/").data["results"]
+    assert client.delete(f"/api/alerts/{first['id']}/").data == {"unseen_count": 1}
+    data = client.get("/api/alerts/").data
+    assert [a["id"] for a in data["results"]] == [second["id"]] and data["unseen_count"] == 1
+    assert client.delete(f"/api/alerts/{first['id']}/").status_code == 404  # already deleted
+
+
+def test_clear_all_alerts(noa, dan):
+    make(noa, "Dune", library="BUY")
+    make(noa, "Emma", library="BUY")
+    make(dan, "Dune")
+    make(dan, "Emma")
+    client = api_for(noa)
+    assert client.delete("/api/alerts/").data == {"unseen_count": 0}
+    assert client.get("/api/alerts/").data == {"unseen_count": 0, "results": []}
+
+
+def test_deleted_alert_stays_deleted_when_the_books_change(noa, dan):
+    """Editing either book works the alerts out again: a deleted one must not come back for the same pair."""
+    wish = make(noa, "Dune", library="BUY")
+    offer = make(dan, "Dune")
+    client = api_for(noa)
+    alert_id = client.get("/api/alerts/").data["results"][0]["id"]
+    client.delete(f"/api/alerts/{alert_id}/")
+    offer.price = Decimal("35")
+    offer.save()
+    alerts.sync_listing(offer)
+    alerts.sync_listing(wish)
+    assert alerts.rebuild_all() == 0
+    assert client.get("/api/alerts/").data["results"] == []
+    # sold and listed again later = a new match -> a new alert
+    services.close_listing(offer, Decimal("30"))
+    services.reopen_listing(offer)
+    assert len(client.get("/api/alerts/").data["results"]) == 1
+
+
+def test_cant_delete_someone_elses_alert(noa, dan):
+    make(noa, "Dune", library="BUY")
+    make(dan, "Dune")
+    alert_id = api_for(noa).get("/api/alerts/").data["results"][0]["id"]
+    assert api_for(dan).delete(f"/api/alerts/{alert_id}/").status_code == 404
+    api_for(dan).delete("/api/alerts/")  # clears only Dan's (none)
+    assert api_for(noa).get("/api/alerts/").data["unseen_count"] == 1

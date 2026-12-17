@@ -179,7 +179,9 @@ bookbazz/
 ### 4.9 Wishlist alerts (owner's addition, 2026-12-17)
 - Bell in the top bar (`components/AlertsBell.jsx`) with the number of unseen alerts; opening it lists them (newest
   first, max 30), marks them seen (`POST /api/alerts/read/`), "New" tags stay while open; click → the book. Live:
-  WebSocket `{"type":"alert", alert, unseen_count}`.
+  WebSocket `{"type":"alert", alert, unseen_count}`. ✕ deletes one (`DELETE /api/alerts/<id>/`), "Clear all" all of
+  them (`DELETE /api/alerts/`): only `dismissed_at` is set, so re-syncing the same pair doesn't bring it back; a new
+  match later (e.g. sold, then listed again) is a new alert.
 - `WishlistAlert(user, wish, listing, in_bundle, matched_title, seen_at)`; `books/alerts.py`: `match()` uses the TRADE
   rules on `Listing.title_key` (wished book ↔ same title or inside a bundle; wished bundle ↔ same series), never own
   books. `sync_listing()` runs after create/edit (views) and close/reopen (services) for either side, so a new wish
@@ -237,7 +239,7 @@ BundleItem
   listing FK Listing (is_bundle=True), title, author (optional), position
 
 WishlistAlert                         # books/models.py, logic in books/alerts.py
-  user FK, wish FK Listing (BUY), listing FK Listing (SELL), in_bundle, matched_title, seen_at, created_at
+  user FK, wish FK Listing (BUY), listing FK Listing (SELL), in_bundle, matched_title, seen_at, dismissed_at, created_at
   UniqueConstraint (wish, listing)
 
 Conversation
@@ -347,6 +349,7 @@ Wishlist alerts
 GET    /api/alerts/                              {unseen_count, results: [{id, wish{id,title}, listing (market card), in_bundle,
                                                   matched_title, seen, created_at}]}  (30 newest, both books ACTIVE)
 POST   /api/alerts/read/                         {ids?: [..]} (none = all) -> {unseen_count}
+DELETE /api/alerts/<id>/   DELETE /api/alerts/   delete one / all of my alerts (dismissed_at) -> {unseen_count}
 ```
 Public profiles (click a user's name)
 ```
@@ -701,6 +704,7 @@ npm run dev                       # http://localhost:5173
   + search that ignores capitals/accents/symbols (`books/text.py`, `Listing.search_text`), 268 tests.
 - [x] **Step 13** (owner's additions) — Try the demo (`/api/auth/demo/`), `ServerWaking`, wishlist alerts
   (`WishlistAlert`, `books/alerts.py`, `/api/alerts/`, `AlertsBell.jsx`, WS `alert`), phone top bar. 286 tests.
+  + delete alerts (✕ / Clear all, `dismissed_at`), 290 tests.
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at
   https://bookbazz.onrender.com (API https://bookbazz-api.onrender.com). First deploy failed: CLOUDINARY_URL still had
   Cloudinary's `<your_api_key>` placeholders → seed_demo's photo upload was refused; fixed in Render's Environment tab.

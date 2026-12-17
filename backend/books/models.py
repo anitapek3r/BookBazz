@@ -167,6 +167,8 @@ class WishlistAlert(models.Model):
     in_bundle = models.BooleanField(default=False)
     matched_title = models.CharField(max_length=200, blank=True)
     seen_at = models.DateTimeField(null=True, blank=True)
+    # deleted by the user (✕ / Clear all): kept, hidden, so re-syncing the same match doesn't bring it back
+    dismissed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

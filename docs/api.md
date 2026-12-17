@@ -60,6 +60,8 @@ In development the base URL is `http://127.0.0.1:8000`.
 | GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 30 per page (see below) |
 | GET | `/api/alerts/` | Bearer | Wishlist alerts: `{unseen_count, results: [30 newest]}`, see below |
 | POST | `/api/alerts/read/` | Bearer | `{ids?: [..]}` → mark those (or all) as seen → `{unseen_count}` |
+| DELETE | `/api/alerts/<id>/` | Bearer | Delete one of my alerts → `{unseen_count}` (404 if not mine) |
+| DELETE | `/api/alerts/` | Bearer | Delete all my alerts ("Clear all") → `{unseen_count}` |
 | GET | `/api/isbn/<isbn>/` | Bearer | Look up a scanned ISBN on [Open Library](https://openlibrary.org), [Google Books](https://books.google.com) as backup → title, author, suggested genres, cover |
 | GET | `/api/isbn/<isbn>/details/` | Bearer | A short "Details" text from the book's description (Gemini, or the description itself) |
 | GET | `/api/conversations/` | Bearer | My chats (newest first) with last message + unread count |

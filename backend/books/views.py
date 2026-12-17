@@ -325,7 +325,14 @@ class UserLibraryView(generics.ListAPIView):
 
 
 class AlertListView(APIView):
-    """GET /api/alerts/ -> {unseen_count, results: [30 newest alerts]}: books from my wishlist that are for sale."""
+    """
+    GET    /api/alerts/ -> {unseen_count, results: [30 newest alerts]}: books from my wishlist that are for sale.
+    DELETE /api/alerts/ -> delete ("Clear all") every alert of mine -> {unseen_count: 0}.
+    """
+
+    def delete(self, request):
+        WishlistAlert.objects.filter(user=request.user, dismissed_at__isnull=True).update(dismissed_at=timezone.now())
+        return Response({"unseen_count": alerts.unseen_count(request.user)})
 
     def get(self, request):
         latest = alerts.visible(request.user)[:30]
@@ -348,4 +355,17 @@ class AlertReadView(APIView):
                 raise ValidationError({"ids": _("Send a list of alert ids.")})
             mine = mine.filter(id__in=ids)
         mine.update(seen_at=timezone.now())
+        return Response({"unseen_count": alerts.unseen_count(request.user)})
+
+
+class AlertDismissView(APIView):
+    """
+    DELETE /api/alerts/<id>/ -> delete one of my alerts;  DELETE /api/alerts/ (AlertListView) -> delete all of them.
+    Deleted alerts are hidden for good (books.alerts: dismissed_at) -> {unseen_count}.
+    """
+
+    def delete(self, request, pk):
+        alert = get_object_or_404(WishlistAlert, pk=pk, user=request.user, dismissed_at__isnull=True)
+        alert.dismissed_at = timezone.now()
+        alert.save(update_fields=["dismissed_at"])
         return Response({"unseen_count": alerts.unseen_count(request.user)})

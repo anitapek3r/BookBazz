@@ -852,8 +852,46 @@ textarea {
   color: var(--ink);
   box-shadow: var(--pop);
 }
+.alerts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.nav .alerts-head .alerts-clear {
+  color: var(--forest);
+}
+.alerts-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.alerts-list li .alert-item {
+  flex: 1;
+  min-width: 0;
+}
+.nav .alerts-list .alert-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.nav .alerts-list .alert-remove:hover,
+.nav .alerts-list .alert-remove:focus-visible {
+  border-color: var(--ink);
+  color: var(--danger);
+  background: var(--paper);
+}
 .alerts-title {
-  margin: 0 0 0.6rem;
+  margin: 0;
   font-size: var(--t-lg);
   color: var(--forest);
 }

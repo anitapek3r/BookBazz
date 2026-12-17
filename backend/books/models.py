@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 
+from .text import search_text
+
 MIN_PHOTOS = 1  # books for sale; wishlist books need no photo (their cover comes from Open Library)
 MAX_PHOTOS = 10
 MAX_PHOTO_MB = 5
@@ -59,6 +61,9 @@ class Listing(models.Model):
     isbn = models.CharField(max_length=13, blank=True)
     # Wishlist (BUY) books: cover image from the Open Library Covers API (books/covers.py), "" if none found.
     cover_url = models.URLField(max_length=300, blank=True)
+    # Search keys of title, author and the books inside a bundle (books/text.py): "|jrrtolkien|thehobbit|".
+    # Kept up to date by save() here and in BundleItem; searched by books.text.filter_search.
+    search_text = models.TextField(blank=True, editable=False)
 
     status = models.CharField(max_length=6, choices=Status.choices, default=Status.ACTIVE)
     final_price = models.DecimalField(
@@ -80,6 +85,13 @@ class Listing(models.Model):
         kind = "Bundle" if self.is_bundle else "Book"
         return f"{kind}: {self.title} ({self.get_library_display()}, {self.owner.display_name})"
 
+    def save(self, *args, **kwargs):
+        self.search_text = self.build_search_text()
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "search_text" not in update_fields:
+            kwargs["update_fields"] = [*update_fields, "search_text"]
+        super().save(*args, **kwargs)
+
     @property
     def min_photos(self) -> int:
         return MIN_PHOTOS if self.library == self.Library.SELL else 0
@@ -96,6 +108,10 @@ class Listing(models.Model):
     def book_count(self):
         """How many books this listing represents (used by the stats)."""
         return self.bundle_items.count() if self.is_bundle else 1
+
+    def build_search_text(self) -> str:
+        items = list(self.bundle_items.values_list("title", "author")) if self.pk else []
+        return search_text(self.title, self.author, *(text for item in items for text in item))
 
 
 def listing_photo_path(instance, filename):
@@ -127,3 +143,8 @@ class BundleItem(models.Model):
 
     def __str__(self):
         return self.title
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # the bundle is found by the books inside it
+        Listing.objects.filter(pk=self.listing_id).update(search_text=self.listing.build_search_text())

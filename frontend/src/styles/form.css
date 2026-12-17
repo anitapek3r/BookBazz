@@ -117,6 +117,12 @@ fieldset.field legend {
   outline-offset: 2px;
 }
 
+.gender-question legend {
+  margin-bottom: 0.75rem;
+  font-weight: 400;
+  font-size: var(--t-base);
+}
+
 /* bundle books */
 .bundle-row {
   display: grid;
@@ -154,14 +160,14 @@ fieldset.field legend {
 }
 .photo-tile .tag {
   position: absolute;
-  left: 0.35rem;
+  inset-inline-start: 0.35rem;
   bottom: 0.35rem;
   background: var(--sticker);
 }
 .photo-remove {
   position: absolute;
   top: 0.3rem;
-  right: 0.3rem;
+  inset-inline-end: 0.3rem;
   width: 28px;
   height: 28px;
   border: 2px solid var(--ink);
@@ -291,7 +297,7 @@ fieldset.field legend {
 .cover-check {
   position: absolute;
   top: 0.3rem;
-  right: 0.3rem;
+  inset-inline-end: 0.3rem;
   display: grid;
   place-items: center;
   width: 1.6rem;

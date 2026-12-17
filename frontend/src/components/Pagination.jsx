@@ -1,3 +1,5 @@
+import { translate as t } from "../i18n";
+
 /**
  * Which page numbers to show: always the first and last, and a window of 5 that follows the current page,
  * with "…" for the gaps.  1 [2] 3 4 5 … 10   ·   1 … 4 5 [6] 7 8 … 10   ·   1 … 6 7 8 9 [10]
@@ -25,9 +27,12 @@ export default function Pagination({ page, count, pageSize = 30, onChange }) {
   const pages = Math.max(1, Math.ceil(count / pageSize));
   if (!count) return null;
   return (
-    <nav className="pagination" aria-label="Pages">
+    <nav className="pagination" aria-label={t("Pages")}>
       <button type="button" className="btn btn-small" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        <span aria-hidden="true">←</span> Previous
+        <span className="arrow" aria-hidden="true">
+          ←
+        </span>{" "}
+        {t("Previous")}
       </button>
       <ol className="page-numbers">
         {pageItems(page, pages).map((item) =>
@@ -37,7 +42,7 @@ export default function Pagination({ page, count, pageSize = 30, onChange }) {
                 type="button"
                 className={`page-number ${item === page ? "is-current" : ""}`}
                 aria-current={item === page ? "page" : undefined}
-                aria-label={`Page ${item}`}
+                aria-label={t("Page {page}", { page: item })}
                 onClick={() => item !== page && onChange(item)}
               >
                 {item}
@@ -51,7 +56,10 @@ export default function Pagination({ page, count, pageSize = 30, onChange }) {
         )}
       </ol>
       <button type="button" className="btn btn-small" disabled={page >= pages} onClick={() => onChange(page + 1)}>
-        Next <span aria-hidden="true">→</span>
+        {t("Next")}{" "}
+        <span className="arrow" aria-hidden="true">
+          →
+        </span>
       </button>
     </nav>
   );

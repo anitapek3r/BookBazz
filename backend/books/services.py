@@ -6,6 +6,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Count
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from .models import Listing
 
@@ -18,7 +19,11 @@ class ListingStateError(Exception):
 def close_listing(listing: Listing, final_price: Decimal) -> Listing:
     """Mark a listing as SOLD (Selling library) or BOUGHT (Buying library) with its final price."""
     if listing.status != Listing.Status.ACTIVE:
-        raise ListingStateError(f"This listing is already marked as {listing.get_status_display().lower()}.")
+        raise ListingStateError(
+            _("This listing is already marked as sold.")
+            if listing.status == listing.Status.SOLD
+            else _("This listing is already marked as bought.")
+        )
     listing.status = Listing.Status.SOLD if listing.library == Listing.Library.SELL else Listing.Status.BOUGHT
     listing.final_price = final_price
     listing.closed_at = timezone.now()
@@ -30,7 +35,7 @@ def close_listing(listing: Listing, final_price: Decimal) -> Listing:
 def reopen_listing(listing: Listing) -> Listing:
     """Undo Sold/Bought (e.g. pressed by mistake, or the deal fell through)."""
     if listing.status == Listing.Status.ACTIVE:
-        raise ListingStateError("This listing is already active.")
+        raise ListingStateError(_("This listing is already active."))
     listing.status = Listing.Status.ACTIVE
     listing.final_price = None
     listing.closed_at = None

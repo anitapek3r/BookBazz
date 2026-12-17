@@ -1,16 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import api, { setLoggedOutHandler, tokens } from "../api/client";
+import { setMyGender } from "../i18n";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUserState] = useState(null);
   const [checking, setChecking] = useState(Boolean(tokens.refresh));
+
+  // Every change of the user also tells the translations their gender (Hebrew "you" forms), before the re-render.
+  const setUser = useCallback((next) => {
+    setMyGender(next?.gender);
+    setUserState(next);
+  }, []);
 
   const logout = useCallback(() => {
     tokens.clear();
     setUser(null);
-  }, []);
+  }, [setUser]);
 
   useEffect(() => {
     setLoggedOutHandler(logout);
@@ -20,23 +27,42 @@ export function AuthProvider({ children }) {
       .then((res) => setUser(res.data))
       .catch(() => logout())
       .finally(() => setChecking(false));
-  }, [logout]);
+  }, [logout, setUser]);
 
-  const login = useCallback(async (email, password) => {
-    const res = await api.post("/auth/login/", { email, password });
-    tokens.save(res.data);
-    setUser(res.data.user);
-    return res.data.user;
-  }, []);
+  const login = useCallback(
+    async (email, password) => {
+      const res = await api.post("/auth/login/", { email, password });
+      tokens.save(res.data);
+      setUser(res.data.user);
+      return res.data.user;
+    },
+    [setUser],
+  );
 
-  const register = useCallback(async (display_name, email, password) => {
-    const res = await api.post("/auth/register/", { display_name, email, password });
-    tokens.save(res.data);
-    setUser(res.data.user);
-    return res.data.user;
-  }, []);
+  const register = useCallback(
+    async (display_name, email, password, gender) => {
+      const res = await api.post("/auth/register/", { display_name, email, password, gender });
+      tokens.save(res.data);
+      setUser(res.data.user);
+      return res.data.user;
+    },
+    [setUser],
+  );
 
-  const value = useMemo(() => ({ user, checking, login, register, logout }), [user, checking, login, register, logout]);
+  /** Save changes to my account (PATCH /auth/me/), e.g. { gender: "F" }. */
+  const updateUser = useCallback(
+    async (changes) => {
+      const res = await api.patch("/auth/me/", changes);
+      setUser(res.data);
+      return res.data;
+    },
+    [setUser],
+  );
+
+  const value = useMemo(
+    () => ({ user, checking, login, register, updateUser, logout }),
+    [user, checking, login, register, updateUser, logout],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

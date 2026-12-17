@@ -4,6 +4,7 @@ from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from books.models import Listing
 
@@ -43,9 +44,9 @@ def broadcast_message(message: Message) -> None:
 def start_conversation(buyer, listing: Listing) -> tuple[Conversation, bool]:
     """Open (or reopen) the chat between `buyer` and the owner of an active Market listing."""
     if listing.library != Listing.Library.SELL or listing.status != Listing.Status.ACTIVE:
-        raise ChatError("You can only message sellers about books that are for sale.")
+        raise ChatError(_("You can only message sellers about books that are for sale."))
     if listing.owner_id == buyer.id:
-        raise ChatError("This is your own listing.")
+        raise ChatError(_("This is your own listing."))
 
     existing = (
         Conversation.objects.filter(listing=listing, participants__user=buyer)

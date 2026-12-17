@@ -137,6 +137,71 @@ def test_search_finds_bundle_by_book_inside_it_once(api, dana):
     assert titles(api.get(URL, {"search": "tolkien"})) == ["The Lord of the Rings"]
 
 
+@pytest.mark.parametrize(
+    "query",
+    ["JRR tolkien", "j.r.r. TOLKIEN", "J. R. R. Tolkien", "jrrtolkien", "tolkien hobbit", "THE HOBBIT!", "hobbit, the"],
+)
+def test_search_ignores_capitals_spaces_and_symbols(api, dana, query):
+    make(dana, "The Hobbit", author="J.R.R. Tolkien")
+    make(dana, "Dune", author="Frank Herbert")
+    res = api.get(URL, {"search": query})
+    assert titles(res) == ["The Hobbit"]
+    assert res.data["results"][0]["author"] == "J.R.R. Tolkien"  # shown as the seller typed it
+
+
+def test_search_ignores_accents_both_ways(api, dana):
+    make(dana, "Cien años de soledad", author="Gabriel García Márquez")
+    make(dana, "Les Misérables", author="Victor Hugo")
+    assert titles(api.get(URL, {"search": "Gabriel Garcia Marquez"})) == ["Cien años de soledad"]
+    assert titles(api.get(URL, {"search": "anos soledad"})) == ["Cien años de soledad"]
+    assert titles(api.get(URL, {"search": "misérables"})) == ["Les Misérables"]
+    assert titles(api.get(URL, {"search": "MISERABLES"})) == ["Les Misérables"]
+
+
+def test_search_hebrew_and_russian(api, dana):
+    """Hebrew vowel points and geresh don't matter; Russian is case-insensitive even on SQLite."""
+    make(dana, "הָאָרִי פּוֹטֶר", author="ג׳יי קיי רולינג", language="HE")
+    make(dana, "Война и мир", author="Лев Толстой", language="RU")
+    assert titles(api.get(URL, {"search": "הארי פוטר"})) == ["הָאָרִי פּוֹטֶר"]
+    assert titles(api.get(URL, {"search": "גיי קיי"})) == ["הָאָרִי פּוֹטֶר"]
+    assert titles(api.get(URL, {"search": "ВОЙНА"})) == ["Война и мир"]
+
+
+def test_search_inside_bundle_ignores_symbols(api, dana):
+    make(dana, "Harry Potter", author="J.K. Rowling", bundle=["Harry Potter and the Philosopher's Stone", "Chamber"])
+    assert titles(api.get(URL, {"search": "philosophers stone"})) == ["Harry Potter"]
+
+
+def test_only_symbols_searches_nothing(api, dana):
+    make(dana, "Dune")
+    assert api.get(URL, {"search": "!!! ..."}).data["count"] == 1  # nothing to search for -> everything
+
+
+def test_editing_a_bundle_updates_what_finds_it(dana):
+    client = APIClient()
+    client.force_authenticate(dana)
+    listing = make(dana, "Dune Saga", bundle=["Dune", "Dune Messiah"])
+    res = client.patch(
+        f"/api/listings/{listing.id}/",
+        {"title": "Dune Saga", "bundle_items": '[{"title": "Children of Dune"}, {"title": "God Emperor"}]'},
+    )
+    assert res.status_code == 200, res.data
+    listing.refresh_from_db()
+    assert "messiah" not in listing.search_text and "godemperor" in listing.search_text
+
+
+def test_migration_fills_existing_listings(dana):
+    from importlib import import_module
+
+    from django.apps import apps
+
+    listing = make(dana, "The Hobbit", author="J.R.R. Tolkien", bundle=[("Book Two", "Ana")])
+    Listing.objects.update(search_text="")
+    import_module("books.migrations.0005_listing_search_text").fill_search_text(apps, None)
+    listing.refresh_from_db()
+    assert listing.search_text == "|thehobbit|jrrtolkien|booktwo|ana|"
+
+
 def test_search_no_results(api, dana):
     make(dana, "Dune")
     assert api.get(URL, {"search": "zzz"}).data["count"] == 0

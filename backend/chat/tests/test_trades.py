@@ -43,7 +43,12 @@ def last_message(conversation):
 
 
 def test_normalize_title():
-    assert trades.normalize_title("  The   HOBBIT ") == "the hobbit"
+    assert trades.normalize_title("  The   HOBBIT ") == "thehobbit"
+    # symbols and accents don't stop a match
+    assert trades.normalize_title("Harry Potter and the Sorcerer's Stone") == trades.normalize_title(
+        "harry potter and the sorcerers stone"
+    )
+    assert trades.normalize_title("Cien años de soledad") == trades.normalize_title("Cien Anos de Soledad")
 
 
 def test_find_matches_buyer_selling_vs_seller_wishlist(setup, buyer, seller):
@@ -126,7 +131,13 @@ def test_buyer_starts_trade(setup, buyer, seller):
     assert res.data["waiting_for"] == seller.id
     msg = last_message(setup["conversation"])
     assert msg.kind == "TRADE_REQUEST" and msg.sender == buyer
-    assert msg.payload == {"trade_id": res.data["id"], "recipient_id": seller.id}
+    assert msg.payload == {
+        "trade_id": res.data["id"],
+        "recipient_id": seller.id,
+        # the browser writes the sentence in the reader's language from this
+        "event": "request",
+        "values": {"name": "Ben", "gender": "", "title": "Dune"},
+    }
 
 
 def test_seller_can_also_start_trade(setup, buyer, seller):
@@ -350,3 +361,31 @@ def test_own_trade_steps_are_not_unread_for_the_actor(setup, buyer, seller):
     buyer_chat = client_for(buyer).get("/api/conversations/").data[0]
     assert seller_chat["unread_count"] == 0  # Noa answered herself
     assert buyer_chat["unread_count"] == 1  # the matches message is new for the buyer
+
+
+def test_every_trade_note_carries_an_event_for_translation(setup, buyer, seller):
+    """Each trade step stores what happened (event + names/titles), so each reader sees it in their own language;
+    `gender` is that of {name}, for the Hebrew verb form."""
+    buyer.gender, seller.gender = "M", "F"
+    buyer.save()
+    seller.save()
+    conversation = setup["conversation"]
+    trade_id = start(buyer, conversation).data["id"]
+    post(seller, f"/api/trades/{trade_id}/respond/", {"accept": True})
+    post(seller, f"/api/trades/{trade_id}/select/", {"listing_id": setup["emma"].id})
+    post(buyer, f"/api/trades/{trade_id}/confirm/", {"approve": True})
+    trade2 = start(seller, conversation).data["id"]
+    post(seller, f"/api/trades/{trade2}/cancel/")
+    events = [
+        (m.payload["event"], m.payload["values"])
+        for m in Message.objects.filter(conversation=conversation).order_by("id")
+        if m.payload and "event" in m.payload
+    ]
+    assert events == [
+        ("request", {"name": "Ben", "gender": "M", "title": "Dune"}),
+        ("matches", {"name": "Sara", "gender": "F", "seller": "Sara", "count": 2}),
+        ("selection", {"name": "Sara", "gender": "F", "buyer": "Ben", "title": "Emma"}),
+        ("confirmed", {"seller": "Sara", "buyer": "Ben"}),
+        ("request", {"name": "Sara", "gender": "F", "title": "Dune"}),
+        ("cancelled", {"name": "Sara", "gender": "F"}),
+    ]

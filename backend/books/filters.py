@@ -2,6 +2,7 @@ import django_filters
 from rest_framework.filters import OrderingFilter
 
 from .models import Genre, Listing
+from .text import filter_search
 
 
 class MarketFilter(django_filters.FilterSet):
@@ -9,7 +10,11 @@ class MarketFilter(django_filters.FilterSet):
     Query parameters for GET /api/market/ (repeat a parameter to allow several values):
       language=EN&language=HE      condition=NEW&condition=GOOD      genre=<id>&genre=<id>
       is_bundle=true|false         min_price=10   max_price=50
+      search=jrr tolkien           title / series / author, also of the books inside a bundle; every word must
+                                   match, ignoring capitals, accents and symbols (books/text.py)
     """
+
+    search = django_filters.CharFilter(method="filter_search")
 
     language = django_filters.MultipleChoiceFilter(choices=Listing.Language.choices)
     condition = django_filters.MultipleChoiceFilter(choices=Listing.Condition.choices)
@@ -20,7 +25,10 @@ class MarketFilter(django_filters.FilterSet):
 
     class Meta:
         model = Listing
-        fields = ["language", "condition", "genre", "is_bundle", "min_price", "max_price"]
+        fields = ["search", "language", "condition", "genre", "is_bundle", "min_price", "max_price"]
+
+    def filter_search(self, queryset, name, value):
+        return filter_search(queryset, value)
 
 
 class MarketOrderingFilter(OrderingFilter):

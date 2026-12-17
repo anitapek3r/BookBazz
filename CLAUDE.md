@@ -42,6 +42,7 @@ Original spec: `docs/BookBazzInfo.txt`.
 | Maps (free) | **OpenStreetMap Nominatim** city search (pickup cities), proxied + cached by the backend, ≤1 req/s |
 | Tests | `pytest` + `pytest-django` (backend), Vitest (frontend, optional) |
 | Lint/format | `ruff` + `black` (Python), ESLint + Prettier (JS) |
+| Languages | **English + Hebrew** (RTL). Frontend: own tiny gettext-style `src/i18n` (`t("English text")`, `tn`, `N_`; Hebrew in `src/i18n/he.js`; `npm run i18n:check`). Backend: Django gettext + `LocaleMiddleware` (`Accept-Language`), `locale/he/LC_MESSAGES/django.po` → `.mo` via `scripts/compile_translations.py` (polib; .mo committed) |
 | Hosting | **Render** (free, region Frankfurt), Blueprint `render.yaml`: `bookbazz-api` web service (Daphne), `bookbazz` static site, `bookbazz-redis` Key Value |
 | Version control | Git + GitHub, public repo `bookbazz`, branch `main` |
 
@@ -66,21 +67,25 @@ bookbazz/
 ├── backend/
 │   ├── manage.py
 │   ├── requirements.txt      # what the server needs
-│   ├── requirements-dev.txt  # + pytest, ruff, black (pinned) — use this locally and in CI
+│   ├── requirements-dev.txt  # + pytest, ruff, black, polib (pinned) — use this locally and in CI
+│   ├── locale/he/LC_MESSAGES/ # django.po (Hebrew server texts) + compiled django.mo (committed)
+│   ├── scripts/compile_translations.py  # .po → .mo with polib; --check for CI
 │   ├── pyproject.toml        # ruff + black settings (line length 120, migrations excluded)
 │   ├── .env.example
 │   ├── config/               # Django project: settings, urls, asgi, wsgi; storage.py (Cloudinary),
 │   │                         # websocket.py (which sites may open the chat socket)
 │   ├── users/                # custom User, register/login/me, profile stats
-│   ├── books/                # Listing, Photo, BundleItem, Genre; libraries + market
+│   ├── books/                # Listing, Photo, BundleItem, Genre; libraries + market; text.py (search keys)
 │   ├── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
 │   └── ai/                   # gemini.py (client), agent.py (book agent), details.py (ISBN → Details text)
 └── frontend/
     ├── package.json          # scripts: dev, build, lint, format, format:check
     ├── eslint.config.js      # ESLint 9 flat config + react-hooks; Prettier: .prettierrc.json (width 120)
+    ├── scripts/i18n-check.mjs  # every t()/tn()/N_() text has Hebrew in src/i18n/he.js (part of npm run lint)
     ├── .env.example          # VITE_API_URL, VITE_WS_URL
     └── src/
-        ├── api/              # axios client + JWT refresh interceptor
+        ├── api/              # axios client + JWT refresh interceptor (sends Accept-Language)
+        ├── i18n/             # index.jsx (language switch, t/tn/N_), he.js (Hebrew)
         ├── pages/            # Landing (login/signup), Profile, Market, Messages
         ├── components/
         └── styles/
@@ -113,7 +118,8 @@ bookbazz/
 - All **active** listings from the **Selling** libraries of all users (books + bundles).
 - **30 listings per page.**
 - Search by **Book Title, Series Title, Author Name** — including titles/authors of books **inside bundles**
-  (the bundle is returned as one result).
+  (the bundle is returned as one result). Capitals, accents, Hebrew vowel points, spaces and symbols are ignored
+  (`books/text.py`): "JRR tolkien" finds "J.R.R. Tolkien"; text is always shown as typed.
 - Filters: **Language** (English, Hebrew, Russian, Other), **Genre**, **Condition**, **Bundles** (only bundles / exclude bundles).
 - Sort by **price** low→high, high→low.
 - From a listing, a user can **message the seller** (opens/creates a conversation linked to that listing).
@@ -141,6 +147,28 @@ bookbazz/
   Nominatim policy). Shown on the seller's listings ("Pickup: Haifa, Tel Aviv") and public profile.
 - Market filter **"Near a city"**: pick a city + 10/25/50/100 km → sellers with any pickup city within that distance.
 
+### 4.8 Site language: English / Hebrew (owner's addition, 2026-12-16)
+- Language button in the top bar (and on the login page): English ⇄ עברית. Saved in the browser (`bookbazz.language`);
+  the first visit follows the browser language. Switching re-mounts the app (`<App key={lang} />`), so every text and
+  date is redrawn; `<html lang dir>` is set, and Hebrew mirrors the whole layout (CSS logical properties).
+- What is translated: every UI text, condition/language/genre labels (genres are stored in English and translated
+  when shown, sorted in the site language, "Other" last), dates (`he-IL` / `en-GB`), server errors (Accept-Language),
+  Bazz's built-in answers, Gemini (`reply_language` in the request), OpenStreetMap city names, trade notes.
+- **Trade/system notes** are stored with English `text` **plus** `payload.event` + `payload.values`; the browser
+  writes the sentence in the reader's language (`components/chat/systemText.js`) — two people in one chat may use
+  different languages. Old notes without `event` show their stored text.
+- User content (titles, messages, names) is never translated; it keeps `dir="auto"` but aligns with the page.
+- **Gender (owner, 2026-12-16)**: `User.gender` M/F (`""` = old account, not chosen). Required at sign-up
+  (`GenderChoice.jsx` chips), changeable on my profile (`GenderSetting`), asked once in a modal (`GenderQuestion` in
+  `Layout`) if empty. Only grammar: a `he.js` value may be `{ m, f }`; `t(text, values)` uses my gender
+  (`setMyGender`, kept in sync by `AuthContext`), `t(text, values, person.gender)` someone else's. User summaries,
+  public profiles and trade events (`values.gender` = gender of `{name}`) carry it; Gemini gets `reader_gender`.
+  No "x/y" slash forms anywhere (`i18n:check` fails on them); texts that aren't about a person use plain Hebrew
+  ("סופר", "המוכר") or a neutral wording. `seed_demo` fills in demo readers' genders if missing (live site).
+- The logo is always `dir="ltr"`. Hebrew headings: Lilita One has no Hebrew → "BookBazz Hebrew Display"
+  (= Rubik Bold, Hebrew unicode-range) in `--font-display`. Book covers mirror (spine on the right in Hebrew);
+  ← → arrows and slideshow keys/swipes flip; the "2 / 4" counter stays `dir="ltr"`.
+
 ### 4.7 ISBN → Details text (owner's addition)
 - After an ISBN lookup the form asks `/api/isbn/<isbn>/details/`: Gemini writes 2–3 spoiler-free sentences from the
   book's description (Google Books, else Open Library work); without AI the start of the description is used.
@@ -152,7 +180,7 @@ bookbazz/
 
 ```
 User (custom, AbstractUser, USERNAME_FIELD = "email")
-  email (unique), display_name, password (hashed), date_joined
+  email (unique), display_name, gender ("M" | "F" | "" not chosen yet), password (hashed), date_joined
 
 PickupCity                            # users/models.py; max 5 per user
   user FK (related_name pickup_cities), name, full_name, latitude, longitude (Decimal 9,6), created_at
@@ -173,6 +201,7 @@ Listing                               # one row per book OR bundle
   price          Decimal(8,2), null for wishlist books (required for books for sale)
   details        text, optional
   isbn           str, optional
+  search_text    text, not editable  # "|thehobbit|jrrtolkien|<bundle book keys>|" (books/text.py), set in save()
   cover_url      url, blank           # wishlist (BUY): Open Library cover picked by the user (only covers.openlibrary.org
                                       # URLs accepted; rejected for SELL); if none picked + no photo, best match on save
   status         "ACTIVE" | "SOLD" | "BOUGHT"
@@ -230,7 +259,7 @@ State machine on `TradeRequest`:
    - **No** → `DECLINED`, system message: "<name> declined the trade request."
    - **Yes** → match:
      **buyer's SELLING library (ACTIVE) ∩ seller's BUYING library (ACTIVE)**,
-     matched on normalized **title** (case-insensitive, trimmed, extra spaces collapsed):
+     matched on normalized **title** (`books/text.search_key`: capitals, accents, spaces, symbols ignored):
        single ↔ wished single (same title); bundle ↔ wished bundle (same series name);
        **bundle ↔ wished single when a book INSIDE the bundle has that title** → "match found in a bundle",
        the whole bundle is offered (bundles can't be split). Details stored in `TradeRequest.match_details`.
@@ -254,10 +283,10 @@ Users mark their own books Sold/Bought manually.
 
 Auth
 ```
-POST /api/auth/register/          {email, display_name, password}
+POST /api/auth/register/          {email, display_name, gender: M|F, password}
 POST /api/auth/login/             {email, password} -> {access, refresh}
 POST /api/auth/refresh/           {refresh} -> {access}
-GET  /api/auth/me/
+GET  /api/auth/me/                PATCH {display_name?, gender?}
 ```
 Profile & libraries
 ```
@@ -345,15 +374,18 @@ Market shows only `library=SELL, status=ACTIVE`.
 - **Top favorite genre** = most frequent genre across the user's BOUGHT + BUY-library listings (tie → alphabetical).
 - **Bundles in the Market**: a bundle is shown as **one card** (one listing). Its detail page lists every book inside it.
   **Search also matches the books inside a bundle**: searching for a title or author that is, e.g., the 2nd book of a
-  bundle returns the bundle. (Search fields: `title`, `author`, `bundle_items__title`, `bundle_items__author`;
-  use `.distinct()` so the bundle appears once.)
+  bundle returns the bundle. (`Listing.search_text` holds the search keys of title, author and every bundle book;
+  `Listing.save()` and `BundleItem.save()` keep it current; `filter_search` = every query word `contains`, so no join
+  and the bundle appears once.)
 - **Sold / Bought is manual only.** Nothing (not a confirmed trade, not a chat) changes a listing's status
   automatically — the deal may still be cancelled. Only the listing's owner presses **Sold** / **Bought**
   on their own listing and enters the final price.
 - Market pagination: `PageNumberPagination`, `page_size = 30`. Frontend `Pagination.jsx`: ← Previous, page numbers
   (first, last, and a window of 5 that follows the current page, "…" for gaps: `1 2 3 4 5 … 10`, `1 … 4 5 6 7 8 … 10`),
   Next →; shown whenever a list has items.
-- Hebrew text: render user content with `dir="auto"` so Hebrew titles display right-to-left.
+- Gender: only for Hebrew grammar (section 4.8); never a slash form like "את/ה".
+- Hebrew text: render user content with `dir="auto"` so Hebrew titles display right-to-left (translated texts — UI,
+  trade notes written from an event, Bazz — follow the page direction instead; see 4.8).
 - **AI book agent safety**: Gemini only gets book data (wishlist/bought titles + authors, genre counts) — never name
   or email. It may call `search_market` (language + "not my own books" enforced by the server) up to 4 times, then must
   call `recommend`. Every pick must be an id returned by `search_market` in that conversation, still ACTIVE in someone
@@ -361,9 +393,26 @@ Market shows only `library=SELL, status=ACTIVE`.
   `market_candidates`, so the search tool never returns others), not already bought by the user, and (mode `new`) carry a genre the
   user hasn't got in their Buying library. Max 3. No valid pick / no key / 429 / network error → `builtin_suggest`.
 - **Pickup cities**: max 5 per user, unique name per user; Market "near" = bounding box in SQL, then haversine.
-- Note: SQLite's case-insensitive search only folds ASCII (Russian `Война` ≠ `война` locally); PostgreSQL in production handles it.
+- Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-17: owner — search ignores capitals, accents and symbols ("JRR tolkien" → "J.R.R. Tolkien", "Marquez" →
+  "Márquez"). One `books/text.search_key` (NFKD, drop combining marks, casefold, letters/digits only — spaces too, so
+  "J. R. R." = "JRR") used by the Market search, Bazz's `search_market`, TRADE title matching and Bazz's
+  wishlist/bought comparison. Stored per listing in `search_text` (filled for existing rows by migration 0005) instead
+  of DB functions, because SQLite and PostgreSQL differ on accents/Unicode case. Hebrew "Something I'll like" →
+  "משהו שאוהב".
+- 2026-12-16: owner — ask **male / female** at sign-up so Hebrew never shows "בחר/י"-style slash forms: gendered
+  `he.js` entries `{m, f}`; trade notes, chat status and public profiles use the other person's gender. Visible to
+  others (needed for "Noa דחתה"); never sent to Gemini with a name, only `reader_gender`. Unknown → masculine (Hebrew's
+  default) + a one-time question. Also: the Bazz mode buttons were not translated (missing `t()`), and the book cover
+  next to TRADE in the chat header was removed (owner).
+- 2026-12-16: owner — **site language English / Hebrew** (4.8). Own small gettext-style i18n instead of a library
+  (English text as the key, so code stays readable and a missing translation falls back to English); a check script
+  keeps he.js complete and runs inside `npm run lint` (so CI checks it without touching ci.yml). Backend: Django
+  gettext; GNU gettext isn't on Windows/Render, so .po is compiled with polib and the .mo is committed; a test fails if
+  it is stale. DRF's Hebrew catalogue is almost empty → its common messages are in our .po too. The duplicate-email
+  check is ours (`extra_kwargs email validators=[]`) for a clear translated message.
 - 2026-12-15: owner — Bazz "Something I'll like" asks for one or more genres first (`genres` ids, server-enforced
   like the language; the built-in matcher ranks wishlist/taste matches first, then any book in the chosen genres).
   Listing photos = slideshow (`components/PhotoSlideshow.jsx`: small ‹ › arrows, "2 / 5", wraps, ← → keys, swipe,
@@ -496,6 +545,11 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Every API view has permission classes; default `IsAuthenticated`, except register/login.
 - In DEBUG, SessionAuthentication is also on (log in at /admin/, then browse the API); production = JWT only.
 - Write tests for: auth, listing validation, market filters/pagination, stats, **every trade transition**.
+- **Every visible text goes through translation**: frontend `t("…")` / `tn()` / `N_()` for labels in constant lists
+  (then add the Hebrew to `src/i18n/he.js`); backend `_("…")` / `ngettext` with `.format(...)` placeholders (never
+  f-strings in a translated text), then add it to `locale/he/LC_MESSAGES/django.po` and run
+  `python scripts/compile_translations.py`. Hebrew prefixes before a name/city get a maqaf: `ל־{name}`.
+  A Hebrew text about a person uses `{ m, f }` and the right gender (4.8), never "x/y".
 - **Lint/format before pushing** (CI fails otherwise): backend `ruff check .` + `black .`; frontend `npm run lint`
   + `npm run format`. Line length 120 everywhere. `react-hooks/set-state-in-effect` is off (our data-loading
   effects reset loading/error state on purpose).
@@ -589,6 +643,12 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 11 (code)** — production settings (WhiteNoise, Cloudinary storage, Render hosts, proxy HTTPS, console
   logging), `config/websocket.py`, `render.yaml`, Postgres row-lock fix, CI on PostgreSQL, README deploy guide;
   tested locally in production mode (PostgreSQL 16 + Redis + DEBUG=False + built frontend on another origin). 233 tests.
+- [x] **Step 12** (owner's addition) — English / Hebrew site (4.8): `src/i18n` (+ `he.js`, 386 texts,
+  `scripts/i18n-check.mjs`), `LanguageSwitch.jsx`, `chat/systemText.js`, RTL CSS; backend `LocaleMiddleware`,
+  `locale/he` (124 texts), `scripts/compile_translations.py`, trade notes with `event`/`values`, Gemini
+  `reply_language`, Nominatim in the site language; `config/tests/test_i18n.py`. 252 tests.
+  + gender for Hebrew grammar (`User.gender`, `GenderChoice`/`GenderSetting`, `{m, f}` entries), 255 tests.
+  + search that ignores capitals/accents/symbols (`books/text.py`, `Listing.search_text`), 268 tests.
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at
   https://bookbazz.onrender.com (API https://bookbazz-api.onrender.com). First deploy failed: CLOUDINARY_URL still had
   Cloudinary's `<your_api_key>` placeholders → seed_demo's photo upload was refused; fixed in Render's Environment tab.

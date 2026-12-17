@@ -20,6 +20,7 @@ import urllib.request
 
 from django.conf import settings
 from django.core.cache import cache
+from django.utils.translation import gettext as _
 
 from .models import Genre
 
@@ -83,7 +84,7 @@ def normalize_isbn(raw: str) -> str:
         total = sum((10 - i) * (10 if c == "X" else int(c)) for i, c in enumerate(isbn))
         if total % 11 == 0:
             return isbn
-    raise InvalidIsbn("This is not a valid ISBN-10 or ISBN-13.")
+    raise InvalidIsbn(_("This is not a valid ISBN-10 or ISBN-13."))
 
 
 MAX_SUGGESTED_GENRES = 3
@@ -119,9 +120,9 @@ def _get_json(url: str):
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             return {}
-        raise LookupUnavailable("The book database is not responding. Fill in the details by hand.") from exc
+        raise LookupUnavailable(_("The book database is not responding. Fill in the details by hand.")) from exc
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        raise LookupUnavailable("The book database is not responding. Fill in the details by hand.") from exc
+        raise LookupUnavailable(_("The book database is not responding. Fill in the details by hand.")) from exc
 
 
 def _fetch(isbn: str) -> dict:
@@ -222,7 +223,7 @@ def lookup_isbn(raw: str) -> dict:
     if result is None:
         if unavailable:
             raise unavailable
-        raise IsbnNotFound("No book found for this ISBN. Fill in the details by hand.")
+        raise IsbnNotFound(_("No book found for this ISBN. Fill in the details by hand."))
     cache.set(cache_key, result, CACHE_SECONDS)
     return result
 

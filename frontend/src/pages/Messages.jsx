@@ -7,6 +7,7 @@ import EmptyState from "../components/EmptyState";
 import Spinner from "../components/Spinner";
 import { useRealtime } from "../realtime/RealtimeContext";
 import "../styles/messages.css";
+import { translate as t } from "../i18n";
 
 /** /messages and /messages/:id — chat list on the left, the open chat on the right (one at a time on phones). */
 export default function Messages() {
@@ -30,12 +31,13 @@ export default function Messages() {
   return (
     <div className={`messages-page ${id ? "has-chat" : ""}`}>
       <aside className="messages-list">
-        <h1>Messages</h1>
+        <h1>{t("Messages")}</h1>
         {!conversations ? (
           <Spinner />
         ) : conversations.length === 0 ? (
           <p className="muted messages-none">
-            No chats yet. Open a book in the <Link to="/market">Market</Link> and message the seller.
+            {t("No chats yet.")} <Link to="/market">{t("Open a book in the Market")}</Link>{" "}
+            {t("and message the seller.")}
           </p>
         ) : (
           <ChatList conversations={conversations} activeId={id} />
@@ -46,8 +48,8 @@ export default function Messages() {
         <ChatView key={id} conversationId={id} onChanged={load} />
       ) : (
         <section className="chat-view chat-empty">
-          <EmptyState title="Pick a chat">
-            <p className="muted">Your conversations with buyers and sellers show up here, live.</p>
+          <EmptyState title={t("Pick a chat")}>
+            <p className="muted">{t("Your conversations with buyers and sellers show up here, live.")}</p>
           </EmptyState>
         </section>
       )}

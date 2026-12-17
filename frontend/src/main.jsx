@@ -10,16 +10,25 @@ import "@fontsource/rubik/700.css";
 import "./styles/global.css";
 import App from "./App";
 import { AuthProvider } from "./auth/AuthContext";
+import { I18nProvider, useT } from "./i18n";
 import { RealtimeProvider } from "./realtime/RealtimeContext";
+
+// Switching language re-creates the pages (key = language), so every text and date is redrawn in the new one.
+function LocalizedApp() {
+  const { lang } = useT();
+  return <App key={lang} />;
+}
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <RealtimeProvider>
-          <App />
-        </RealtimeProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <I18nProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <RealtimeProvider>
+            <LocalizedApp />
+          </RealtimeProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </I18nProvider>
   </StrictMode>,
 );

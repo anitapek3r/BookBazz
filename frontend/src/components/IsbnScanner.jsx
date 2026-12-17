@@ -2,6 +2,7 @@ import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { useEffect, useRef, useState } from "react";
 import api, { errorMessage } from "../api/client";
 import Modal from "./Modal";
+import { translate as t } from "../i18n";
 
 const SCANNER_ID = "isbn-scanner-view";
 const FORMATS = [Html5QrcodeSupportedFormats.EAN_13];
@@ -38,7 +39,7 @@ export default function IsbnScanner({ open, onClose, onFound }) {
   async function lookup(code) {
     setBusy(true);
     setError("");
-    setStatus(`Looking up ${code}…`);
+    setStatus(t("Looking up {isbn}…", { isbn: code }));
     try {
       const res = await api.get(`/isbn/${encodeURIComponent(code)}/`);
       await stopCamera();
@@ -47,7 +48,7 @@ export default function IsbnScanner({ open, onClose, onFound }) {
     } catch (err) {
       handled.current = false; // allow scanning again
       setStatus("");
-      setError(errorMessage(err, "Couldn't look up this ISBN."));
+      setError(errorMessage(err, t("Couldn't look up this ISBN.")));
     } finally {
       setBusy(false);
     }
@@ -59,7 +60,7 @@ export default function IsbnScanner({ open, onClose, onFound }) {
     let cancelled = false;
     handled.current = false;
     setError("");
-    setStatus("Starting the camera…");
+    setStatus(t("Starting the camera…"));
     const s = new Html5Qrcode(SCANNER_ID, { formatsToSupport: FORMATS, verbose: false });
     scanner.current = s;
     s.start(
@@ -72,12 +73,12 @@ export default function IsbnScanner({ open, onClose, onFound }) {
       },
       () => {}, // "no barcode in this frame" — ignore
     )
-      .then(() => !cancelled && setStatus("Point the camera at the barcode on the back of the book."))
+      .then(() => !cancelled && setStatus(t("Point the camera at the barcode on the back of the book.")))
       .catch(() => {
         if (cancelled) return;
         setNoCamera(true);
         setStatus("");
-        setError("No camera available. Upload a photo of the barcode or type the ISBN instead.");
+        setError(t("No camera available. Upload a photo of the barcode or type the ISBN instead."));
       });
     return () => {
       cancelled = true;
@@ -97,7 +98,7 @@ export default function IsbnScanner({ open, onClose, onFound }) {
       const text = await s.scanFile(file, false);
       lookup(text);
     } catch {
-      setError("No barcode found in that photo. Try a sharper, closer photo, or type the ISBN.");
+      setError(t("No barcode found in that photo. Try a sharper, closer photo, or type the ISBN."));
     } finally {
       s.clear();
     }
@@ -112,13 +113,13 @@ export default function IsbnScanner({ open, onClose, onFound }) {
   }
 
   return (
-    <Modal open={open} onClose={close} title="Find a book by its barcode">
+    <Modal open={open} onClose={close} title={t("Find a book by its barcode")}>
       <div className="scanner-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={mode === "camera"} onClick={() => setMode("camera")}>
-          Scan
+          {t("Scan")}
         </button>
         <button type="button" role="tab" aria-selected={mode === "type"} onClick={() => setMode("type")}>
-          Type the ISBN
+          {t("Type the ISBN")}
         </button>
       </div>
 
@@ -127,7 +128,7 @@ export default function IsbnScanner({ open, onClose, onFound }) {
           <div id={SCANNER_ID} className="scanner-view" hidden={noCamera} />
           <div id={SCANNER_ID + "-file"} hidden />
           <label className="btn btn-small scanner-upload">
-            Upload a photo of the barcode
+            {t("Upload a photo of the barcode")}
             <input type="file" accept="image/*" onChange={scanPhoto} hidden />
           </label>
         </>
@@ -140,7 +141,7 @@ export default function IsbnScanner({ open, onClose, onFound }) {
           }}
         >
           <div className="field">
-            <label htmlFor="isbn-typed">ISBN (10 or 13 digits, on the back cover)</label>
+            <label htmlFor="isbn-typed">{t("ISBN (10 or 13 digits, on the back cover)")}</label>
             <input
               id="isbn-typed"
               type="text"
@@ -152,7 +153,7 @@ export default function IsbnScanner({ open, onClose, onFound }) {
             />
           </div>
           <button type="submit" className="btn btn-primary" disabled={busy || !typed.trim()}>
-            Look up
+            {t("Look up")}
           </button>
         </form>
       )}

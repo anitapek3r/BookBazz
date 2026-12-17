@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
@@ -11,8 +12,16 @@ User = get_user_model()
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ("id", "email", "display_name", "date_joined")
+        fields = ("id", "email", "display_name", "gender", "date_joined")
         read_only_fields = ("id", "email", "date_joined")
+        # once chosen, gender can be changed but not cleared
+        extra_kwargs = {"gender": {"allow_blank": False}}
+
+    def validate_display_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError(_("Display name cannot be empty."))
+        return value
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -20,19 +29,22 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ("id", "email", "display_name", "password")
+        fields = ("id", "email", "display_name", "gender", "password")
         read_only_fields = ("id",)
+        # validate_email checks uniqueness (case-insensitive) with a clear, translated message, instead of the
+        # model's generic "User with this email address already exists."
+        extra_kwargs = {"email": {"validators": []}, "gender": {"required": True, "allow_blank": False}}
 
     def validate_email(self, value):
         value = value.strip().lower()
         if User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError("An account with this email already exists.")
+            raise serializers.ValidationError(_("An account with this email already exists."))
         return value
 
     def validate_display_name(self, value):
         value = value.strip()
         if not value:
-            raise serializers.ValidationError("Display name cannot be empty.")
+            raise serializers.ValidationError(_("Display name cannot be empty."))
         return value
 
     def validate(self, attrs):
@@ -64,17 +76,17 @@ class PickupCitySerializer(serializers.ModelSerializer):
     def validate_name(self, value):
         value = " ".join(value.split())
         if not value:
-            raise serializers.ValidationError("City name is required.")
+            raise serializers.ValidationError(_("City name is required."))
         return value
 
     def validate(self, attrs):
         user = self.context["request"].user
         if user.pickup_cities.count() >= MAX_PICKUP_CITIES:
-            raise serializers.ValidationError(f"You can add up to {MAX_PICKUP_CITIES} pickup cities.")
+            raise serializers.ValidationError(_("You can add up to {max} pickup cities.").format(max=MAX_PICKUP_CITIES))
         if user.pickup_cities.filter(name__iexact=attrs["name"]).exists():
-            raise serializers.ValidationError("This city is already in your list.")
+            raise serializers.ValidationError(_("This city is already in your list."))
         if not (-90 <= attrs["latitude"] <= 90 and -180 <= attrs["longitude"] <= 180):
-            raise serializers.ValidationError("Invalid coordinates.")
+            raise serializers.ValidationError(_("Invalid coordinates."))
         return attrs
 
 
@@ -87,4 +99,4 @@ class PublicProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ("id", "display_name", "date_joined", "selling_count", "wishlist_count", "pickup_cities")
+        fields = ("id", "display_name", "gender", "date_joined", "selling_count", "wishlist_count", "pickup_cities")

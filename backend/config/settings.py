@@ -58,6 +58,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",  # picks English or Hebrew from the Accept-Language header
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -164,7 +165,12 @@ GOOGLE_BOOKS_API_KEY = env("GOOGLE_BOOKS_API_KEY", default="")
 
 # --------------------------------------------------------------------------- i18n
 
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "en"
+# The site's two languages. The React app sends Accept-Language: en|he with every request; error messages,
+# Bazz's answers and city names come back in that language. Translations: locale/he/LC_MESSAGES/django.po
+# (compiled with `python scripts/compile_translations.py`).
+LANGUAGES = [("en", "English"), ("he", "Hebrew")]
+LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = "Asia/Jerusalem"
 USE_I18N = True
 USE_TZ = True

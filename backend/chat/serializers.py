@@ -1,3 +1,4 @@
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from books.models import Listing
@@ -9,7 +10,8 @@ MAX_TEXT_LENGTH = 2000
 
 
 def user_summary(user):
-    return {"id": user.id, "display_name": user.display_name} if user else None
+    # gender: so Hebrew can write "Noa declined" / "the seller is choosing" with the right verb form
+    return {"id": user.id, "display_name": user.display_name, "gender": user.gender} if user else None
 
 
 class MessageSerializer(serializers.ModelSerializer):
@@ -34,12 +36,12 @@ class SendMessageSerializer(serializers.Serializer):
 
     def validate_image(self, image):
         if image.size > MAX_IMAGE_MB * 1024 * 1024:
-            raise serializers.ValidationError(f"Photos must be at most {MAX_IMAGE_MB} MB.")
+            raise serializers.ValidationError(_("Photos must be at most {mb} MB.").format(mb=MAX_IMAGE_MB))
         return image
 
     def validate(self, attrs):
         if not attrs.get("text") and not attrs.get("image"):
-            raise serializers.ValidationError("Write a message or attach a photo.")
+            raise serializers.ValidationError(_("Write a message or attach a photo."))
         return attrs
 
 
@@ -182,6 +184,7 @@ class ConversationSerializer(serializers.ModelSerializer):
             "id": message.id,
             "kind": message.kind,
             "preview": preview,
+            "payload": message.payload or None,  # lets the browser show trade notes in the reader's language
             "sender_id": message.sender_id,
             "created_at": message.created_at,
         }

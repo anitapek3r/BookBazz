@@ -23,7 +23,7 @@ export default function Wordmark({ className = "", hiding = false, placement = "
   const classes = `wordmark wordmark--${placement} ${hiding ? "is-hiding" : ""} ${className}`;
   if (placement === "end") {
     return (
-      <span className={classes} aria-label="BookBazz" role="img">
+      <span className={classes} aria-label="BookBazz" role="img" dir="ltr">
         <span aria-hidden="true">BookBazz</span>
         <span className="wordmark-end-slot" aria-hidden="true">
           <img className="wordmark-mascot" src={MASCOT_SRC} alt="" draggable="false" />
@@ -32,7 +32,7 @@ export default function Wordmark({ className = "", hiding = false, placement = "
     );
   }
   return (
-    <span className={classes} aria-label="BookBazz" role="img">
+    <span className={classes} aria-label="BookBazz" role="img" dir="ltr">
       <span aria-hidden="true">B</span>
       <span className="wordmark-seat" aria-hidden="true">
         o

@@ -24,10 +24,10 @@ DEMO_PASSWORD = "bookbazz-demo"
 DEMO_DOMAIN = "demo.bookbazz.app"
 
 READERS = [
-    ("noa", "Noa"),
-    ("daniel", "Daniel"),
-    ("maya", "Maya"),
-    ("alex", "Alex"),
+    ("noa", "Noa", "F"),
+    ("daniel", "Daniel", "M"),
+    ("maya", "Maya", "F"),
+    ("alex", "Alex", "M"),
 ]
 
 COVER_COLORS = ["#2F8A43", "#1E5E34", "#F5A04A", "#F7C51E", "#7A4E9C", "#2D6CA2", "#B3261E", "#3E7C7A"]
@@ -202,14 +202,17 @@ class Command(BaseCommand):
             demo_users.delete()
             self.stdout.write(f"Deleted {count} demo readers.")
         elif demo_users.exists():
+            # demo readers created before genders existed (2026-12-16) get theirs, so Hebrew addresses them right
+            for key, _name, gender in READERS:
+                demo_users.filter(email=f"{key}@{DEMO_DOMAIN}", gender="").update(gender=gender)
             self.stdout.write("Demo data already exists (use --reset to recreate it).")
             return
 
         rng = random.Random(42)
         users = {}
-        for key, name in READERS:
+        for key, name, gender in READERS:
             users[key] = User.objects.create_user(
-                email=f"{key}@{DEMO_DOMAIN}", password=DEMO_PASSWORD, display_name=name
+                email=f"{key}@{DEMO_DOMAIN}", password=DEMO_PASSWORD, display_name=name, gender=gender
             )
 
         genres = {g.name: g for g in Genre.objects.all()}

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { translate as t } from "../i18n";
 
 /**
  * Accessible modal built on the native <dialog> element: focus is trapped, Esc closes it,
@@ -32,7 +33,7 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
         <div className="modal-body">
           <div className="modal-head">
             <h2 id="modal-title">{title}</h2>
-            <button type="button" className="btn btn-ghost btn-small" onClick={onClose} aria-label="Close">
+            <button type="button" className="btn btn-ghost btn-small" onClick={onClose} aria-label={t("Close")}>
               ✕
             </button>
           </div>

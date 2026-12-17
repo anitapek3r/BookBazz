@@ -23,8 +23,11 @@ def user(db):
 
 @pytest.mark.django_db
 def test_register_creates_user_and_returns_tokens(client):
-    res = client.post(REGISTER, {"email": "New@Example.com", "display_name": "Noa", "password": PASSWORD})
+    res = client.post(
+        REGISTER, {"email": "New@Example.com", "display_name": "Noa", "gender": "F", "password": PASSWORD}
+    )
     assert res.status_code == 201
+    assert res.data["user"]["gender"] == "F"
     assert {"access", "refresh", "user"} <= res.data.keys()
     assert res.data["user"]["email"] == "new@example.com"  # stored lowercase
     user = User.objects.get(email="new@example.com")
@@ -33,14 +36,14 @@ def test_register_creates_user_and_returns_tokens(client):
 
 
 def test_register_rejects_duplicate_email(client, user):
-    res = client.post(REGISTER, {"email": "DANA@example.com", "display_name": "X", "password": PASSWORD})
+    res = client.post(REGISTER, {"email": "DANA@example.com", "display_name": "X", "gender": "F", "password": PASSWORD})
     assert res.status_code == 400
     assert "email" in res.data
 
 
 @pytest.mark.django_db
 def test_register_rejects_weak_password(client):
-    res = client.post(REGISTER, {"email": "a@example.com", "display_name": "A", "password": "123"})
+    res = client.post(REGISTER, {"email": "a@example.com", "display_name": "A", "gender": "M", "password": "123"})
     assert res.status_code == 400
 
 
@@ -79,3 +82,33 @@ def test_me_update_display_name(client, user):
     user.refresh_from_db()
     assert user.display_name == "Dana K"
     assert user.email == "dana@example.com"  # email is read-only
+
+
+@pytest.mark.django_db
+def test_register_requires_gender(client):
+    """Gender is asked at sign up, only so Hebrew can address the user correctly (אתה / את)."""
+    base = {"email": "g@example.com", "display_name": "G", "password": PASSWORD}
+    assert client.post(REGISTER, base).data["gender"] == ["This field is required."]
+    assert "gender" in client.post(REGISTER, {**base, "gender": "X"}).data
+    assert "gender" in client.post(REGISTER, {**base, "gender": ""}).data
+    assert client.post(REGISTER, {**base, "gender": "M"}).status_code == 201
+
+
+def test_user_can_set_and_change_gender_but_not_clear_it(client, user):
+    """Accounts from before genders existed have none; the site asks once and saves it with PATCH /me/."""
+    assert user.gender == ""
+    client.force_authenticate(user)
+    assert client.get(ME).data["gender"] == ""
+    assert client.patch(ME, {"gender": "F"}, format="json").data["gender"] == "F"
+    assert client.patch(ME, {"gender": "M"}, format="json").data["gender"] == "M"
+    assert client.patch(ME, {"gender": ""}, format="json").status_code == 400
+    assert client.patch(ME, {"display_name": "  "}, format="json").status_code == 400
+    user.refresh_from_db()
+    assert (user.gender, user.display_name) == ("M", "Dana")
+
+
+def test_others_see_gender_but_not_email(client, user):
+    other = User.objects.create_user(email="o@example.com", password=PASSWORD, display_name="Omer", gender="M")
+    client.force_authenticate(user)
+    data = client.get(f"/api/users/{other.id}/").data
+    assert data["gender"] == "M" and "email" not in data

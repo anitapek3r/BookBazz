@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import api, { errorMessage, mediaUrl } from "../../api/client";
+import api, { errorMessage } from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
 import { formatPrice } from "../../lib/labels";
 import { useRealtime, useRealtimeState } from "../../realtime/RealtimeContext";
 import Modal from "../Modal";
 import Spinner from "../Spinner";
 import MessageItem from "./MessageItem";
+import { translate as t, N_ } from "../../i18n";
 
 const MAX_MB = 5;
 const STATUS_TEXT = {
-  PENDING: "waiting for an answer",
-  MATCHING: "the seller is choosing a book",
-  AWAITING_BUYER: "waiting for the buyer to approve",
+  PENDING: N_("waiting for an answer"),
+  MATCHING: N_("the seller is choosing a book"),
+  AWAITING_BUYER: N_("waiting for the buyer to approve"),
 };
 
 /** One open chat: header with TRADE, the message timeline (live), and the composer (text + photo). */
@@ -93,7 +94,7 @@ export default function ChatView({ conversationId, onChanged }) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (file.size > MAX_MB * 1024 * 1024) return setError(`Photos must be at most ${MAX_MB} MB.`);
+    if (file.size > MAX_MB * 1024 * 1024) return setError(t("Photos must be at most {mb} MB.", { mb: MAX_MB }));
     if (photo) URL.revokeObjectURL(photo.url);
     setPhoto({ file, url: URL.createObjectURL(file) });
     setError("");
@@ -121,7 +122,7 @@ export default function ChatView({ conversationId, onChanged }) {
       setText("");
       onChanged?.();
     } catch (err) {
-      setError(errorMessage(err, "Couldn't send the message."));
+      setError(errorMessage(err, t("Couldn't send the message.")));
     } finally {
       setSending(false);
     }
@@ -184,13 +185,14 @@ export default function ChatView({ conversationId, onChanged }) {
   const other = chat.other_user;
   const listing = chat.listing;
   const canTrade = listing && listing.status === "ACTIVE" && !trade;
-  const waitingName = trade && (trade.waiting_for === user.id ? "you" : other?.display_name);
+  const myTurn = trade && trade.waiting_for === user.id;
+  const waitingName = trade && !myTurn ? other?.display_name : null;
 
   return (
-    <section className="chat-view" aria-label={`Chat with ${other?.display_name}`}>
+    <section className="chat-view" aria-label={t("Chat with {name}", { name: other?.display_name })}>
       <header className="chat-head">
-        <Link to="/messages" className="chat-back" aria-label="Back to your chats">
-          ←
+        <Link to="/messages" className="chat-back" aria-label={t("Back to your chats")}>
+          <span className="arrow">←</span>
         </Link>
         <div className="chat-head-text">
           {other ? (
@@ -198,33 +200,24 @@ export default function ChatView({ conversationId, onChanged }) {
               {other.display_name}
             </Link>
           ) : (
-            <span className="chat-head-name">Deleted user</span>
+            <span className="chat-head-name">{t("Deleted user")}</span>
           )}
           {listing ? (
             <Link to={`/listings/${listing.id}`} className="chat-head-book" dir="auto">
-              {chat.my_role === "SELLER" ? "Your book: " : "About: "}
-              {listing.title} ({formatPrice(listing.price)})
+              {chat.my_role === "SELLER" ? t("Your book:") : t("About:")} {listing.title} ({formatPrice(listing.price)})
             </Link>
           ) : (
-            <span className="muted">The book from this chat was deleted</span>
+            <span className="muted">{t("The book from this chat was deleted")}</span>
           )}
         </div>
-        {listing?.cover_photo && (
-          <img
-            className="chat-head-cover"
-            src={mediaUrl(listing.cover_photo)}
-            alt=""
-            onError={(e) => (e.currentTarget.style.display = "none")}
-          />
-        )}
         <div className="chat-head-actions">
           {canTrade && (
             <button type="button" className="btn btn-primary trade-btn" onClick={startTrade} disabled={busy}>
-              TRADE
+              {t("TRADE")}
             </button>
           )}
           <button type="button" className="btn btn-small btn-ghost" onClick={() => setConfirmDelete(true)}>
-            Delete chat
+            {t("Delete chat")}
           </button>
         </div>
       </header>
@@ -232,11 +225,12 @@ export default function ChatView({ conversationId, onChanged }) {
       {trade && (
         <div className="trade-status" role="status">
           <span>
-            <strong>Trade in progress:</strong> {STATUS_TEXT[trade.status]}
-            {waitingName && ` (${waitingName === "you" ? "your turn" : `waiting for ${waitingName}`})`}.
+            <strong>{t("Trade in progress:")}</strong> {t(STATUS_TEXT[trade.status], null, trade.seller?.gender)}
+            {myTurn && ` (${t("your turn")})`}
+            {waitingName && ` (${t("waiting for {name}", { name: waitingName })})`}.
           </span>
           <button type="button" className="btn btn-small" onClick={() => tradeAction("cancel")} disabled={busy}>
-            Cancel trade
+            {t("Cancel trade")}
           </button>
         </div>
       )}
@@ -245,14 +239,15 @@ export default function ChatView({ conversationId, onChanged }) {
         {hasMore && (
           <li className="load-earlier">
             <button type="button" className="btn btn-small" onClick={loadEarlier}>
-              Load earlier messages
+              {t("Load earlier messages")}
             </button>
           </li>
         )}
         {messages.length === 0 && (
           <li className="system-note">
             <p>
-              Say hello to {other?.display_name}. {canTrade && "Or press TRADE to see if you have a book they want."}
+              {t("Say hello to {name}.", { name: other?.display_name })}{" "}
+              {canTrade && t("Or press TRADE to see if you have a book they want.", null, other?.gender)}
             </p>
           </li>
         )}
@@ -271,11 +266,11 @@ export default function ChatView({ conversationId, onChanged }) {
       <form className="composer" onSubmit={send}>
         {photo && (
           <div className="composer-photo">
-            <img src={photo.url} alt="Photo to send" />
+            <img src={photo.url} alt={t("Photo to send")} />
             <button
               type="button"
               className="photo-remove"
-              aria-label="Remove photo"
+              aria-label={t("Remove photo")}
               onClick={() => {
                 URL.revokeObjectURL(photo.url);
                 setPhoto(null);
@@ -286,21 +281,21 @@ export default function ChatView({ conversationId, onChanged }) {
           </div>
         )}
         <div className="composer-row">
-          <label className="btn btn-small composer-icon" title="Send a photo">
+          <label className="btn btn-small composer-icon" title={t("Send a photo")}>
             <span aria-hidden="true">📷</span>
-            <span className="visually-hidden">Add a photo</span>
+            <span className="visually-hidden">{t("Add a photo")}</span>
             {/* on phones the browser offers "take photo" or "choose from gallery" */}
             <input type="file" accept="image/*" onChange={pickPhoto} hidden />
           </label>
           <label htmlFor="composer-text" className="visually-hidden">
-            Message
+            {t("Message")}
           </label>
           <textarea
             id="composer-text"
             dir="auto"
             rows={1}
             maxLength={2000}
-            placeholder="Write a message"
+            placeholder={t("Write a message")}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -311,22 +306,24 @@ export default function ChatView({ conversationId, onChanged }) {
             }}
           />
           <button type="submit" className="btn btn-green" disabled={sending || (!text.trim() && !photo)}>
-            Send
+            {t("Send")}
           </button>
         </div>
       </form>
 
-      <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this chat?">
+      <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title={t("Delete this chat?")}>
         <p>
-          The chat and its history disappear for you. {other?.display_name} keeps their copy. If they write again, the
-          chat comes back with only the new messages.
+          {t(
+            "The chat and its history disappear for you. {name} keeps their copy. If they write again, the chat comes back with only the new messages.",
+            { name: other?.display_name },
+          )}
         </p>
         <div className="form-actions">
           <button type="button" className="btn btn-ghost" onClick={() => setConfirmDelete(false)}>
-            Keep it
+            {t("Keep it")}
           </button>
           <button type="button" className="btn btn-danger" onClick={deleteChat}>
-            Delete chat
+            {t("Delete chat")}
           </button>
         </div>
       </Modal>

@@ -2,11 +2,11 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.filters import SearchFilter
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
@@ -17,7 +17,7 @@ from users import places
 from . import covers, services
 from . import isbn as isbn_lookup
 from .filters import MarketFilter, MarketOrderingFilter
-from .models import MAX_PHOTOS, MIN_PHOTOS, Genre, Listing, ListingPhoto
+from .models import MAX_PHOTOS, Genre, Listing, ListingPhoto
 from .permissions import IsOwnerOrReadOnly
 from .serializers import (
     CloseListingSerializer,
@@ -97,18 +97,18 @@ class ListingViewSet(viewsets.ModelViewSet):
         library = params.get("library")
         if library:
             if library not in Listing.Library.values:
-                raise ValidationError({"library": "Use SELL or BUY."})
+                raise ValidationError({"library": _("Use SELL or BUY.")})
             qs = qs.filter(library=library)
 
         listing_status = params.get("status")
         if listing_status:
             if listing_status not in Listing.Status.values:
-                raise ValidationError({"status": "Use ACTIVE, SOLD or BOUGHT."})
+                raise ValidationError({"status": _("Use ACTIVE, SOLD or BOUGHT.")})
             qs = qs.filter(status=listing_status)
 
         ordering = params.get("ordering", "newest")
         if ordering not in LIBRARY_ORDERING:
-            raise ValidationError({"ordering": f"Use one of: {', '.join(LIBRARY_ORDERING)}."})
+            raise ValidationError({"ordering": _("Use one of: {choices}.").format(choices=", ".join(LIBRARY_ORDERING))})
         return qs.order_by(*LIBRARY_ORDERING[ordering])
 
     def perform_create(self, serializer):
@@ -157,7 +157,7 @@ class ListingViewSet(viewsets.ModelViewSet):
     def add_photo(self, request, pk=None):
         listing = self.get_object()
         if listing.photos.count() >= MAX_PHOTOS:
-            raise ValidationError({"image": f"A listing can have at most {MAX_PHOTOS} photos."})
+            raise ValidationError({"image": _("A listing can have at most {max} photos.").format(max=MAX_PHOTOS)})
         serializer = PhotoUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         last = listing.photos.order_by("-position").first()
@@ -173,7 +173,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         listing = self.get_object()
         photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=listing)
         if listing.photos.count() <= listing.min_photos:
-            raise ValidationError({"image": f"A book for sale must keep at least {MIN_PHOTOS} photo."})
+            raise ValidationError({"image": _("A book for sale must keep at least one photo.")})
         photo.image.delete(save=False)
         photo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -194,12 +194,12 @@ class CoverSearchView(generics.GenericAPIView):
     def get(self, request):
         title = request.query_params.get("title", "")
         if len(title.strip()) < 2:
-            raise ValidationError({"title": "Type at least 2 letters of the title."})
+            raise ValidationError({"title": _("Type at least 2 letters of the title.")})
         try:
             results = covers.search_covers(title, request.query_params.get("author", ""))
         except isbn_lookup.LookupUnavailable:
             return Response(
-                {"detail": "Open Library is not responding. Try again, or upload your own photo."},
+                {"detail": _("Open Library is not responding. Try again, or upload your own photo.")},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         return Response({"results": results})
@@ -238,9 +238,8 @@ class MarketView(generics.ListAPIView):
     """
 
     serializer_class = MarketListingSerializer
-    filter_backends = [DjangoFilterBackend, SearchFilter, MarketOrderingFilter]
+    filter_backends = [DjangoFilterBackend, MarketOrderingFilter]
     filterset_class = MarketFilter
-    search_fields = ["title", "author", "bundle_items__title", "bundle_items__author"]
     ordering_fields = ["price", "created_at"]
     ordering = ["-created_at"]
 
@@ -267,9 +266,11 @@ def near_point(params):
         lat, lon = float(params["near_lat"]), float(params["near_lon"])
         radius = float(params.get("radius_km", 25))
     except (KeyError, ValueError):
-        raise ValidationError({"near": "near_lat and near_lon must both be numbers."}) from None
+        raise ValidationError({"near": _("near_lat and near_lon must both be numbers.")}) from None
     if not (-90 <= lat <= 90 and -180 <= lon <= 180) or not (0 < radius <= MAX_RADIUS_KM):
-        raise ValidationError({"near": f"Invalid point, or radius not between 1 and {MAX_RADIUS_KM} km."})
+        raise ValidationError(
+            {"near": _("Invalid point, or radius not between 1 and {max} km.").format(max=MAX_RADIUS_KM)}
+        )
     return lat, lon, radius
 
 
@@ -302,10 +303,10 @@ class UserLibraryView(generics.ListAPIView):
         params = self.request.query_params
         library = params.get("library", Listing.Library.SELL)
         if library not in Listing.Library.values:
-            raise ValidationError({"library": "Use SELL or BUY."})
+            raise ValidationError({"library": _("Use SELL or BUY.")})
         ordering = params.get("ordering", "newest")
         if ordering not in LIBRARY_ORDERING:
-            raise ValidationError({"ordering": f"Use one of: {', '.join(LIBRARY_ORDERING)}."})
+            raise ValidationError({"ordering": _("Use one of: {choices}.").format(choices=", ".join(LIBRARY_ORDERING))})
         owner = get_object_or_404(get_user_model(), pk=self.kwargs["user_id"], is_active=True)
         return (
             Listing.objects.filter(owner=owner, library=library, status=Listing.Status.ACTIVE)

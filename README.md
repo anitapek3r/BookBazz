@@ -25,12 +25,17 @@ API: https://bookbazz-api.onrender.com/api/health/
   with the final price, undo it.
 - **ISBN scanner** — scan a barcode with the camera (or upload a photo / type the number) to fill in the book.
 - **Bundles** — a whole series as one listing; search and TRADE also find the books inside it.
-- **Book Market** — every book for sale, 30 per page; search by title, series or author; filter by language, genre,
+- **Book Market** — every book for sale, 30 per page; search by title, series or author (capitals, accents and
+  symbols don't matter: "JRR tolkien" finds "J.R.R. Tolkien"); filter by language, genre,
   condition, bundles, price and **near a city**; sort by price.
 - **Messages** — live chat with photos (camera on phones) and the **TRADE** workflow (below).
 - **Explore My Stats** — money earned/spent, books sold/bought, favorite genre, genre chart, history.
 - **Bazz, the book agent** — recommends books for sale right now (Google Gemini, or a built-in matcher), or 3 random
   books in a genre.
+- **English or Hebrew** — one button in the top bar switches the whole site, right-to-left layout included; error
+  messages, Bazz's answers and trade notes follow (each person in a chat sees them in their own language).
+  Sign-up asks male / female, so Hebrew addresses each person correctly ("את מוכרת" / "אתה מוכר", "Noa דחתה")
+  instead of "את/ה".
 - Public profiles with pickup cities; Hebrew and Russian titles shown right-to-left / in their own script.
 
 ## Tech stack
@@ -122,14 +127,23 @@ Everything works without this; with it, the book agent and the listing details a
 
 ```powershell
 cd backend
-pytest                 # 219 tests: auth, listings, market, stats, every TRADE step, chat, AI agent (no internet needed)
+pytest                 # 268 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
 ruff check .           # lint
 black .                # format
 
 cd ..\frontend
-npm run lint           # ESLint
+npm run lint           # every text has a Hebrew translation (npm run i18n:check), then ESLint
 npm run format         # Prettier
 ```
+
+### Translations (English / Hebrew)
+
+- **Website** — the English text is the key: `t("Log out")`; its Hebrew is in `frontend/src/i18n/he.js`.
+  `npm run i18n:check` lists any text without Hebrew. A text that depends on gender gets both forms,
+  `{ m: "אתה מוכר…", f: "את מוכרת…" }`: the logged-in user's gender is used, or pass someone else's:
+  `t(text, values, other.gender)`. Slash forms like "בחר/י" are refused by the check.
+- **Server** (error messages, Bazz) — `_("…")` in Python; Hebrew in `backend/locale/he/LC_MESSAGES/django.po`.
+  After editing it run `python scripts/compile_translations.py` (writes `django.mo`, which is committed).
 
 **GitHub Actions** (`.github/workflows/ci.yml`) runs all of this on every push to `main` — the backend on
 Python 3.12 and 3.14 — and the badge at the top shows the result.

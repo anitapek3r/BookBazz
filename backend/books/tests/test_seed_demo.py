@@ -32,8 +32,16 @@ def test_seed_demo_creates_readers_and_listings_once():
     from users.models import PickupCity
 
     assert PickupCity.objects.count() == 6
-    call_command("seed_demo")  # second run does nothing
+    assert dict(User.objects.values_list("display_name", "gender")) == {
+        "Noa": "F",
+        "Daniel": "M",
+        "Maya": "F",
+        "Alex": "M",
+    }
+    User.objects.update(gender="")  # demo readers created before genders existed (the live site)
+    call_command("seed_demo")  # second run adds nothing, only fills in missing genders
     assert Listing.objects.count() == count
+    assert User.objects.get(display_name="Noa").gender == "F"
     call_command("seed_demo", "--reset")  # reset recreates
     assert Listing.objects.count() == count
 

@@ -6,12 +6,14 @@ import EmptyState from "../components/EmptyState";
 import BookCover, { coverOf } from "../components/BookCover";
 import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
+import { GenderSetting } from "../components/GenderSetting";
 import PickupCities from "../components/PickupCities";
 import Spinner from "../components/Spinner";
 import { conditionLabel, formatDate, formatPrice } from "../lib/labels";
 import { LIBRARY_SORTS } from "./UserProfile";
 import profilePic from "../assets/profile-pic.png";
 import "../styles/profile.css";
+import { N_, translate as t } from "../i18n";
 
 /** My profile: stats, Selling library and Wishlist (Buying library) with all the management actions. */
 export default function Profile() {
@@ -60,7 +62,7 @@ export default function Profile() {
   async function reopen(listing) {
     try {
       await api.post(`/listings/${listing.id}/reopen/`);
-      setToast(`“${listing.title}” is active again.`);
+      setToast(t("“{title}” is active again.", { title: listing.title }));
       refresh();
     } catch (err) {
       setToast(errorMessage(err));
@@ -74,45 +76,46 @@ export default function Profile() {
         <div className="profile-id">
           <h1 dir="auto">{user.display_name}</h1>
           <Link to="/profile/stats" className="btn btn-small btn-green explore-btn">
-            Explore My Stats
+            {t("Explore My Stats")}
           </Link>
         </div>
         <button type="button" className="btn btn-small profile-logout" onClick={logout}>
-          Log out
+          {t("Log out")}
         </button>
       </header>
 
       <PickupCities />
+      <GenderSetting />
 
       <div className="library-bar">
-        <div className="library-tabs" role="tablist" aria-label="Libraries">
+        <div className="library-tabs" role="tablist" aria-label={t("Libraries")}>
           <button type="button" role="tab" aria-selected={library === "SELL"} onClick={() => set({ library: "SELL" })}>
-            Selling library {stats && <span className="count">{stats.active_selling}</span>}
+            {t("Selling library")} {stats && <span className="count">{stats.active_selling}</span>}
           </button>
           <button type="button" role="tab" aria-selected={library === "BUY"} onClick={() => set({ library: "BUY" })}>
-            Wishlist {stats && <span className="count">{stats.active_wishlist}</span>}
+            {t("Wishlist")} {stats && <span className="count">{stats.active_wishlist}</span>}
           </button>
         </div>
         <div className="library-tools">
           <label htmlFor="show" className="visually-hidden">
-            Show
+            {t("Show")}
           </label>
           <select id="show" value={show} onChange={(e) => set({ show: e.target.value })}>
-            <option value="ACTIVE">{library === "SELL" ? "For sale" : "Still wanted"}</option>
-            <option value="CLOSED">{library === "SELL" ? "Sold" : "Bought"}</option>
+            <option value="ACTIVE">{library === "SELL" ? t("For sale") : t("Still wanted")}</option>
+            <option value="CLOSED">{library === "SELL" ? t("Sold") : t("Bought")}</option>
           </select>
           <label htmlFor="my-sort" className="visually-hidden">
-            Sort
+            {t("Sort")}
           </label>
           <select id="my-sort" value={ordering} onChange={(e) => set({ ordering: e.target.value })}>
             {LIBRARY_SORTS.map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
           <Link to={`/profile/add?library=${library}`} className="btn btn-primary">
-            {library === "SELL" ? "Add a book to sell" : "Add to wishlist"}
+            {library === "SELL" ? t("Add a book to sell") : t("Add to wishlist")}
           </Link>
         </div>
       </div>
@@ -124,22 +127,22 @@ export default function Profile() {
           title={
             show === "CLOSED"
               ? library === "SELL"
-                ? "Nothing sold yet"
-                : "Nothing bought yet"
+                ? t("Nothing sold yet")
+                : t("Nothing bought yet")
               : library === "SELL"
-                ? "Your selling library is empty"
-                : "Your wishlist is empty"
+                ? t("Your selling library is empty")
+                : t("Your wishlist is empty")
           }
         >
           {show === "ACTIVE" && (
             <>
               <p className="muted">
                 {library === "SELL"
-                  ? "Put up the books that collect dust at home."
-                  : "Add the books you're looking for. When you trade, we match them with other readers' shelves."}
+                  ? t("Put up the books that collect dust at home.")
+                  : t("Add the books you're looking for. When you trade, we match them with other readers' shelves.")}
               </p>
               <Link to={`/profile/add?library=${library}`} className="btn btn-primary">
-                {library === "SELL" ? "Add a book to sell" : "Add to wishlist"}
+                {library === "SELL" ? t("Add a book to sell") : t("Add to wishlist")}
               </Link>
             </>
           )}
@@ -206,12 +209,16 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
           {listing.author}
         </span>
         <span className="my-book-meta">
-          {listing.is_bundle && <span className="tag tag-bundle">Bundle of {listing.book_count}</span>}
+          {listing.is_bundle && (
+            <span className="tag tag-bundle">{t("Bundle of {count}", { count: listing.book_count })}</span>
+          )}
           {listing.condition && <span className="tag">{conditionLabel(listing.condition)}</span>}
           {!active && (
             <span className="tag tag-closed">
-              {listing.status === "SOLD" ? "Sold" : "Bought"} for {formatPrice(listing.final_price)} on{" "}
-              {formatDate(listing.closed_at)}
+              {t(listing.status === "SOLD" ? N_("Sold for {price} on {date}") : N_("Bought for {price} on {date}"), {
+                price: formatPrice(listing.final_price),
+                date: formatDate(listing.closed_at),
+              })}
             </span>
           )}
         </span>
@@ -225,19 +232,19 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
         {active ? (
           <>
             <button type="button" className="btn btn-small btn-green" onClick={onClose}>
-              {listing.library === "SELL" ? "Sold" : "Bought"}
+              {listing.library === "SELL" ? t("Sold") : t("Bought")}
             </button>
             <Link to={`/listings/${listing.id}/edit`} className="btn btn-small">
-              Edit
+              {t("Edit")}
             </Link>
           </>
         ) : (
           <button type="button" className="btn btn-small" onClick={onReopen}>
-            Reopen
+            {t("Reopen")}
           </button>
         )}
         <button type="button" className="btn btn-small btn-danger" onClick={onDelete}>
-          Delete
+          {t("Delete")}
         </button>
       </div>
     </li>
@@ -259,11 +266,13 @@ function CloseDialog({ listing, onDone }) {
 
   async function submit(e) {
     e.preventDefault();
-    if (price === "" || Number(price) < 0) return setError("Enter the final price (0 or more).");
+    if (price === "" || Number(price) < 0) return setError(t("Enter the final price (0 or more)."));
     setBusy(true);
     try {
       await api.post(`/listings/${listing.id}/close/`, { final_price: price });
-      onDone(`“${listing.title}” marked as ${selling ? "sold" : "bought"}.`);
+      onDone(
+        t(selling ? N_("“{title}” marked as sold.") : N_("“{title}” marked as bought."), { title: listing.title }),
+      );
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -272,15 +281,15 @@ function CloseDialog({ listing, onDone }) {
   }
 
   return (
-    <Modal open onClose={() => onDone()} title={selling ? "Mark as sold" : "Mark as bought"}>
+    <Modal open onClose={() => onDone()} title={selling ? t("Mark as sold") : t("Mark as bought")}>
       <form onSubmit={submit}>
         <p dir="auto">
           <strong>{listing.title}</strong>
-          {listing.is_bundle && ` (bundle of ${listing.book_count})`}
+          {listing.is_bundle && ` ${t("(bundle of {count})", { count: listing.book_count })}`}
         </p>
         {error && <p className="form-error">{error}</p>}
         <div className="field">
-          <label htmlFor="final-price">{selling ? "Final selling price (₪)" : "Price you paid (₪)"}</label>
+          <label htmlFor="final-price">{selling ? t("Final selling price (₪)") : t("Price you paid (₪)")}</label>
           <input
             id="final-price"
             type="number"
@@ -291,14 +300,16 @@ function CloseDialog({ listing, onDone }) {
             value={price}
             onChange={(e) => setPrice(e.target.value)}
           />
-          <span className="hint">Counts towards your stats. You can reopen it later if the deal falls through.</span>
+          <span className="hint">
+            {t("Counts towards your stats. You can reopen it later if the deal falls through.")}
+          </span>
         </div>
         <div className="form-actions">
           <button type="button" className="btn btn-ghost" onClick={() => onDone()}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {selling ? "Mark as sold" : "Mark as bought"}
+            {selling ? t("Mark as sold") : t("Mark as bought")}
           </button>
         </div>
       </form>
@@ -315,7 +326,7 @@ function DeleteDialog({ listing, onDone }) {
     setBusy(true);
     try {
       await api.delete(`/listings/${listing.id}/`);
-      onDone(`“${listing.title}” deleted.`);
+      onDone(t("“{title}” deleted.", { title: listing.title }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -324,18 +335,18 @@ function DeleteDialog({ listing, onDone }) {
   }
 
   return (
-    <Modal open onClose={() => onDone()} title="Delete this book?">
+    <Modal open onClose={() => onDone()} title={t("Delete this book?")}>
       <p dir="auto">
-        <strong>{listing.title}</strong> and its photos will be deleted for good. This can't be undone.
+        <strong>{listing.title}</strong> {t("and its photos will be deleted for good. This can't be undone.")}
       </p>
-      {listing.status !== "ACTIVE" && <p className="muted">It also won't count in your stats anymore.</p>}
+      {listing.status !== "ACTIVE" && <p className="muted">{t("It also won't count in your stats anymore.")}</p>}
       {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button type="button" className="btn btn-ghost" onClick={() => onDone()}>
-          Keep it
+          {t("Keep it")}
         </button>
         <button type="button" className="btn btn-danger" onClick={remove} disabled={busy}>
-          Delete
+          {t("Delete")}
         </button>
       </div>
     </Modal>

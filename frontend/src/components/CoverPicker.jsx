@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api, { errorMessage } from "../api/client";
+import { translate as t } from "../i18n";
 
 /**
  * Choose a wishlist book's cover from Open Library (GET /api/covers/search/).
@@ -46,22 +47,28 @@ export default function CoverPicker({ title, author, value, onChange }) {
   return (
     <div className="cover-picker">
       {status === "idle" && (
-        <p className="muted">Type the title (and author) above and the covers will show up here.</p>
+        <p className="muted">{t("Type the title (and author) above and the covers will show up here.")}</p>
       )}
       {status === "searching" && (
         <p className="muted" role="status">
-          Looking for covers on Open Library…
+          {t("Looking for covers on Open Library…")}
         </p>
       )}
       {status === "error" && <p className="form-error">{error}</p>}
       {status === "done" && results.length === 0 && (
-        <p className="muted">No covers found. Check the title, or upload your own photo below.</p>
+        <p className="muted">{t("No covers found. Check the title, or upload your own photo below.")}</p>
       )}
 
       {(results?.length > 0 || value) && (
-        <div className="cover-options" role="radiogroup" aria-label="Choose a cover">
+        <div className="cover-options" role="radiogroup" aria-label={t("Choose a cover")}>
           {value && !chosenInResults && (
-            <CoverOption url={value} thumb={value} label="Your chosen cover" checked onPick={() => onChange(value)} />
+            <CoverOption
+              url={value}
+              thumb={value}
+              label={t("Your chosen cover")}
+              checked
+              onPick={() => onChange(value)}
+            />
           )}
           {results?.map((r) => (
             <CoverOption
@@ -77,10 +84,10 @@ export default function CoverPicker({ title, author, value, onChange }) {
       )}
       {value && (
         <button type="button" className="btn btn-ghost btn-small" onClick={() => onChange("")}>
-          No cover
+          {t("No cover")}
         </button>
       )}
-      <p className="cover-credit muted">Covers from Open Library</p>
+      <p className="cover-credit muted">{t("Covers from Open Library")}</p>
     </div>
   );
 }

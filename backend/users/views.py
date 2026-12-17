@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
+from django.utils.translation import gettext as _
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -105,7 +106,7 @@ class PlaceSearchView(generics.GenericAPIView):
     def get(self, request):
         query = request.query_params.get("q", "")
         if len(query.strip()) < 2:
-            raise ValidationError({"q": "Type at least 2 letters."})
+            raise ValidationError({"q": _("Type at least 2 letters.")})
         try:
             return Response({"results": places.search_cities(query)})
         except places.PlacesUnavailable as e:

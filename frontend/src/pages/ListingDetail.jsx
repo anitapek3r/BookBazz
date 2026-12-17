@@ -6,8 +6,9 @@ import BookCover from "../components/BookCover";
 import PhotoSlideshow from "../components/PhotoSlideshow";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
-import { conditionLabel, formatDate, formatPrice, languageLabel } from "../lib/labels";
+import { conditionLabel, formatDate, formatPrice, genreLabel, languageLabel } from "../lib/labels";
 import "../styles/listing.css";
+import { translate as t } from "../i18n";
 
 export default function ListingDetail() {
   const { id } = useParams();
@@ -60,8 +61,13 @@ export default function ListingDetail() {
           />
         ) : (
           <div className="listing-photo">
-            <BookCover src={listing.cover_url} size={120} alt={`Cover of ${listing.title}`} loading="eager" />
-            {listing.cover_url && <p className="cover-credit muted">Cover: Open Library</p>}
+            <BookCover
+              src={listing.cover_url}
+              size={120}
+              alt={t("Cover of {title}", { title: listing.title })}
+              loading="eager"
+            />
+            {listing.cover_url && <p className="cover-credit muted">{t("Cover: Open Library")}</p>}
           </div>
         )}
       </div>
@@ -69,14 +75,19 @@ export default function ListingDetail() {
       <div className="listing-info">
         <div className="listing-title-row">
           <div>
-            {listing.is_bundle && <span className="tag tag-bundle">Bundle of {listing.book_count} books</span>}
+            {listing.is_bundle && (
+              <span className="tag tag-bundle">{t("Bundle of {count} books", { count: listing.book_count })}</span>
+            )}
             <h1 dir="auto">{listing.title}</h1>
             <p className="listing-author" dir="auto">
-              by {listing.author}
+              {t("by {author}", { author: listing.author })}
             </p>
           </div>
           {listing.price != null && (
-            <span className="sticker sticker-big" aria-label={`Price ${formatPrice(listing.price)}`}>
+            <span
+              className="sticker sticker-big"
+              aria-label={t("Price {price}", { price: formatPrice(listing.price) })}
+            >
               {formatPrice(listing.price)}
             </span>
           )}
@@ -84,29 +95,30 @@ export default function ListingDetail() {
 
         {wishlist && (
           <p className="wish-note">
-            This book is on {mine ? "your" : `${listing.owner.display_name}'s`} wishlist
-            {!mine && listing.price != null && ` — they'd pay up to ${formatPrice(listing.price)}`}.
+            {mine
+              ? t("This book is on your wishlist.")
+              : t("This book is on {name}'s wishlist.", { name: listing.owner.display_name })}
           </p>
         )}
 
         <dl className="facts">
           {listing.condition && (
             <div>
-              <dt>Condition</dt>
+              <dt>{t("Condition")}</dt>
               <dd>{conditionLabel(listing.condition)}</dd>
             </div>
           )}
           <div>
-            <dt>Language</dt>
+            <dt>{t("Language")}</dt>
             <dd>{languageLabel(listing.language)}</dd>
           </div>
           <div>
-            <dt>Genres</dt>
-            <dd>{listing.genre_names.join(", ")}</dd>
+            <dt>{t("Genres")}</dt>
+            <dd>{listing.genre_names.map(genreLabel).join(", ")}</dd>
           </div>
           {listing.isbn && (
             <div>
-              <dt>ISBN</dt>
+              <dt>{t("ISBN")}</dt>
               <dd>{listing.isbn}</dd>
             </div>
           )}
@@ -114,13 +126,13 @@ export default function ListingDetail() {
 
         {listing.is_bundle && (
           <div className="bundle-contents">
-            <h2>Books in this bundle</h2>
-            <p className="muted">{wishlist ? "Wanted as a complete set." : "Sold together only."}</p>
+            <h2>{t("Books in this bundle")}</h2>
+            <p className="muted">{wishlist ? t("Wanted as a complete set.") : t("Sold together only.")}</p>
             <ol>
               {listing.bundle_items.map((b) => (
                 <li key={b.id} dir="auto">
                   {b.title}
-                  {b.author && <span className="muted"> by {b.author}</span>}
+                  {b.author && <span className="muted"> {t("by {author}", { author: b.author })}</span>}
                 </li>
               ))}
             </ol>
@@ -129,22 +141,26 @@ export default function ListingDetail() {
 
         {listing.details && (
           <div className="listing-details">
-            <h2>Details</h2>
+            <h2>{t("Details")}</h2>
             <p dir="auto">{listing.details}</p>
           </div>
         )}
 
         <div className="seller-row">
           <p>
-            {wishlist ? "Wished for by " : "Sold by "}
-            <Link to={mine ? "/profile" : `/users/${listing.owner.id}`}>
-              {mine ? "you" : listing.owner.display_name}
-            </Link>
-            <span className="muted"> on {formatDate(listing.created_at)}</span>
+            {mine ? (
+              <Link to="/profile">{wishlist ? t("You're looking for this book") : t("You're selling this book")}</Link>
+            ) : (
+              <>
+                {wishlist ? t("Wished for by") : t("Sold by")}{" "}
+                <Link to={`/users/${listing.owner.id}`}>{listing.owner.display_name}</Link>
+              </>
+            )}
+            <span className="muted"> · {formatDate(listing.created_at)}</span>
           </p>
           {!wishlist && listing.owner.pickup_cities?.length > 0 && (
             <p className="pickup-line">
-              <strong>Pickup:</strong> <span dir="auto">{listing.owner.pickup_cities.join(", ")}</span>
+              <strong>{t("Pickup:")}</strong> <span dir="auto">{listing.owner.pickup_cities.join(", ")}</span>
             </p>
           )}
           {error && <p className="form-error">{error}</p>}
@@ -152,21 +168,23 @@ export default function ListingDetail() {
             <div className="owner-actions">
               {listing.status === "ACTIVE" ? (
                 <Link to={`/listings/${listing.id}/edit`} className="btn">
-                  Edit
+                  {t("Edit")}
                 </Link>
               ) : (
                 <p className="tag tag-closed">
-                  {listing.status === "SOLD" ? "Sold" : "Bought"} for {formatPrice(listing.final_price)}
+                  {listing.status === "SOLD"
+                    ? t("Sold for {price}", { price: formatPrice(listing.final_price) })
+                    : t("Bought for {price}", { price: formatPrice(listing.final_price) })}
                 </p>
               )}
               <Link to={`/profile?library=${listing.library}`} className="btn btn-ghost">
-                Your {listing.library === "SELL" ? "selling library" : "wishlist"}
+                {listing.library === "SELL" ? t("Your selling library") : t("Your wishlist")}
               </Link>
             </div>
           ) : (
             !wishlist && (
               <button type="button" className="btn btn-primary" onClick={messageSeller} disabled={busy}>
-                {busy ? "Opening chat…" : `Message ${listing.owner.display_name}`}
+                {busy ? t("Opening chat…") : t("Message {name}", { name: listing.owner.display_name })}
               </button>
             )
           )}

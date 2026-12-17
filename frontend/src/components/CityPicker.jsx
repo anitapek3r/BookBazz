@@ -1,12 +1,13 @@
 import { useState } from "react";
 import api, { errorMessage } from "../api/client";
+import { translate as t } from "../i18n";
 
 /**
  * Find a city on OpenStreetMap (through our /api/places/search/) and pick one.
  * Searches only when you press Find (OpenStreetMap's free service asks apps not to search on every key press).
  * onPick({name, full_name, latitude, longitude})
  */
-export default function CityPicker({ onPick, id = "city-search", label = "City", busy = false }) {
+export default function CityPicker({ onPick, id = "city-search", label, busy = false }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState(null);
   const [error, setError] = useState("");
@@ -15,7 +16,7 @@ export default function CityPicker({ onPick, id = "city-search", label = "City",
   async function search(e) {
     e.preventDefault();
     if (query.trim().length < 2) {
-      setError("Type at least 2 letters.");
+      setError(t("Type at least 2 letters."));
       return;
     }
     setSearching(true);
@@ -35,22 +36,22 @@ export default function CityPicker({ onPick, id = "city-search", label = "City",
     <div className="city-picker">
       <form className="city-search" onSubmit={search} role="search">
         <label htmlFor={id} className="visually-hidden">
-          {label}
+          {label || t("City")}
         </label>
         <input
           id={id}
           type="search"
-          placeholder="Type a city, e.g. Haifa"
+          placeholder={t("Type a city, e.g. Haifa")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoComplete="off"
         />
         <button type="submit" className="btn btn-small" disabled={searching}>
-          {searching ? "Finding…" : "Find"}
+          {searching ? t("Finding…") : t("Find")}
         </button>
       </form>
       {error && <p className="form-error">{error}</p>}
-      {results && results.length === 0 && <p className="muted">No city found. Check the spelling.</p>}
+      {results && results.length === 0 && <p className="muted">{t("No city found. Check the spelling.")}</p>}
       {results && results.length > 0 && (
         <ul className="city-results">
           {results.map((city) => (
@@ -65,7 +66,7 @@ export default function CityPicker({ onPick, id = "city-search", label = "City",
           ))}
         </ul>
       )}
-      <p className="osm-credit muted">City search © OpenStreetMap contributors</p>
+      <p className="osm-credit muted">{t("City search © OpenStreetMap contributors")}</p>
     </div>
   );
 }

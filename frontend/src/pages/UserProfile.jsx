@@ -10,13 +10,14 @@ import NotFound from "./NotFound";
 import { formatDate } from "../lib/labels";
 import profilePic from "../assets/profile-pic.png";
 import "../styles/profile.css";
+import { translate as t, N_ } from "../i18n";
 
 export const LIBRARY_SORTS = [
-  ["newest", "Newest first"],
-  ["title", "Title A–Z"],
-  ["-title", "Title Z–A"],
-  ["author", "Author A–Z"],
-  ["-author", "Author Z–A"],
+  ["newest", N_("Newest first")],
+  ["title", N_("Title A–Z")],
+  ["-title", N_("Title Z–A")],
+  ["author", N_("Author A–Z")],
+  ["-author", N_("Author Z–A")],
 ];
 
 /** Someone else's public profile: their active Selling library and Buying library (wishlist). */
@@ -59,31 +60,33 @@ export default function UserProfile() {
         <img src={profilePic} alt="" className="profile-pic" />
         <div>
           <h1 dir="auto">{profile.display_name}</h1>
-          <p className="muted">Reading with BookBazz since {formatDate(profile.date_joined)}</p>
+          <p className="muted">
+            {t("Reading with BookBazz since {date}", { date: formatDate(profile.date_joined) }, profile.gender)}
+          </p>
           {profile.pickup_cities?.length > 0 && (
             <p className="pickup-line">
-              <strong>Pickup:</strong> <span dir="auto">{profile.pickup_cities.join(", ")}</span>
+              <strong>{t("Pickup:")}</strong> <span dir="auto">{profile.pickup_cities.join(", ")}</span>
             </p>
           )}
         </div>
       </header>
 
       <div className="library-bar">
-        <div className="library-tabs" role="tablist" aria-label="Libraries">
+        <div className="library-tabs" role="tablist" aria-label={t("Libraries")}>
           <button type="button" role="tab" aria-selected={library === "SELL"} onClick={() => set({ library: "SELL" })}>
-            Selling <span className="count">{profile.selling_count}</span>
+            {t("Selling")} <span className="count">{profile.selling_count}</span>
           </button>
           <button type="button" role="tab" aria-selected={library === "BUY"} onClick={() => set({ library: "BUY" })}>
-            Wishlist <span className="count">{profile.wishlist_count}</span>
+            {t("Wishlist")} <span className="count">{profile.wishlist_count}</span>
           </button>
         </div>
         <label htmlFor="library-sort" className="visually-hidden">
-          Sort
+          {t("Sort")}
         </label>
         <select id="library-sort" value={ordering} onChange={(e) => set({ ordering: e.target.value })}>
           {LIBRARY_SORTS.map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {t(label)}
             </option>
           ))}
         </select>
@@ -92,8 +95,8 @@ export default function UserProfile() {
       {!books ? (
         <Spinner />
       ) : books.results.length === 0 ? (
-        <EmptyState title={library === "SELL" ? "Nothing for sale right now" : "Their wishlist is empty"}>
-          <p className="muted">Check back later.</p>
+        <EmptyState title={library === "SELL" ? t("Nothing for sale right now") : t("Their wishlist is empty")}>
+          <p className="muted">{t("Check back later.")}</p>
         </EmptyState>
       ) : (
         <>

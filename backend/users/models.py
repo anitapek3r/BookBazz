@@ -32,9 +32,16 @@ class UserManager(BaseUserManager):
 class User(AbstractUser):
     """BookBazz user. Logs in with email + password; `display_name` is shown to others."""
 
+    class Gender(models.TextChoices):
+        # Only for grammar: Hebrew writes "you" and verbs differently for a man and a woman. "" = not chosen yet
+        # (accounts from before 2026-12-16; the site asks them once).
+        MALE = "M", "Male"
+        FEMALE = "F", "Female"
+
     username = None
     email = models.EmailField("email address", unique=True)
     display_name = models.CharField(max_length=50)
+    gender = models.CharField(max_length=1, choices=Gender.choices, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["display_name"]

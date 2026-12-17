@@ -25,7 +25,7 @@ export default [
     },
   },
   {
-    files: ["vite.config.js", "eslint.config.js"],
+    files: ["vite.config.js", "eslint.config.js", "scripts/**/*.mjs"],
     languageOptions: { globals: globals.node },
   },
   prettier, // last: turns off style rules that Prettier handles

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getLanguage, translate as t, N_ } from "../i18n";
 
 export const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
@@ -52,6 +53,7 @@ const api = axios.create({ baseURL: `${API_URL}/api` });
 
 api.interceptors.request.use((config) => {
   if (tokens.access) config.headers.Authorization = `Bearer ${tokens.access}`;
+  config.headers["Accept-Language"] = getLanguage(); // server errors and Bazz answer in the site language
   return config;
 });
 
@@ -104,9 +106,10 @@ export function mediaUrl(url) {
 }
 
 /** Turn a DRF error response into one readable sentence. */
-export function errorMessage(error, fallback = "Something went wrong. Try again.") {
+export function errorMessage(error, fallback) {
+  fallback = fallback || t("Something went wrong. Try again.");
   const data = error?.response?.data;
-  if (!error?.response) return "Can't reach the BookBazz server. Is it running?";
+  if (!error?.response) return t("Can't reach the BookBazz server. Is it running?");
   if (!data) return fallback;
   if (typeof data === "string") return fallback;
   if (data.detail) return data.detail;
@@ -116,9 +119,30 @@ export function errorMessage(error, fallback = "Something went wrong. Try again.
   return field === "non_field_errors" ? text : `${prettyField(field)}: ${text}`;
 }
 
+const FIELD_NAMES = {
+  uploaded_photos: N_("Photos"),
+  bundle_items: N_("Books in the bundle"),
+  display_name: N_("Name"),
+  email: N_("Email"),
+  password: N_("Password"),
+  title: N_("Title"),
+  author: N_("Author"),
+  condition: N_("Condition"),
+  language: N_("Language"),
+  genres: N_("Genres"),
+  price: N_("Price"),
+  final_price: N_("Final price"),
+  details: N_("Details"),
+  isbn: "ISBN",
+  image: N_("Photo"),
+  text: N_("Message"),
+  cover_url: N_("Cover"),
+  listing_id: N_("Book"),
+};
+
 function prettyField(field) {
-  const names = { uploaded_photos: "Photos", bundle_items: "Books in the bundle", display_name: "Name" };
-  return names[field] || field.charAt(0).toUpperCase() + field.slice(1).replace(/_/g, " ");
+  if (FIELD_NAMES[field]) return t(FIELD_NAMES[field]);
+  return field.charAt(0).toUpperCase() + field.slice(1).replace(/_/g, " ");
 }
 
 export default api;

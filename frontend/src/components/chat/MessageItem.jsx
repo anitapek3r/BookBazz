@@ -1,5 +1,7 @@
 import { mediaUrl } from "../../api/client";
 import { formatChatTime, formatPrice } from "../../lib/labels";
+import { noteText } from "./systemText";
+import { translate as t, N_ } from "../../i18n";
 
 /**
  * One item in the chat timeline. Text/photo bubbles for people, centred notes for system messages,
@@ -18,7 +20,7 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
         <div className="bubble">
           {message.image && (
             <a href={mediaUrl(message.image)} target="_blank" rel="noreferrer" className="bubble-photo">
-              <img src={mediaUrl(message.image)} alt="Photo sent in the chat" loading="lazy" />
+              <img src={mediaUrl(message.image)} alt={t("Photo sent in the chat")} loading="lazy" />
             </a>
           )}
           {message.text && <p dir="auto">{message.text}</p>}
@@ -31,7 +33,7 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
   if (message.kind === "SYSTEM") {
     return (
       <li className="system-note">
-        <p dir="auto">{message.text}</p>
+        <p dir={noteDir(message)}>{noteText(message.kind, message.text, message.payload)}</p>
         <time>{time}</time>
       </li>
     );
@@ -48,10 +50,10 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
           disabled={busy}
           onClick={() => onTrade("respond", { accept: true })}
         >
-          Yes, let's trade
+          {t("Yes, let's trade")}
         </button>
         <button type="button" className="btn" disabled={busy} onClick={() => onTrade("respond", { accept: false })}>
-          No
+          {t("No")}
         </button>
       </div>
     );
@@ -65,10 +67,10 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
           disabled={busy}
           onClick={() => onTrade("confirm", { approve: true })}
         >
-          Approve the trade
+          {t("Approve the trade")}
         </button>
         <button type="button" className="btn" disabled={busy} onClick={() => onTrade("confirm", { approve: false })}>
-          Reject
+          {t("Reject")}
         </button>
       </div>
     );
@@ -76,9 +78,9 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
 
   return (
     <li className={`trade-card trade-${message.kind.toLowerCase()}`}>
-      <p className="trade-card-label">{TRADE_LABELS[message.kind]}</p>
-      <p dir="auto" className="trade-card-text">
-        {message.kind === "TRADE_MATCHES" ? message.text.split("\n")[0] : message.text}
+      <p className="trade-card-label">{t(TRADE_LABELS[message.kind])}</p>
+      <p dir={noteDir(message)} className="trade-card-text">
+        {noteText(message.kind, message.text, message.payload)}
       </p>
 
       {message.kind === "TRADE_MATCHES" && (
@@ -92,9 +94,11 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
                   {m.author}
                 </span>
                 {m.in_bundle && (
-                  <span className="tag tag-bundle">Found in a bundle: {m.matched_titles.join(", ")}</span>
+                  <span className="tag tag-bundle">
+                    {t("Found in a bundle: {titles}", { titles: m.matched_titles.join(", ") })}
+                  </span>
                 )}
-                {!m.in_bundle && m.is_bundle && <span className="tag tag-bundle">Bundle</span>}
+                {!m.in_bundle && m.is_bundle && <span className="tag tag-bundle">{t("Bundle")}</span>}
               </span>
               <span className="trade-match-price">{formatPrice(m.price)}</span>
               {myTurn && trade.status === "MATCHING" && (
@@ -104,7 +108,7 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
                   disabled={busy}
                   onClick={() => onTrade("select", { listing_id: m.id })}
                 >
-                  Choose
+                  {t("Choose")}
                 </button>
               )}
             </li>
@@ -124,11 +128,17 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
 
       {message.kind === "TRADE_CONFIRMED" && (
         <div className="trade-swap">
-          <SwapSide label="Seller gives" book={message.payload.seller_gives} />
+          <SwapSide
+            label={t("{name} gives", { name: message.payload.values?.seller || t("Seller") })}
+            book={message.payload.seller_gives}
+          />
           <span className="trade-swap-arrow" aria-hidden="true">
             ⇄
           </span>
-          <SwapSide label="Buyer gives" book={message.payload.buyer_gives} />
+          <SwapSide
+            label={t("{name} gives", { name: message.payload.values?.buyer || t("Buyer") })}
+            book={message.payload.buyer_gives}
+          />
         </div>
       )}
 
@@ -138,11 +148,15 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
   );
 }
 
+// Notes written from an event are in the reader's language: follow the page direction. Older notes (stored
+// English text) decide their direction from their content.
+const noteDir = (message) => (message.payload?.event ? undefined : "auto");
+
 const TRADE_LABELS = {
-  TRADE_REQUEST: "Trade request",
-  TRADE_MATCHES: "Matching books",
-  TRADE_SELECTION: "Book chosen",
-  TRADE_CONFIRMED: "Trade agreed",
+  TRADE_REQUEST: N_("Trade request"),
+  TRADE_MATCHES: N_("Matching books"),
+  TRADE_SELECTION: N_("Book chosen"),
+  TRADE_CONFIRMED: N_("Trade agreed"),
 };
 
 function BookThumb({ book }) {
@@ -160,7 +174,7 @@ function SwapSide({ label, book }) {
     <div className="trade-swap-side">
       <span className="muted">{label}</span>
       <BookThumb book={book} />
-      <strong dir="auto">{book ? book.title : "(deleted)"}</strong>
+      <strong dir="auto">{book ? book.title : t("(deleted)")}</strong>
     </div>
   );
 }

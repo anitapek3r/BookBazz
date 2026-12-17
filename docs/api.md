@@ -5,6 +5,14 @@ In development the base URL is `http://127.0.0.1:8000`.
 
 ## Conventions
 
+- **Language**: send `Accept-Language: en` or `he` (the website does, from its language switch). Error messages and
+  Bazz's answers come back in that language; anything else falls back to English. Trade notes in chat carry
+  `payload.event` + `payload.values` (e.g. `{"event": "declined", "values": {"name": "Noa", "gender": "F"}}`) so each
+  reader's browser writes them in its own language; `text` keeps an English version. `gender` is that of `{name}`
+  (Hebrew verbs differ: דחתה / דחה).
+- **Gender** (`"M"` / `"F"`, `""` = not chosen yet, accounts from before 2026-12-16): asked at sign-up, only for
+  Hebrew grammar (אתה / את). It is part of every user summary (`{id, display_name, gender}`) and public profile.
+
 - **Auth**: log in with `POST /api/auth/login/` → `{access, refresh, user}`. Send `Authorization: Bearer <access>` on
   every other request. The access token is short-lived; get a new one with `POST /api/auth/refresh/ {refresh}`
   (the frontend does this automatically in `src/api/client.js`). Everything except register, login, refresh,
@@ -25,10 +33,10 @@ In development the base URL is `http://127.0.0.1:8000`.
 | Method | URL | Auth | Description |
 |---|---|---|---|
 | GET | `/api/health/` | – | Health check |
-| POST | `/api/auth/register/` | – | `{email, display_name, password}` → user + tokens |
+| POST | `/api/auth/register/` | – | `{email, display_name, gender: M\|F, password}` → user + tokens |
 | POST | `/api/auth/login/` | – | `{email, password}` → `{access, refresh, user}` |
 | POST | `/api/auth/refresh/` | – | `{refresh}` → new `access` token |
-| GET / PATCH | `/api/auth/me/` | Bearer | Current user / change display name |
+| GET / PATCH | `/api/auth/me/` | Bearer | Current user `{id, email, display_name, gender, date_joined}` / change display name or gender (can't be cleared) |
 | GET | `/api/genres/` | – | List of genres |
 | GET | `/api/covers/search/?title=&author=` | Bearer | Open Library covers to choose from for a wishlist book |
 | GET | `/api/listings/?library=SELL\|BUY&ordering=title\|author\|-title\|-author\|newest&status=` | Bearer | My Selling or Buying library |
@@ -85,7 +93,7 @@ In development (`DEBUG=True`) you can also log in at `/admin/` and browse the AP
 
 | Parameter | Example | Meaning |
 |---|---|---|
-| `search` | `search=two towers` | Title, series name or author — also matches books **inside bundles** |
+| `search` | `search=jrr tolkien` | Title, series name or author — also matches books **inside bundles**. Every word must match; capitals, accents and symbols are ignored (`JRR tolkien` finds "J.R.R. Tolkien", `Garcia Marquez` finds "García Márquez") |
 | `language` | `language=HE&language=RU` | EN, HE, RU, OTHER |
 | `genre` | `genre=7` | Genre id from `/api/genres/` |
 | `condition` | `condition=NEW` | NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE |
@@ -104,7 +112,7 @@ In development (`DEBUG=True`) you can also log in at `/admin/` and browse the AP
   "id": 7, "conversation": 3, "status": "MATCHING", "is_open": true,
   "waiting_for": 12,
   "initiator": 15,
-  "buyer": {"id": 15, "display_name": "Ben"}, "seller": {"id": 12, "display_name": "Sara"},
+  "buyer": {"id": 15, "display_name": "Ben", "gender": "M"}, "seller": {"id": 12, "display_name": "Sara", "gender": "F"},
   "seller_listing": {"id": 40, "title": "Dune", "...": "..."},
   "matches": [{"id": 51, "title": "The Lord of the Rings", "in_bundle": true, "matched_titles": ["The Two Towers"]}],
   "selected_listing": null,

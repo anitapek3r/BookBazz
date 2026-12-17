@@ -76,6 +76,9 @@ MAIN PAGES
 - Displays all active books and bundles listed for sale across the platform, paginated at 30 listings per page.
 
 - Search: Users can search listings by Book Title, Series Title, or Author Name.
+  (Added) Capital letters, accents and symbols don't matter: "JRR tolkien" finds "J.R.R. Tolkien" and
+  "Gabriel Garcia Marquez" finds "Gabriel García Márquez"; the book still shows the name as the seller typed it.
+  TRADE matching and Bazz compare titles the same way.
 
 - Filtering & Sorting:
 
@@ -148,3 +151,13 @@ MAIN PAGES
 
   5. If the AI isn't available (no key, or the free limit is used up), a built-in matcher suggests books with
      simple rules instead, so the feature always works.
+
+Site language (added)
+- The whole site can be used in English or in Hebrew. A button in the top bar (and on the login page) switches
+  between them; the choice is remembered in the browser. In Hebrew the layout is right-to-left.
+- Everything the site writes is translated: buttons, labels, genres, dates, error messages, the answers of Bazz and
+  the trade messages in the chat (each user sees those in their own language, even when the other user uses the
+  other language). What users write themselves (book titles, messages) is shown as written.
+- Sign up asks whether the user is male or female (can be changed on the profile; older accounts are asked once
+  after logging in). It is used only for Hebrew grammar: the site writes "את מוכרת" or "אתה מוכר" instead of
+  "את/ה מוכר/ת", and trade messages use the other person's form ("נועה דחתה", "דניאל דחה").

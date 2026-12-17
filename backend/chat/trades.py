@@ -7,13 +7,13 @@ TRADE workflow business logic (CLAUDE.md section 6). Every transition:
 Views stay thin; all rules live here and are unit-tested.
 """
 
-import re
-
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import IntegrityError, transaction
+from django.utils.translation import gettext as _
 
 from books.models import Listing
+from books.text import search_key
 
 from . import services
 from .models import Conversation, Message, TradeRequest
@@ -30,9 +30,19 @@ class NotYourTurn(TradeError):
 # --------------------------------------------------------------------------- matching
 
 
+def trade_event(what: str, who=None, **values) -> dict:
+    """What happened, as data, next to the English `text`: each reader's browser writes the sentence in its own
+    language from this (the two people in a chat may use different site languages). `who` = the user the sentence
+    is about ({name}); their gender picks the Hebrew verb form ("Noa declined" = דחתה, "Daniel declined" = דחה)."""
+    if who is not None:
+        values = {"name": who.display_name, "gender": who.gender, **values}
+    return {"event": what, "values": values}
+
+
 def normalize_title(title: str) -> str:
-    """'  The   Hobbit ' -> 'the hobbit' (case-insensitive, trimmed, inner spaces collapsed)."""
-    return re.sub(r"\s+", " ", title or "").strip().casefold()
+    """'  The   Hobbit ' -> 'thehobbit': capitals, accents, spaces and symbols ignored (books/text.py), so a wishlist
+    "Harry Potter and the Sorcerer's Stone" matches "Harry Potter and the Sorcerers Stone"."""
+    return search_key(title)
 
 
 def find_matches(buyer, seller) -> list[tuple[Listing, dict]]:
@@ -40,7 +50,7 @@ def find_matches(buyer, seller) -> list[tuple[Listing, dict]]:
     The buyer's ACTIVE Selling-library listings that the seller wants (seller's ACTIVE Buying library / wishlist).
     Returns [(listing, details)], where details = {"in_bundle": bool, "matched_titles": [...]}.
 
-    How titles are compared (normalize_title: case, spaces):
+    How titles are compared (normalize_title: capitals, accents, spaces, symbols ignored):
       single book  ↔ wished single book     same title
       bundle       ↔ wished bundle          same series name
       bundle       ↔ wished single book     a book INSIDE the bundle has that title → "match found in bundle"
@@ -144,9 +154,9 @@ def _locked(trade: TradeRequest) -> TradeRequest:
 
 def _require(trade: TradeRequest, user, *, status: str, actor_id: int, who: str) -> None:
     if user.id not in (trade.buyer_id, trade.seller_id):
-        raise TradeError("You are not part of this trade.")
+        raise TradeError(_("You are not part of this trade."))
     if trade.status != status:
-        raise TradeError(f"This trade is no longer waiting for that (it is {trade.get_status_display().lower()}).")
+        raise TradeError(_("This trade is no longer waiting for that step."))
     if user.id != actor_id:
         raise NotYourTurn(f"Only the {who} can do this.")
 
@@ -159,18 +169,18 @@ def start_trade(conversation: Conversation, user) -> TradeRequest:
     """Step 1: buyer OR seller presses TRADE. The other participant gets a Yes / No prompt."""
     listing = conversation.listing
     if listing is None:
-        raise TradeError("Trading isn't available: the book this chat was about has been deleted.")
+        raise TradeError(_("Trading isn't available: the book this chat was about has been deleted."))
     if listing.status != Listing.Status.ACTIVE:
-        raise TradeError("Trading isn't available: this book is no longer for sale.")
+        raise TradeError(_("Trading isn't available: this book is no longer for sale."))
 
     participant_ids = set(conversation.participants.values_list("user_id", flat=True))
     if user.id not in participant_ids:
-        raise TradeError("You are not part of this chat.")
+        raise TradeError(_("You are not part of this chat."))
     seller_id = listing.owner_id
     buyer_id = next(uid for uid in participant_ids if uid != seller_id)
 
     if conversation.trades.filter(status__in=TradeRequest.OPEN_STATUSES).exists():
-        raise TradeError("There is already an open trade request in this chat.")
+        raise TradeError(_("There is already an open trade request in this chat."))
     try:
         with transaction.atomic():
             trade = TradeRequest.objects.create(
@@ -181,14 +191,18 @@ def start_trade(conversation: Conversation, user) -> TradeRequest:
                 seller_listing=listing,
             )
     except IntegrityError:  # two TRADE clicks at the same moment
-        raise TradeError("There is already an open trade request in this chat.") from None
+        raise TradeError(_("There is already an open trade request in this chat.")) from None
 
     services.post_message(
         conversation,
         user,
         kind=Message.Kind.TRADE_REQUEST,
         text=f"{user.display_name} wants to trade for “{listing.title}”. Do you accept?",
-        payload={"trade_id": trade.id, "recipient_id": trade.recipient_id},
+        payload={
+            "trade_id": trade.id,
+            "recipient_id": trade.recipient_id,
+            **trade_event("request", user, title=listing.title),
+        },
     )
     _done_by(trade, user)
     _broadcast_trade(trade)
@@ -206,7 +220,9 @@ def respond(trade: TradeRequest, user, accept: bool) -> TradeRequest:
         trade.status = TradeRequest.Status.DECLINED
         trade.save(update_fields=["status", "updated_at"])
         services.post_system_message(
-            conversation, f"{user.display_name} declined the trade request.", payload={"trade_id": trade.id}
+            conversation,
+            f"{user.display_name} declined the trade request.",
+            payload={"trade_id": trade.id, **trade_event("declined", user)},
         )
         _done_by(trade, user)
         _broadcast_trade(trade)
@@ -220,7 +236,10 @@ def respond(trade: TradeRequest, user, accept: bool) -> TradeRequest:
             conversation,
             f"No matching books found: none of {trade.buyer.display_name}'s books for sale "
             f"are on {trade.seller.display_name}'s wishlist.",
-            payload={"trade_id": trade.id},
+            payload={
+                "trade_id": trade.id,
+                **trade_event("no_matches", buyer=trade.buyer.display_name, seller=trade.seller.display_name),
+            },
         )
         _done_by(trade, user)
         _broadcast_trade(trade)
@@ -245,6 +264,7 @@ def respond(trade: TradeRequest, user, accept: bool) -> TradeRequest:
         payload={
             "trade_id": trade.id,
             "matches": [{**listing_summary(listing), **details} for listing, details in matches],
+            **trade_event("matches", user, seller=trade.seller.display_name, count=len(matches)),
         },
     )
     _done_by(trade, user)
@@ -260,9 +280,9 @@ def select_book(trade: TradeRequest, user, listing_id: int) -> TradeRequest:
 
     listing = trade.matched_listings.filter(pk=listing_id).prefetch_related("photos").first()
     if listing is None:
-        raise TradeError("Choose one of the matched books.")
+        raise TradeError(_("Choose one of the matched books."))
     if listing.status != Listing.Status.ACTIVE:
-        raise TradeError("That book is no longer available. Choose another one.")
+        raise TradeError(_("That book is no longer available. Choose another one."))
 
     trade.selected_listing = listing
     trade.status = TradeRequest.Status.AWAITING_BUYER
@@ -274,7 +294,11 @@ def select_book(trade: TradeRequest, user, listing_id: int) -> TradeRequest:
         kind=Message.Kind.TRADE_SELECTION,
         text=f"{user.display_name} chose {match_label(listing, details)}. "
         f"{trade.buyer.display_name}, do you confirm the trade?",
-        payload={"trade_id": trade.id, "listing": {**listing_summary(listing), **details}},
+        payload={
+            "trade_id": trade.id,
+            "listing": {**listing_summary(listing), **details},
+            **trade_event("selection", user, buyer=trade.buyer.display_name, title=listing.title),
+        },
     )
     _done_by(trade, user)
     _broadcast_trade(trade)
@@ -291,7 +315,9 @@ def confirm(trade: TradeRequest, user, approve: bool) -> TradeRequest:
         trade.status = TradeRequest.Status.REJECTED
         trade.save(update_fields=["status", "updated_at"])
         services.post_system_message(
-            trade.conversation, f"{user.display_name} rejected the trade.", payload={"trade_id": trade.id}
+            trade.conversation,
+            f"{user.display_name} rejected the trade.",
+            payload={"trade_id": trade.id, **trade_event("rejected", user)},
         )
         _done_by(trade, user)
         _broadcast_trade(trade)
@@ -310,6 +336,7 @@ def confirm(trade: TradeRequest, user, approve: bool) -> TradeRequest:
             "trade_id": trade.id,
             "seller_gives": listing_summary(seller_gives),
             "buyer_gives": listing_summary(buyer_gives),
+            **trade_event("confirmed", seller=trade.seller.display_name, buyer=trade.buyer.display_name),
         },
     )
     _done_by(trade, user)
@@ -322,13 +349,15 @@ def cancel(trade: TradeRequest, user) -> TradeRequest:
     """Either participant can withdraw an open trade (so a chat never gets stuck)."""
     trade = _locked(trade)
     if user.id not in (trade.buyer_id, trade.seller_id):
-        raise TradeError("You are not part of this trade.")
+        raise TradeError(_("You are not part of this trade."))
     if not trade.is_open:
-        raise TradeError("This trade is already finished.")
+        raise TradeError(_("This trade is already finished."))
     trade.status = TradeRequest.Status.CANCELLED
     trade.save(update_fields=["status", "updated_at"])
     services.post_system_message(
-        trade.conversation, f"{user.display_name} cancelled the trade request.", payload={"trade_id": trade.id}
+        trade.conversation,
+        f"{user.display_name} cancelled the trade request.",
+        payload={"trade_id": trade.id, **trade_event("cancelled", user)},
     )
     _done_by(trade, user)
     _broadcast_trade(trade)

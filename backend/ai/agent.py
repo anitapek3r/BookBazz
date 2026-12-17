@@ -23,12 +23,14 @@ Result: {"source": "gemini"|"builtin", "message": str, "suggestions": [{"listing
 import json
 import logging
 import random
-import re
 from collections import Counter
 
-from django.db.models import Q
+from django.utils import translation
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from books.models import Genre, Listing
+from books.text import filter_search, search_key
 
 from . import gemini
 
@@ -39,11 +41,29 @@ LANGUAGES = ("EN", "HE", "RU", "OTHER", "ANY")
 MAX_SUGGESTIONS = 3
 MAX_SEARCHES = 4
 SEARCH_LIMIT = 12
+# Book languages as told to Gemini (always English) ...
 LANGUAGE_NAMES = {"EN": "English", "HE": "Hebrew", "RU": "Russian", "OTHER": "another language", "ANY": "any language"}
 
 
+def language_name(code: str) -> str:
+    """... and as shown to the reader, in the site language ("in {language}": "in English" / "באנגלית")."""
+    return {
+        "EN": _("English"),
+        "HE": _("Hebrew"),
+        "RU": _("Russian"),
+        "OTHER": _("another language"),
+        "ANY": _("any language"),
+    }[code]
+
+
+def genre_name(name: str) -> str:
+    """Genre names are stored in English; the reader sees them in the site language."""
+    return _(name)
+
+
 def normalize(title: str) -> str:
-    return re.sub(r"\s+", " ", (title or "")).strip().casefold()
+    """Compare titles/authors the way the Market search does (capitals, accents, symbols ignored)."""
+    return search_key(title)
 
 
 # --------------------------------------------------------------------------- taste profile
@@ -76,7 +96,9 @@ def public_profile(profile: dict) -> dict:
 
 def join_names(names) -> str:
     names = list(names)
-    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    if len(names) == 1:
+        return names[0]
+    return _("{first} and {last}").format(first=", ".join(names[:-1]), last=names[-1])
 
 
 def market_candidates(user, language: str, exclude=(), genres=()):
@@ -102,14 +124,7 @@ def search_market(
 ) -> list[dict]:
     """The agent's tool. Language and chosen genres come from the user's choice, not from the model."""
     qs = market_candidates(user, language, exclude, genres)
-    text = (text or "").strip()
-    if text:
-        qs = qs.filter(
-            Q(title__icontains=text)
-            | Q(author__icontains=text)
-            | Q(bundle_items__title__icontains=text)
-            | Q(bundle_items__author__icontains=text)
-        ).distinct()
+    qs = filter_search(qs, text)
     if genre:
         qs = qs.filter(genres__name__iexact=genre).distinct()
     bought = (profile or {}).get("_bought_titles", set())
@@ -180,7 +195,9 @@ Rules:
 - Mode "new": suggest a genre they have NOT read (not in known_genres) that still suits them; say which genre and why.
 - Never suggest a book they already bought.
 - Search a few different ways (by title from the wishlist, by genre), then call recommend with up to 3 picks.
-- Reasons: 1-2 short, warm sentences in English that mention why it fits this reader. No prices, no spoilers.
+- Write `message` and every reason in the reader's language (reply_language). In Hebrew, address the reader in the
+  singular form of reader_gender (male / female); if it is "unknown", phrase it so no gender is needed.
+- Reasons: 1-2 short, warm sentences that mention why it fits this reader. No prices, no spoilers.
 """
 
 TOOLS = [
@@ -229,6 +246,9 @@ def gemini_suggest(user, mode: str, language: str, profile: dict, exclude=(), ge
     request = {
         "mode": mode,
         "language": LANGUAGE_NAMES[language],
+        "reply_language": "Hebrew" if (translation.get_language() or "").startswith("he") else "English",
+        # grammar only (Hebrew "you" differs for a man and a woman); never the name or email
+        "reader_gender": {"M": "male", "F": "female"}.get(user.gender, "unknown"),
         "reader": public_profile(profile),
         "available_genres": list(genres) or list(Genre.objects.order_by("name").values_list("name", flat=True)),
     }
@@ -275,13 +295,13 @@ def _checked_answer(user, mode, language, profile, seen, final: dict, exclude=()
         if listing is None or listing.id in used:
             continue
         used.add(listing.id)
-        reason = str(pick.get("reason", "")).strip()[:300] or "Bazz thinks you'll like this one."
+        reason = str(pick.get("reason", "")).strip()[:300] or _("Bazz thinks you'll like this one.")
         suggestions.append({"listing": listing, "reason": reason})
         if len(suggestions) == MAX_SUGGESTIONS:
             break
     if not suggestions:
         raise gemini.AIUnavailable("Gemini made no valid picks")
-    message = str(final.get("message", "")).strip()[:300] or "Here's what I found in the Market for you:"
+    message = str(final.get("message", "")).strip()[:300] or _("Here's what I found in the Market for you:")
     return {"source": "gemini", "message": message, "suggestions": suggestions}
 
 
@@ -305,44 +325,55 @@ def builtin_suggest(user, mode: str, language: str, profile: dict, exclude=(), g
                 continue
             score = len(fresh) + 0.1
             reason = (
-                f"Something different: {fresh[0]} — a genre you haven't tried yet."
+                _("Something different: {genre} — a genre you haven't tried yet.").format(genre=genre_name(fresh[0]))
                 if fresh and known
-                else "A fresh pick from the Market to start exploring."
+                else _("A fresh pick from the Market to start exploring.")
             )
         else:
             score, reason = 0.0, ""
             wished = profile["_wished_titles"] & ({title} | inner)
             if wished:
                 score += 10
-                reason = "It's on your wishlist" + (" — inside this bundle!" if title not in wished else "!")
+                reason = (
+                    _("It's on your wishlist — inside this bundle!")
+                    if title not in wished
+                    else _("It's on your wishlist!")
+                )
             if normalize(listing.author) in profile["_wished_authors"]:
                 score += 4
-                reason = reason or f"You wished for other books by {listing.author}."
+                reason = reason or _("You wished for other books by {author}.").format(author=listing.author)
             liked = [g for g in listing_genres if counts.get(g)]
             if liked:
                 score += sum(counts[g] for g in liked)
-                reason = reason or f"You like {liked[0]} books."
+                reason = reason or _("You like {genre} books.").format(genre=genre_name(liked[0]))
             if score == 0:
                 if not genres:
                     continue
                 # the reader asked for these genres: any book in them is a fair pick, ranked after the closer ones
                 score = 0.5
-                reason = f"A {next(g for g in listing_genres if g in genres)} book, like you asked."
+                chosen = next(g for g in listing_genres if g in genres)
+                reason = _("A {genre} book, like you asked.").format(genre=genre_name(chosen))
         scored.append((score, listing, reason))
     scored.sort(key=lambda item: -item[0])
     suggestions = [{"listing": b, "reason": r} for _, b, r in scored[:MAX_SUGGESTIONS]]
-    kind = f"{join_names(genres)} " if genres else ""
+    chosen = join_names(genre_name(g) for g in genres) if genres else ""
     if suggestions:
         if mode == "new":
-            message = "Here are some genres you haven't read yet:"
+            message = _("Here are some genres you haven't read yet:")
         elif genres:
-            message = f"Here are some {kind}books for you:"
+            message = _("Here are some {genres} books for you:").format(genres=chosen)
         else:
-            message = "Based on your wishlist and favorite genres:"
+            message = _("Based on your wishlist and favorite genres:")
     elif exclude:
-        message = "That's everything I found for you for now. Try other genres or another language!"
+        message = _("That's everything I found for you for now. Try other genres or another language!")
+    elif genres:
+        message = _("I couldn't find a matching {genres} book in {language} in the Market right now.").format(
+            genres=chosen, language=language_name(language)
+        )
     else:
-        message = f"I couldn't find a matching {kind}book in {LANGUAGE_NAMES[language]} in the Market right now."
+        message = _("I couldn't find a matching book in {language} in the Market right now.").format(
+            language=language_name(language)
+        )
     return {"source": "builtin", "message": message, "suggestions": suggestions}
 
 
@@ -357,19 +388,39 @@ def random_suggest(user, language: str, genre: Genre | None, profile: dict, excl
     ids = [pk for pk, title in qs.values_list("id", "title") if normalize(title) not in profile["_bought_titles"]]
     picked = random.sample(ids, min(MAX_SUGGESTIONS, len(ids)))
     by_id = qs.in_bulk(picked)
-    kind = f"{genre.name} " if genre else ""
+    lang = language_name(language)
     suggestions = []
     for pk in picked:
         listing = by_id[pk]
-        genres = [g.name for g in listing.genres.all()]
-        reason = f"A random {genre.name} pick." if genre else f"A random pick: {', '.join(genres) or 'a surprise'}."
+        if genre:
+            reason = _("A random {genre} pick.").format(genre=genre_name(genre.name))
+        else:
+            names = ", ".join(genre_name(g.name) for g in listing.genres.all()) or _("a surprise")
+            reason = _("A random pick: {genres}.").format(genres=names)
         suggestions.append({"listing": listing, "reason": reason})
-    if suggestions:
-        message = f"Here are {len(suggestions)} random {kind}books in {LANGUAGE_NAMES[language]}:"
+    count = len(suggestions)
+    if suggestions and genre:
+        message = ngettext(
+            "Here is {count} random {genre} book in {language}:",
+            "Here are {count} random {genre} books in {language}:",
+            count,
+        ).format(count=count, genre=genre_name(genre.name), language=lang)
+    elif suggestions:
+        message = ngettext(
+            "Here is {count} random book in {language}:", "Here are {count} random books in {language}:", count
+        ).format(count=count, language=lang)
+    elif exclude and genre:
+        message = _("That's every {genre} book in {language} in the Market right now. Try another genre!").format(
+            genre=genre_name(genre.name), language=lang
+        )
     elif exclude:
-        message = f"That's every {kind}book in {LANGUAGE_NAMES[language]} in the Market right now. Try another genre!"
+        message = _("That's every book in {language} in the Market right now. Try another genre!").format(language=lang)
+    elif genre:
+        message = _("There are no {genre} books in {language} for sale right now. Try another genre!").format(
+            genre=genre_name(genre.name), language=lang
+        )
     else:
-        message = f"There are no {kind}books in {LANGUAGE_NAMES[language]} for sale right now. Try another genre!"
+        message = _("There are no books in {language} for sale right now. Try another genre!").format(language=lang)
     return {"source": "random", "message": message, "suggestions": suggestions}
 
 

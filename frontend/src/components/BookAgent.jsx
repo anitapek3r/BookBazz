@@ -3,26 +3,27 @@ import { Link } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import agentMascot from "../assets/agent-mascot.png";
 import agentMascotWave from "../assets/agent-mascot-wave.png";
-import { formatPrice, languageLabel } from "../lib/labels";
+import { formatPrice, genreLabel, languageLabel, sortGenres } from "../lib/labels";
 import BookCover from "./BookCover";
 import Mascot from "./Mascot";
+import { translate as t, N_ } from "../i18n";
 
 const MODES = [
-  ["like", "Something I'll like"],
-  ["new", "Try a new genre"],
-  ["random", "Random books"],
+  ["like", N_("Something I'll like")],
+  ["new", N_("Try a new genre")],
+  ["random", N_("Random books")],
 ];
 const LANGS = [
-  ["EN", "English"],
-  ["HE", "Hebrew"],
-  ["RU", "Russian"],
-  ["OTHER", "Other"],
-  ["ANY", "Any language"],
+  ["EN", N_("English")],
+  ["HE", N_("Hebrew")],
+  ["RU", N_("Russian")],
+  ["OTHER", N_("Other")],
+  ["ANY", N_("Any language")],
 ];
-const GREETING = {
+const greeting = () => ({
   from: "bazz",
-  text: "Hi, I'm Bazz! I can find you a book that's for sale in the Market right now. What are you in the mood for?",
-};
+  text: t("Hi, I'm Bazz! I can find you a book that's for sale in the Market right now. What are you in the mood for?"),
+});
 
 /**
  * The AI book agent, shown in its own panel on Explore My Stats. Press the waving mascot to open a small chat:
@@ -38,7 +39,7 @@ export default function BookAgent() {
   const [genre, setGenre] = useState(null); // {id, name} for "random"; null = any genre
   const [liked, setLiked] = useState([]); // genre ids picked for "like" (one or more)
   const [genres, setGenres] = useState([]);
-  const [messages, setMessages] = useState([GREETING]);
+  const [messages, setMessages] = useState(() => [greeting()]);
   const panel = useRef(null);
   const launcher = useRef(null);
   const log = useRef(null);
@@ -71,19 +72,19 @@ export default function BookAgent() {
   function chooseMode(value, label) {
     setMode(value);
     if (value === "random") {
-      say({ from: "me", text: label }, { from: "bazz", text: "Random it is! From which genre?" });
+      say({ from: "me", text: t(label) }, { from: "bazz", text: t("Random it is! From which genre?") });
       setStep("genre");
       return;
     }
     if (value === "like") {
       say(
-        { from: "me", text: label },
-        { from: "bazz", text: "Which genres are you in the mood for? Pick one or more." },
+        { from: "me", text: t(label) },
+        { from: "bazz", text: t("Which genres are you in the mood for? Pick one or more.") },
       );
       setStep("genres");
       return;
     }
-    say({ from: "me", text: label }, { from: "bazz", text: "In what language do you want the book?" });
+    say({ from: "me", text: t(label) }, { from: "bazz", text: t("In what language do you want the book?") });
     setStep("language");
   }
 
@@ -92,19 +93,22 @@ export default function BookAgent() {
   }
 
   function confirmLiked() {
-    const names = genres.filter((g) => liked.includes(g.id)).map((g) => g.name);
-    say({ from: "me", text: names.join(", ") }, { from: "bazz", text: "And in what language?" });
+    const names = genres.filter((g) => liked.includes(g.id)).map((g) => genreLabel(g.name));
+    say({ from: "me", text: names.join(", ") }, { from: "bazz", text: t("And in what language?") });
     setStep("language");
   }
 
   function chooseGenre(chosen) {
     setGenre(chosen);
-    say({ from: "me", text: chosen ? chosen.name : "Any genre" }, { from: "bazz", text: "And in what language?" });
+    say(
+      { from: "me", text: chosen ? genreLabel(chosen.name) : t("Any genre") },
+      { from: "bazz", text: t("And in what language?") },
+    );
     setStep("language");
   }
 
   async function chooseLanguage(language, label, chosenMode = mode, more = false) {
-    say({ from: "me", text: label });
+    say({ from: "me", text: t(label) });
     setStep("loading");
     // "Show me more": skip every book Bazz already showed in this chat
     const exclude = more ? messages.flatMap((m) => (m.suggestions || []).map((s) => s.listing.id)) : [];
@@ -121,7 +125,11 @@ export default function BookAgent() {
         language,
       });
     } catch (err) {
-      say({ from: "bazz", text: `Oops, something went wrong: ${errorMessage(err)}`, retry: { language, label } });
+      say({
+        from: "bazz",
+        text: t("Oops, something went wrong: {error}", { error: errorMessage(err) }),
+        retry: { language, label },
+      });
     }
     setStep("done");
   }
@@ -130,12 +138,12 @@ export default function BookAgent() {
     setMode(null);
     setGenre(null);
     setLiked([]);
-    setMessages([GREETING]);
+    setMessages([greeting()]);
     setStep("mode");
   }
 
   return (
-    <section className="panel agent-slot" aria-label="Bazz, the book agent">
+    <section className="panel agent-slot" aria-label={t("Bazz, the book agent")}>
       {!open ? (
         <button
           ref={launcher}
@@ -151,8 +159,8 @@ export default function BookAgent() {
             <img className="wave-b" src={agentMascotWave} alt="" draggable="false" />
           </span>
           <span className="agent-launcher-text">
-            <strong>Ask Bazz for help</strong>
-            <span className="muted">Bazz will pick and recommend you books from the market</span>
+            <strong>{t("Ask Bazz for help")}</strong>
+            <span className="muted">{t("Bazz will pick and recommend you books from the market")}</span>
           </span>
         </button>
       ) : (
@@ -161,17 +169,17 @@ export default function BookAgent() {
           ref={panel}
           className="agent-panel"
           role="dialog"
-          aria-label="Bazz, the book agent"
+          aria-label={t("Bazz, the book agent")}
           tabIndex={-1}
           onKeyDown={(e) => e.key === "Escape" && close()}
         >
           <header className="agent-head">
             <Mascot size={40} />
             <div>
-              <h2>Bazz</h2>
-              <p>Finds books for sale in the Market</p>
+              <h2>{t("Bazz")}</h2>
+              <p>{t("Finds books for sale in the Market")}</p>
             </div>
-            <button type="button" className="btn btn-ghost btn-small" onClick={close} aria-label="Close the chat">
+            <button type="button" className="btn btn-ghost btn-small" onClick={close} aria-label={t("Close the chat")}>
               ✕
             </button>
           </header>
@@ -191,13 +199,13 @@ export default function BookAgent() {
             {step === "mode" &&
               MODES.map(([value, label]) => (
                 <button key={value} type="button" className="btn btn-small" onClick={() => chooseMode(value, label)}>
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             {step === "genres" && (
               <div className="agent-genre-picker">
-                <div className="agent-genre-chips" role="group" aria-label="Genres">
-                  {genres.map((g) => (
+                <div className="agent-genre-chips" role="group" aria-label={t("Genres")}>
+                  {sortGenres(genres).map((g) => (
                     <button
                       key={g.id}
                       type="button"
@@ -205,7 +213,7 @@ export default function BookAgent() {
                       aria-pressed={liked.includes(g.id)}
                       onClick={() => toggleLiked(g.id)}
                     >
-                      {g.name}
+                      {genreLabel(g.name)}
                     </button>
                   ))}
                 </div>
@@ -215,7 +223,7 @@ export default function BookAgent() {
                   onClick={confirmLiked}
                   disabled={liked.length === 0}
                 >
-                  {liked.length ? `Next (${liked.length})` : "Pick at least one"}
+                  {liked.length ? t("Next ({count})", { count: liked.length }) : t("Pick at least one")}
                 </button>
               </div>
             )}
@@ -226,17 +234,17 @@ export default function BookAgent() {
                 </button>
                 <select
                   className="agent-genre-select"
-                  aria-label="Choose a genre"
+                  aria-label={t("Choose a genre")}
                   value=""
                   onChange={(e) => {
                     const chosen = genres.find((g) => String(g.id) === e.target.value);
                     if (chosen) chooseGenre(chosen);
                   }}
                 >
-                  <option value="">Choose a genre…</option>
-                  {genres.map((g) => (
+                  <option value="">{t("Choose a genre…")}</option>
+                  {sortGenres(genres).map((g) => (
                     <option key={g.id} value={g.id}>
-                      {g.name}
+                      {genreLabel(g.name)}
                     </option>
                   ))}
                 </select>
@@ -250,7 +258,7 @@ export default function BookAgent() {
                   className="btn btn-small"
                   onClick={() => chooseLanguage(value, label)}
                 >
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             {step === "done" && (
@@ -264,10 +272,10 @@ export default function BookAgent() {
                   }}
                   disabled={!messages.some((m) => m.language)}
                 >
-                  Show me more
+                  {t("Show me more")}
                 </button>
                 <button type="button" className="btn btn-small" onClick={restart}>
-                  Start over
+                  {t("Start over")}
                 </button>
               </>
             )}
@@ -281,7 +289,7 @@ export default function BookAgent() {
 function AgentMessage({ message, onRetry }) {
   return (
     <div className={`agent-msg from-${message.from}`}>
-      <p dir="auto">{message.text}</p>
+      <p>{message.text}</p>
       {message.suggestions?.length > 0 && (
         <ul className="agent-picks">
           {message.suggestions.map(({ listing, reason }) => (
@@ -294,11 +302,9 @@ function AgentMessage({ message, onRetry }) {
                   <strong dir="auto">{listing.title}</strong>
                   <span className="muted" dir="auto">
                     {listing.author}, {languageLabel(listing.language)}
-                    {listing.is_bundle && `, bundle of ${listing.book_count}`}
+                    {listing.is_bundle && `, ${t("bundle of {count}", { count: listing.book_count })}`}
                   </span>
-                  <span className="agent-reason" dir="auto">
-                    {reason}
-                  </span>
+                  <span className="agent-reason">{reason}</span>
                 </span>
                 <span className="agent-pick-price">{formatPrice(listing.price)}</span>
               </Link>
@@ -309,15 +315,15 @@ function AgentMessage({ message, onRetry }) {
       {message.source && (
         <p className="agent-source muted">
           {message.source === "gemini"
-            ? "Picked by Gemini AI from the Market"
+            ? t("Picked by Gemini AI from the Market")
             : message.source === "random"
-              ? "Picked at random from the Market"
-              : "Picked by Bazz's built-in matcher"}
+              ? t("Picked at random from the Market")
+              : t("Picked by Bazz's built-in matcher")}
         </p>
       )}
       {message.retry && (
         <button type="button" className="btn btn-small" onClick={onRetry}>
-          Try again
+          {t("Try again")}
         </button>
       )}
     </div>

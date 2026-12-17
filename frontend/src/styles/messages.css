@@ -6,12 +6,12 @@
   height: calc(100dvh - var(--top));
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
-  border-left: var(--line);
-  border-right: var(--line);
+  border-inline-start: var(--line);
+  border-inline-end: var(--line);
   background: var(--paper);
 }
 .messages-list {
-  border-right: var(--line);
+  border-inline-end: var(--line);
   overflow-y: auto;
   background: var(--cream);
 }
@@ -132,13 +132,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.chat-head-cover {
-  width: 34px;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
-  border: 2px solid var(--ink);
-  border-radius: 2px 5px 5px 2px;
-}
 .chat-head-actions {
   display: flex;
   align-items: center;
@@ -204,7 +197,7 @@
   margin-top: 0.2rem;
   font-size: 0.7rem;
   color: var(--muted);
-  text-align: right;
+  text-align: end;
 }
 .bubble-photo img {
   max-height: 280px;
@@ -373,7 +366,7 @@
     display: none;
   }
   .messages-list {
-    border-right: 0;
+    border-inline-end: 0;
   }
   .chat-back {
     display: inline;
@@ -381,9 +374,6 @@
   .chat-head {
     padding: 0.6rem 0.75rem;
     gap: 0.6rem;
-  }
-  .chat-head-cover {
-    display: none;
   }
   .chat-head-actions .btn-ghost {
     padding: 0.3rem;

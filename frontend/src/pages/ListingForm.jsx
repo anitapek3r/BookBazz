@@ -4,8 +4,9 @@ import api, { errorMessage, mediaUrl } from "../api/client";
 import CoverPicker from "../components/CoverPicker";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
-import { CONDITIONS, LANGUAGES } from "../lib/labels";
+import { CONDITIONS, LANGUAGES, conditionLabel, genreLabel, languageLabel, sortGenres } from "../lib/labels";
 import "../styles/form.css";
+import { N_, translate as t } from "../i18n";
 
 // The barcode library is big (~370 KB): only download it when someone opens the scanner.
 const IsbnScanner = lazy(() => import("../components/IsbnScanner"));
@@ -112,12 +113,14 @@ export default function ListingForm() {
       genres: book.genre_ids?.length ? book.genre_ids : f.genres,
     }));
     if (wishlist) {
-      setNotice(`Filled in from the barcode: “${book.title}”. Now choose its cover below.`);
+      setNotice(t("Filled in from the barcode: “{title}”. Now choose its cover below.", { title: book.title }));
       return; // the wishlist has no Details text
     }
-    setNotice(`Filled in from the barcode: “${book.title}”. Check the details and add your own photos.`);
+    setNotice(
+      t("Filled in from the barcode: “{title}”. Check the details and add your own photos.", { title: book.title }),
+    );
     // Then ask for a short "Details" text written from the book's description (AI if available).
-    setDetailsNote("Writing the details from the book's description…");
+    setDetailsNote(t("Writing the details from the book's description…"));
     api
       .get(`/isbn/${book.isbn}/details/`)
       .then(({ data }) => {
@@ -132,8 +135,8 @@ export default function ListingForm() {
         setForm((f) => ({ ...f, details: data.details }));
         setDetailsNote(
           data.source === "gemini"
-            ? "Written by AI from the book's description. Edit it as you like."
-            : "Taken from the book's description. Edit it as you like.",
+            ? t("Written by AI from the book's description. Edit it as you like.")
+            : t("Taken from the book's description. Edit it as you like."),
         );
       })
       .catch(() => setDetailsNote(""));
@@ -156,8 +159,9 @@ export default function ListingForm() {
   // ---------------------------------------------------------------- photos
   function checkFiles(files) {
     const tooBig = files.find((f) => f.size > MAX_MB * 1024 * 1024);
-    if (tooBig) return `“${tooBig.name}” is bigger than ${MAX_MB} MB.`;
-    if (photoCount + files.length > MAX_PHOTOS) return `A listing can have at most ${MAX_PHOTOS} photos.`;
+    if (tooBig) return t("“{name}” is bigger than {mb} MB.", { name: tooBig.name, mb: MAX_MB });
+    if (photoCount + files.length > MAX_PHOTOS)
+      return t("A listing can have at most {max} photos.", { max: MAX_PHOTOS });
     return "";
   }
 
@@ -182,7 +186,7 @@ export default function ListingForm() {
         setSavedPhotos((p) => [...p, res.data]);
       }
     } catch (err) {
-      setError(errorMessage(err, "Couldn't upload the photo."));
+      setError(errorMessage(err, t("Couldn't upload the photo.")));
     } finally {
       setBusy(false);
     }
@@ -194,7 +198,7 @@ export default function ListingForm() {
       return;
     }
     if (!wishlist && savedPhotos.length <= 1)
-      return setError("A book for sale needs at least one photo. Add another before removing this one.");
+      return setError(t("A book for sale needs at least one photo. Add another before removing this one."));
     setBusy(true);
     try {
       await api.delete(`/listings/${id}/photos/${savedPhotos[index].id}/`);
@@ -208,15 +212,15 @@ export default function ListingForm() {
 
   // ---------------------------------------------------------------- submit
   function validate() {
-    if (!form.title.trim()) return form.is_bundle ? "Enter the series name." : "Enter the title.";
-    if (!form.author.trim()) return "Enter the author.";
+    if (!form.title.trim()) return form.is_bundle ? t("Enter the series name.") : t("Enter the title.");
+    if (!form.author.trim()) return t("Enter the author.");
     if (form.is_bundle && form.bundle_items.filter((b) => b.title.trim()).length < 2)
-      return "A bundle needs at least 2 books. Enter their titles.";
-    if (!wishlist && !form.condition) return "Choose the condition.";
-    if (!form.language) return "Choose the language.";
-    if (!form.genres.length) return "Choose at least one genre.";
-    if (!wishlist && (form.price === "" || Number(form.price) < 0)) return "Enter a price (0 or more).";
-    if (!wishlist && photoCount < 1) return "Add at least one photo of your copy.";
+      return t("A bundle needs at least 2 books. Enter their titles.");
+    if (!wishlist && !form.condition) return t("Choose the condition.");
+    if (!form.language) return t("Choose the language.");
+    if (!form.genres.length) return t("Choose at least one genre.");
+    if (!wishlist && (form.price === "" || Number(form.price) < 0)) return t("Enter a price (0 or more).");
+    if (!wishlist && photoCount < 1) return t("Add at least one photo of your copy.");
     return "";
   }
 
@@ -273,7 +277,7 @@ export default function ListingForm() {
       }
       navigate(`/listings/${listingId}`);
     } catch (err) {
-      setError(errorMessage(err, "Couldn't save the book."));
+      setError(errorMessage(err, t("Couldn't save the book.")));
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setBusy(false);
@@ -285,10 +289,14 @@ export default function ListingForm() {
   if (editing && form.status && form.status !== "ACTIVE") {
     return (
       <div className="page form-page">
-        <h1>This book is closed</h1>
-        <p>It's marked as {form.status === "SOLD" ? "sold" : "bought"}. Reopen it from your profile to edit it.</p>
+        <h1>{t("This book is closed")}</h1>
+        <p>
+          {form.status === "SOLD"
+            ? t("It's marked as sold. Reopen it from your profile to edit it.")
+            : t("It's marked as bought. Reopen it from your profile to edit it.")}
+        </p>
         <Link to="/profile" className="btn">
-          Back to your profile
+          {t("Back to your profile")}
         </Link>
       </div>
     );
@@ -301,9 +309,12 @@ export default function ListingForm() {
   return (
     <div className="page form-page">
       <Link to="/profile" className="back-link">
-        ← Your profile
+        <span className="arrow" aria-hidden="true">
+          ←
+        </span>{" "}
+        {t("Your profile")}
       </Link>
-      <h1>{editing ? "Edit book" : wishlist ? "Add a book to your wishlist" : "Add a book to sell"}</h1>
+      <h1>{editing ? t("Edit book") : wishlist ? t("Add a book to your wishlist") : t("Add a book to sell")}</h1>
 
       {error && (
         <p className="form-error" role="alert">
@@ -320,10 +331,10 @@ export default function ListingForm() {
         {!editing && (
           <section className="panel form-section">
             <fieldset className="choice-row">
-              <legend>Which library?</legend>
+              <legend>{t("Which library?")}</legend>
               {[
-                ["SELL", "Selling library", "Books you sell"],
-                ["BUY", "Wishlist", "Books you want to buy"],
+                ["SELL", N_("Selling library"), N_("Books you sell")],
+                ["BUY", N_("Wishlist"), N_("Books you want to buy")],
               ].map(([value, label, hint]) => (
                 <label key={value} className={`choice ${form.library === value ? "selected" : ""}`}>
                   <input
@@ -335,18 +346,18 @@ export default function ListingForm() {
                       setForm((f) => ({ ...f, library: value, is_bundle: value === "BUY" ? false : f.is_bundle }))
                     }
                   />
-                  <span className="choice-label">{label}</span>
-                  <span className="choice-hint">{hint}</span>
+                  <span className="choice-label">{t(label)}</span>
+                  <span className="choice-hint">{t(hint)}</span>
                 </label>
               ))}
             </fieldset>
 
             {!wishlist && (
               <fieldset className="choice-row">
-                <legend>One book or a bundle?</legend>
+                <legend>{t("One book or a bundle?")}</legend>
                 {[
-                  [false, "One book", ""],
-                  [true, "Bundle", "A series or set, sold together only"],
+                  [false, N_("One book"), ""],
+                  [true, N_("Bundle"), N_("A series or set, sold together only")],
                 ].map(([value, label, hint]) => (
                   <label key={label} className={`choice ${form.is_bundle === value ? "selected" : ""}`}>
                     <input
@@ -355,8 +366,8 @@ export default function ListingForm() {
                       checked={form.is_bundle === value}
                       onChange={() => set("is_bundle", value)}
                     />
-                    <span className="choice-label">{label}</span>
-                    {hint && <span className="choice-hint">{hint}</span>}
+                    <span className="choice-label">{t(label)}</span>
+                    {hint && <span className="choice-hint">{t(hint)}</span>}
                   </label>
                 ))}
               </fieldset>
@@ -366,16 +377,16 @@ export default function ListingForm() {
 
         <section className="panel form-section">
           <div className="section-head">
-            <h2>{form.is_bundle ? "The series" : "The book"}</h2>
+            <h2>{form.is_bundle ? t("The series") : t("The book")}</h2>
             {!form.is_bundle && (
               <button type="button" className="btn btn-small" onClick={() => setScannerOpen(true)}>
-                Scan barcode
+                {t("Scan barcode")}
               </button>
             )}
           </div>
 
           <div className="field">
-            <label htmlFor="title">{form.is_bundle ? "Series name" : "Title"}</label>
+            <label htmlFor="title">{form.is_bundle ? t("Series name") : t("Title")}</label>
             <input
               id="title"
               name="title"
@@ -387,7 +398,7 @@ export default function ListingForm() {
             />
           </div>
           <div className="field">
-            <label htmlFor="author">Author</label>
+            <label htmlFor="author">{t("Author")}</label>
             <input
               id="author"
               name="author"
@@ -401,7 +412,7 @@ export default function ListingForm() {
 
           {form.is_bundle && (
             <fieldset className="field bundle-items">
-              <legend>Books in the bundle (at least 2)</legend>
+              <legend>{t("Books in the bundle (at least 2)")}</legend>
               {form.bundle_items.map((b, i) => (
                 <div className="bundle-row" key={i}>
                   <span className="bundle-num" aria-hidden="true">
@@ -410,23 +421,23 @@ export default function ListingForm() {
                   <input
                     type="text"
                     dir="auto"
-                    aria-label={`Book ${i + 1} title`}
-                    placeholder="Title"
+                    aria-label={t("Book {n} title", { n: i + 1 })}
+                    placeholder={t("Title")}
                     value={b.title}
                     onChange={(e) => setBundleItem(i, "title", e.target.value)}
                   />
                   <input
                     type="text"
                     dir="auto"
-                    aria-label={`Book ${i + 1} author (optional)`}
-                    placeholder="Author (optional)"
+                    aria-label={t("Book {n} author (optional)", { n: i + 1 })}
+                    placeholder={t("Author (optional)")}
                     value={b.author}
                     onChange={(e) => setBundleItem(i, "author", e.target.value)}
                   />
                   <button
                     type="button"
                     className="btn btn-ghost btn-small"
-                    aria-label={`Remove book ${i + 1}`}
+                    aria-label={t("Remove book {n}", { n: i + 1 })}
                     disabled={form.bundle_items.length <= 2}
                     onClick={() => removeBundleItem(i)}
                   >
@@ -435,7 +446,7 @@ export default function ListingForm() {
                 </div>
               ))}
               <button type="button" className="btn btn-small" onClick={addBundleItem}>
-                Add another book
+                {t("Add another book")}
               </button>
             </fieldset>
           )}
@@ -443,31 +454,31 @@ export default function ListingForm() {
           <div className="field-row">
             {!wishlist && (
               <div className="field">
-                <label htmlFor="condition">Condition</label>
+                <label htmlFor="condition">{t("Condition")}</label>
                 <select id="condition" name="condition" value={form.condition} onChange={onField}>
-                  <option value="">Choose…</option>
-                  {CONDITIONS.map(([v, l]) => (
+                  <option value="">{t("Choose…")}</option>
+                  {CONDITIONS.map(([v]) => (
                     <option key={v} value={v}>
-                      {l}
+                      {conditionLabel(v)}
                     </option>
                   ))}
                 </select>
               </div>
             )}
             <div className="field">
-              <label htmlFor="language">Language</label>
+              <label htmlFor="language">{t("Language")}</label>
               <select id="language" name="language" value={form.language} onChange={onField}>
-                <option value="">Choose…</option>
-                {LANGUAGES.map(([v, l]) => (
+                <option value="">{t("Choose…")}</option>
+                {LANGUAGES.map(([v]) => (
                   <option key={v} value={v}>
-                    {l}
+                    {languageLabel(v)}
                   </option>
                 ))}
               </select>
             </div>
             {!wishlist && (
               <div className="field">
-                <label htmlFor="price">Price (₪)</label>
+                <label htmlFor="price">{t("Price (₪)")}</label>
                 <input
                   id="price"
                   name="price"
@@ -483,12 +494,12 @@ export default function ListingForm() {
           </div>
 
           <fieldset className="field">
-            <legend>Genres (choose at least one)</legend>
+            <legend>{t("Genres (choose at least one)")}</legend>
             <div className="genre-chips">
-              {genres.map((g) => (
+              {sortGenres(genres).map((g) => (
                 <label key={g.id} className={`chip ${genreSet.has(g.id) ? "on" : ""}`}>
                   <input type="checkbox" checked={genreSet.has(g.id)} onChange={() => toggleGenre(g.id)} />
-                  {g.name}
+                  {genreLabel(g.name)}
                 </label>
               ))}
             </div>
@@ -496,7 +507,7 @@ export default function ListingForm() {
 
           {!form.is_bundle && !wishlist && (
             <div className="field">
-              <label htmlFor="isbn">ISBN (optional)</label>
+              <label htmlFor="isbn">{t("ISBN (optional)")}</label>
               <input
                 id="isbn"
                 name="isbn"
@@ -511,15 +522,15 @@ export default function ListingForm() {
 
           {!wishlist && (
             <div className="field">
-              <label htmlFor="details">Details (optional)</label>
+              <label htmlFor="details">{t("Details (optional)")}</label>
               <textarea
                 id="details"
                 name="details"
                 dir="auto"
                 placeholder={
                   wishlist
-                    ? "Edition, cover, anything you're looking for"
-                    : "Edition, marks, missing pages, signed copy…"
+                    ? t("Edition, cover, anything you're looking for")
+                    : t("Edition, marks, missing pages, signed copy…")
                 }
                 value={form.details}
                 onChange={onField}
@@ -537,7 +548,7 @@ export default function ListingForm() {
         {wishlist && (
           <section className="panel form-section">
             <div className="section-head">
-              <h2>Cover</h2>
+              <h2>{t("Cover")}</h2>
             </div>
             <CoverPicker
               title={form.title}
@@ -550,25 +561,26 @@ export default function ListingForm() {
 
         <section className="panel form-section">
           <div className="section-head">
-            <h2>{wishlist ? "Or upload your own cover photo" : "Photos"}</h2>
-            <span className="muted">
-              {photoCount} of {MAX_PHOTOS}
-            </span>
+            <h2>{wishlist ? t("Or upload your own cover photo") : t("Photos")}</h2>
+            <span className="muted">{t("{n} of {max}", { n: photoCount, max: MAX_PHOTOS })}</span>
           </div>
           <p className="hint">
             {wishlist
-              ? `Optional, if none of the covers above fit. Max ${MAX_MB} MB.`
-              : `At least 1, up to ${MAX_PHOTOS}. The first photo is the cover. Max ${MAX_MB} MB each.`}
+              ? t("Optional, if none of the covers above fit. Max {mb} MB.", { mb: MAX_MB })
+              : t("At least 1, up to {max}. The first photo is the cover. Max {mb} MB each.", {
+                  max: MAX_PHOTOS,
+                  mb: MAX_MB,
+                })}
           </p>
           <div className="photo-grid">
             {photos.map((p, i) => (
               <figure key={p.key} className="photo-tile">
-                <img src={p.url} alt={`Photo ${i + 1}`} />
-                {i === 0 && <figcaption className="tag">Cover</figcaption>}
+                <img src={p.url} alt={t("Photo {n}", { n: i + 1 })} />
+                {i === 0 && <figcaption className="tag">{t("Cover")}</figcaption>}
                 <button
                   type="button"
                   className="photo-remove"
-                  aria-label={`Remove photo ${i + 1}`}
+                  aria-label={t("Remove photo {n}", { n: i + 1 })}
                   onClick={() => removePhoto(i)}
                   disabled={busy}
                 >
@@ -579,7 +591,7 @@ export default function ListingForm() {
             {photoCount < MAX_PHOTOS && (
               <label className="photo-add">
                 <span aria-hidden="true">＋</span>
-                Add photos
+                {t("Add photos")}
                 <input type="file" accept="image/*" multiple onChange={addPhotos} hidden />
               </label>
             )}
@@ -588,10 +600,10 @@ export default function ListingForm() {
 
         <div className="form-actions">
           <Link to="/profile" className="btn btn-ghost">
-            Cancel
+            {t("Cancel")}
           </Link>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? "Saving…" : editing ? "Save changes" : wishlist ? "Add to wishlist" : "Put up for sale"}
+            {busy ? t("Saving…") : editing ? t("Save changes") : wishlist ? t("Add to wishlist") : t("Put up for sale")}
           </button>
         </div>
       </form>

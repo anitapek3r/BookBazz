@@ -6,7 +6,7 @@
 
 .landing-hero {
   background: var(--leaf);
-  border-right: var(--line);
+  border-inline-end: var(--line);
   color: var(--cream);
   display: grid;
   align-items: center;
@@ -28,7 +28,7 @@
 .landing-title .wordmark {
   /* the "B" has built-in space on its left (0.058em in Lilita One): pull it back so the logo
      starts on the same left edge as the text and the lines below */
-  margin-left: -0.058em;
+  margin-inline-start: -0.058em;
 }
 .landing-lead {
   font-size: var(--t-lg);
@@ -51,9 +51,15 @@
 }
 
 .landing-form-side {
+  position: relative;
   display: grid;
   place-items: center;
   padding: 3rem 1.25rem;
+}
+.landing-lang {
+  position: absolute;
+  top: 1rem;
+  inset-inline-end: 1rem;
 }
 .auth-card {
   width: 100%;
@@ -93,7 +99,7 @@
     grid-template-columns: 1fr;
   }
   .landing-hero {
-    border-right: 0;
+    border-inline-end: 0;
     border-bottom: var(--line);
     padding-top: 2rem;
     padding-bottom: 2.5rem;

@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { mediaUrl } from "../api/client";
+import { translate as t } from "../i18n";
 
 function Chevron({ direction }) {
   return (
@@ -28,15 +29,14 @@ export default function PhotoSlideshow({ photos, index, onChange, title }) {
   const go = (step) => onChange((index + step + count) % count);
   const many = count > 1;
 
+  // In Hebrew (right-to-left) "previous" is on the right, so the arrow keys and swipes flip too.
+  const rtl = () => document.documentElement.dir === "rtl";
+
   function onKeyDown(e) {
-    if (!many) return;
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      go(-1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      go(1);
-    }
+    if (!many || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault();
+    const towardsEnd = e.key === "ArrowRight" ? !rtl() : rtl();
+    go(towardsEnd ? 1 : -1);
   }
 
   function onPointerDown(e) {
@@ -47,7 +47,9 @@ export default function PhotoSlideshow({ photos, index, onChange, title }) {
     if (swipeStart.current === null) return;
     const dx = e.clientX - swipeStart.current;
     swipeStart.current = null;
-    if (many && Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+    if (!many || Math.abs(dx) <= 40) return;
+    const swipedLeft = dx < 0;
+    go(swipedLeft !== rtl() ? 1 : -1); // LTR: swipe left = next; RTL: swipe left = previous
   }
 
   return (
@@ -56,36 +58,45 @@ export default function PhotoSlideshow({ photos, index, onChange, title }) {
         className="listing-photo slideshow"
         role="region"
         aria-roledescription="slideshow"
-        aria-label={`Photos of ${title}`}
+        aria-label={t("Photos of {title}", { title })}
         tabIndex={many ? 0 : undefined}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => (swipeStart.current = null)}
       >
-        <img src={mediaUrl(photos[index].image)} alt={`Photo ${index + 1} of ${count}: ${title}`} draggable="false" />
+        <img
+          src={mediaUrl(photos[index].image)}
+          alt={t("Photo {n} of {count}: {title}", { n: index + 1, count, title })}
+          draggable="false"
+        />
         {many && (
           <>
-            <button type="button" className="slide-arrow slide-prev" onClick={() => go(-1)} aria-label="Previous photo">
+            <button
+              type="button"
+              className="slide-arrow slide-prev"
+              onClick={() => go(-1)}
+              aria-label={t("Previous photo")}
+            >
               <Chevron direction="left" />
             </button>
-            <button type="button" className="slide-arrow slide-next" onClick={() => go(1)} aria-label="Next photo">
+            <button type="button" className="slide-arrow slide-next" onClick={() => go(1)} aria-label={t("Next photo")}>
               <Chevron direction="right" />
             </button>
-            <span className="slide-count" aria-live="polite">
+            <span className="slide-count" aria-live="polite" dir="ltr">
               {index + 1} / {count}
             </span>
           </>
         )}
       </div>
       {many && (
-        <div className="listing-thumbs" role="group" aria-label="Choose a photo">
+        <div className="listing-thumbs" role="group" aria-label={t("Choose a photo")}>
           {photos.map((p, i) => (
             <button
               key={p.id}
               type="button"
               className={i === index ? "active" : ""}
-              aria-label={`Show photo ${i + 1}`}
+              aria-label={t("Show photo {n}", { n: i + 1 })}
               aria-pressed={i === index}
               onClick={() => onChange(i)}
             >

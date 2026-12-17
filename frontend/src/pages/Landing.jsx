@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { errorMessage } from "../api/client";
+import GenderChoice from "../components/GenderChoice";
 import { useAuth } from "../auth/AuthContext";
+import LanguageSwitch from "../components/LanguageSwitch";
 import Wordmark from "../components/Wordmark";
 import "../styles/landing.css";
+import { translate as t } from "../i18n";
 
 export default function Landing() {
   const [mode, setMode] = useState("login"); // "login" | "signup"
-  const [form, setForm] = useState({ display_name: "", email: "", password: "" });
+  const [form, setForm] = useState({ display_name: "", email: "", password: "", gender: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   // The mascot hides its face while the password box is focused (typing) or under the mouse.
@@ -25,10 +28,15 @@ export default function Landing() {
     setBusy(true);
     try {
       if (mode === "login") await login(form.email, form.password);
-      else await register(form.display_name, form.email, form.password);
+      else if (!form.gender) {
+        setError(t("Choose male or female."));
+        return;
+      } else await register(form.display_name, form.email, form.password, form.gender);
       navigate(location.state?.from || "/market", { replace: true });
     } catch (err) {
-      setError(err.response?.status === 401 ? "Wrong email or password." : errorMessage(err, "Couldn't sign you in."));
+      setError(
+        err.response?.status === 401 ? t("Wrong email or password.") : errorMessage(err, t("Couldn't sign you in.")),
+      );
     } finally {
       setBusy(false);
     }
@@ -44,25 +52,28 @@ export default function Landing() {
             <Wordmark hiding={passwordFocused || passwordHovered} />
           </h1>
           <p className="landing-lead">
-            Sell the books that sit and collect dust at home. Or even better, trade or buy a book that needs a new home.
+            {t(
+              "Sell the books that sit and collect dust at home. Or even better, trade or buy a book that needs a new home.",
+            )}
           </p>
           <ul className="landing-points">
             <li>
-              <strong>Sell</strong> single books or full series.
+              <strong>{t("Sell")}</strong> {t("single books or full series.")}
             </li>
             <li>
-              <strong>Buy</strong> a pre-loved book.
+              <strong>{t("Buy")}</strong> {t("a pre-loved book.")}
             </li>
             <li>
-              <strong>Trade</strong> books with other users.
+              <strong>{t("Trade")}</strong> {t("books with other users.")}
             </li>
           </ul>
         </div>
       </section>
 
       <section className="landing-form-side">
+        <LanguageSwitch className="landing-lang" />
         <form className="auth-card" onSubmit={submit} noValidate>
-          <div className="auth-tabs" role="tablist" aria-label="Log in or sign up">
+          <div className="auth-tabs" role="tablist" aria-label={t("Log in or sign up")}>
             <button
               type="button"
               role="tab"
@@ -73,7 +84,7 @@ export default function Landing() {
                 setError("");
               }}
             >
-              Log in
+              {t("Log in")}
             </button>
             <button
               type="button"
@@ -85,11 +96,11 @@ export default function Landing() {
                 setError("");
               }}
             >
-              Sign up
+              {t("Sign up")}
             </button>
           </div>
 
-          <h2>{signingUp ? "Create your account" : "Welcome back"}</h2>
+          <h2>{signingUp ? t("Create your account") : t("Welcome back")}</h2>
 
           {error && (
             <p className="form-error" role="alert">
@@ -99,7 +110,7 @@ export default function Landing() {
 
           {signingUp && (
             <div className="field">
-              <label htmlFor="display_name">Your name</label>
+              <label htmlFor="display_name">{t("Your name")}</label>
               <input
                 id="display_name"
                 name="display_name"
@@ -110,12 +121,20 @@ export default function Landing() {
                 value={form.display_name}
                 onChange={update}
               />
-              <span className="hint">Other readers see this name. Your email stays private.</span>
+              <span className="hint">{t("Other readers see this name. Your email stays private.")}</span>
             </div>
           )}
 
+          {signingUp && (
+            <fieldset className="field">
+              <legend>{t("Gender")}</legend>
+              <GenderChoice value={form.gender} onChange={(gender) => setForm({ ...form, gender })} required />
+              <span className="hint">{t("Only used so Hebrew texts address you correctly.")}</span>
+            </fieldset>
+          )}
+
           <div className="field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t("Email")}</label>
             <input
               id="email"
               name="email"
@@ -128,7 +147,7 @@ export default function Landing() {
           </div>
 
           <div className="field">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t("Password")}</label>
             <input
               id="password"
               name="password"
@@ -142,11 +161,11 @@ export default function Landing() {
               onMouseEnter={() => setPasswordHovered(true)}
               onMouseLeave={() => setPasswordHovered(false)}
             />
-            {signingUp && <span className="hint">At least 8 characters, not only numbers.</span>}
+            {signingUp && <span className="hint">{t("At least 8 characters, not only numbers.")}</span>}
           </div>
 
           <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
-            {busy ? "One moment…" : signingUp ? "Create account" : "Log in"}
+            {busy ? t("One moment…") : signingUp ? t("Create account") : t("Log in")}
           </button>
         </form>
       </section>

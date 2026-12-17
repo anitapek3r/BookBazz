@@ -15,6 +15,8 @@ import urllib.parse
 import urllib.request
 
 from django.core.cache import cache
+from django.utils import translation
+from django.utils.translation import gettext as _
 
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 USER_AGENT = "BookBazz/1.0 (student project; https://github.com/anitapek3r/BookBazz)"
@@ -30,15 +32,15 @@ class PlacesUnavailable(Exception):
 
 def _wait_for_turn():
     """Space requests at least 1 second apart (Nominatim policy). Uses the cache as a shared clock."""
-    for _ in range(20):
+    for _attempt in range(20):
         if cache.add("nominatim:lock", True, timeout=1):
             return
         time.sleep(0.1)
 
 
-def _fetch(query: str) -> list:
+def _fetch(query: str, language: str) -> list:
     params = urllib.parse.urlencode(
-        {"q": query, "format": "jsonv2", "addressdetails": 1, "limit": 10, "accept-language": "en"}
+        {"q": query, "format": "jsonv2", "addressdetails": 1, "limit": 10, "accept-language": language}
     )
     request = urllib.request.Request(f"{NOMINATIM_URL}?{params}", headers={"User-Agent": USER_AGENT})
     _wait_for_turn()
@@ -46,7 +48,7 @@ def _fetch(query: str) -> list:
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
             return json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        raise PlacesUnavailable("City search is not responding right now. Try again in a minute.") from exc
+        raise PlacesUnavailable(_("City search is not responding right now. Try again in a minute.")) from exc
 
 
 def _short_name(item: dict) -> str:
@@ -62,12 +64,13 @@ def search_cities(query: str) -> list[dict]:
     query = " ".join((query or "").split())
     if len(query) < 2:
         return []
-    key = "places:" + query.lower()
+    language = translation.get_language() or "en"  # city names in the reader's language (Haifa / חיפה)
+    key = f"places:{language}:" + query.lower()
     cached = cache.get(key)
     if cached is not None:
         return cached
     results, seen = [], set()
-    for item in _fetch(query):
+    for item in _fetch(query, language):
         kind = item.get("addresstype") or item.get("type")
         if kind not in PLACE_TYPES:
             continue

@@ -42,7 +42,7 @@
   cursor: pointer;
 }
 .library-tabs button + button {
-  border-left: var(--line);
+  border-inline-start: var(--line);
 }
 .library-tabs button[aria-selected="true"] {
   background: var(--leaf);
@@ -86,8 +86,8 @@
   overflow-wrap: anywhere;
 }
 .stat + .stat {
-  border-left: 2px dashed rgba(26, 26, 26, 0.25);
-  padding-left: 1rem;
+  border-inline-start: 2px dashed rgba(26, 26, 26, 0.25);
+  padding-inline-start: 1rem;
 }
 
 .library-tools {
@@ -183,8 +183,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .stat + .stat {
-    border-left: 0;
-    padding-left: 0;
+    border-inline-start: 0;
+    padding-inline-start: 0;
   }
   .stat:last-child {
     grid-column: 1 / -1;
@@ -204,7 +204,7 @@
 
 .profile-logout {
   display: none;
-  margin-left: auto;
+  margin-inline-start: auto;
   align-self: flex-start;
 }
 @media (max-width: 480px) {
@@ -271,6 +271,12 @@
   flex-basis: 100%;
   margin: 0;
   font-size: var(--t-sm);
+}
+.pickup-hint-inline {
+  font-size: var(--t-sm);
+}
+.gender-setting {
+  margin-top: -0.75rem; /* sits right under the pickup cities, as one settings block */
 }
 .pickup-line {
   margin: 0.15rem 0 0;

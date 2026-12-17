@@ -1,6 +1,7 @@
 import json
 
 from django.db import transaction
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from .covers import COVER_HOST
@@ -28,7 +29,7 @@ class BundleItemSerializer(serializers.ModelSerializer):
 
 def validate_photo_file(image):
     if image.size > MAX_PHOTO_MB * 1024 * 1024:
-        raise serializers.ValidationError(f"Each photo must be at most {MAX_PHOTO_MB} MB.")
+        raise serializers.ValidationError(_("Each photo must be at most {mb} MB.").format(mb=MAX_PHOTO_MB))
     return image
 
 
@@ -44,9 +45,9 @@ class BundleItemsField(serializers.Field):
             try:
                 data = json.loads(data)
             except json.JSONDecodeError:
-                raise serializers.ValidationError("Must be a JSON list of books.") from None
+                raise serializers.ValidationError(_("Must be a JSON list of books.")) from None
         if not isinstance(data, list):
-            raise serializers.ValidationError("Must be a list of books.")
+            raise serializers.ValidationError(_("Must be a list of books."))
         items = []
         for raw in data:
             if isinstance(raw, str):
@@ -127,32 +128,32 @@ class ListingSerializer(serializers.ModelSerializer):
 
     def validate_genres(self, value):
         if not value:
-            raise serializers.ValidationError("Choose at least one genre.")
+            raise serializers.ValidationError(_("Choose at least one genre."))
         return value
 
     def validate_title(self, value):
         value = value.strip()
         if not value:
-            raise serializers.ValidationError("Title cannot be empty.")
+            raise serializers.ValidationError(_("Title cannot be empty."))
         return value
 
     def validate_author(self, value):
         value = value.strip()
         if not value:
-            raise serializers.ValidationError("Author cannot be empty.")
+            raise serializers.ValidationError(_("Author cannot be empty."))
         return value
 
     def validate_isbn(self, value):
         value = value.replace("-", "").replace(" ", "").upper()
         valid_last = value[-1:].isdigit() or (len(value) == 10 and value.endswith("X"))
         if value and (len(value) not in (10, 13) or not value[:-1].isdigit() or not valid_last):
-            raise serializers.ValidationError("ISBN must have 10 or 13 digits.")
+            raise serializers.ValidationError(_("ISBN must have 10 or 13 digits."))
         return value
 
     def validate_cover_url(self, value):
         """Only covers picked from Open Library (GET /api/covers/search/) — never an arbitrary link."""
         if value and not value.startswith(COVER_HOST):
-            raise serializers.ValidationError("Pick a cover from the Open Library results.")
+            raise serializers.ValidationError(_("Pick a cover from the Open Library results."))
         return value
 
     def validate(self, attrs):
@@ -170,16 +171,18 @@ class ListingSerializer(serializers.ModelSerializer):
             if missing:
                 raise serializers.ValidationError(missing)
             if attrs.get("cover_url"):
-                raise serializers.ValidationError({"cover_url": "Books for sale use your own photos."})
+                raise serializers.ValidationError({"cover_url": _("Books for sale use your own photos.")})
         is_bundle = attrs.get("is_bundle", getattr(self.instance, "is_bundle", False))
 
         if not creating:
             if self.instance.status != Listing.Status.ACTIVE:
-                raise serializers.ValidationError("This listing is closed (sold/bought). Reopen it before editing.")
+                raise serializers.ValidationError(_("This listing is closed (sold/bought). Reopen it before editing."))
             # Moving a listing between libraries or bundle/single after creation is not allowed.
             for field in ("library", "is_bundle"):
                 if field in attrs and attrs[field] != getattr(self.instance, field):
-                    raise serializers.ValidationError({field: "This cannot be changed after the listing is created."})
+                    raise serializers.ValidationError(
+                        {field: _("This cannot be changed after the listing is created.")}
+                    )
             if "uploaded_photos" in attrs:
                 raise serializers.ValidationError(
                     {"uploaded_photos": "Use /api/listings/<id>/photos/ to add or remove photos."}
@@ -189,7 +192,9 @@ class ListingSerializer(serializers.ModelSerializer):
             photos = attrs.get("uploaded_photos", [])
             if attrs.get("library") == Listing.Library.BUY:
                 if len(photos) > MAX_PHOTOS:  # wishlist: photos optional, the cover comes from Open Library
-                    raise serializers.ValidationError({"uploaded_photos": f"Upload at most {MAX_PHOTOS} photos."})
+                    raise serializers.ValidationError(
+                        {"uploaded_photos": _("Upload at most {max} photos.").format(max=MAX_PHOTOS)}
+                    )
             elif not (MIN_PHOTOS <= len(photos) <= MAX_PHOTOS):
                 raise serializers.ValidationError(
                     {"uploaded_photos": f"Upload between {MIN_PHOTOS} and {MAX_PHOTOS} photos."}
@@ -198,9 +203,9 @@ class ListingSerializer(serializers.ModelSerializer):
         items = attrs.get("bundle_items")
         if is_bundle:
             if (creating or items is not None) and (items is None or len(items) < 2):
-                raise serializers.ValidationError({"bundle_items": "A bundle needs at least 2 books."})
+                raise serializers.ValidationError({"bundle_items": _("A bundle needs at least 2 books.")})
         elif items:
-            raise serializers.ValidationError({"bundle_items": "Only bundles can contain books."})
+            raise serializers.ValidationError({"bundle_items": _("Only bundles can contain books.")})
         return attrs
 
     # ------------------------------------------------------------------ save
@@ -229,6 +234,7 @@ class ListingSerializer(serializers.ModelSerializer):
             instance.bundle_items.all().delete()
             for i, item in enumerate(items):
                 BundleItem.objects.create(listing=instance, position=i, **item)
+            instance.save(update_fields=["search_text"])  # books removed from the bundle are no longer found
         return instance
 
 

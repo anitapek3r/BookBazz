@@ -1,0 +1,427 @@
+# Hebrew translations of BookBazz's server messages (errors, Bazz's answers, genre names).
+# Edit msgstr, keep {placeholders}; then run: python scripts/compile_translations.py
+msgid ""
+msgstr ""
+"Project-Id-Version: BookBazz\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "English"
+msgstr "אנגלית"
+
+msgid "Hebrew"
+msgstr "עברית"
+
+msgid "Russian"
+msgstr "רוסית"
+
+msgid "another language"
+msgstr "שפה אחרת"
+
+msgid "any language"
+msgstr "כל שפה"
+
+msgid "{first} and {last}"
+msgstr "{first} ו{last}"
+
+msgid "Bazz thinks you'll like this one."
+msgstr "באז חושב שהספר הזה יתאים לך."
+
+msgid "Here's what I found in the Market for you:"
+msgstr "הנה מה שמצאתי לך בשוק:"
+
+msgid "Something different: {genre} — a genre you haven't tried yet."
+msgstr "משהו אחר: {genre} — ז׳אנר שעוד לא ניסית."
+
+msgid "A fresh pick from the Market to start exploring."
+msgstr "בחירה טרייה מהשוק כדי להתחיל לגלות."
+
+msgid "It's on your wishlist — inside this bundle!"
+msgstr "הוא ברשימת המשאלות שלך — בתוך החבילה הזו!"
+
+msgid "It's on your wishlist!"
+msgstr "הוא ברשימת המשאלות שלך!"
+
+msgid "You wished for other books by {author}."
+msgstr "ביקשת ספרים אחרים של {author}."
+
+msgid "You like {genre} books."
+msgstr "ז׳אנר {genre} אהוב עליך."
+
+msgid "A {genre} book, like you asked."
+msgstr "ספר {genre}, כמו שביקשת."
+
+msgid "Here are some genres you haven't read yet:"
+msgstr "הנה כמה ז׳אנרים שעוד לא קראת:"
+
+msgid "Here are some {genres} books for you:"
+msgstr "הנה כמה ספרי {genres} בשבילך:"
+
+msgid "Based on your wishlist and favorite genres:"
+msgstr "לפי רשימת המשאלות והז׳אנרים האהובים שלך:"
+
+msgid ""
+"That's everything I found for you for now. Try other genres or another "
+"language!"
+msgstr "זה כל מה שמצאתי לך כרגע. אפשר לנסות ז׳אנרים אחרים או שפה אחרת!"
+
+msgid ""
+"I couldn't find a matching {genres} book in {language} in the Market right "
+"now."
+msgstr "לא מצאתי כרגע בשוק ספר {genres} מתאים ב{language}."
+
+msgid "I couldn't find a matching book in {language} in the Market right now."
+msgstr "לא מצאתי כרגע בשוק ספר מתאים ב{language}."
+
+msgid "A random {genre} pick."
+msgstr "בחירה אקראית מז׳אנר {genre}."
+
+msgid "a surprise"
+msgstr "הפתעה"
+
+msgid "A random pick: {genres}."
+msgstr "בחירה אקראית: {genres}."
+
+msgid ""
+"That's every {genre} book in {language} in the Market right now. Try another"
+" genre!"
+msgstr "אלה כל ספרי ה{genre} ב{language} שיש כרגע בשוק. אפשר לנסות ז׳אנר אחר!"
+
+msgid ""
+"That's every book in {language} in the Market right now. Try another genre!"
+msgstr "אלה כל הספרים ב{language} שיש כרגע בשוק. אפשר לנסות ז׳אנר אחר!"
+
+msgid ""
+"There are no {genre} books in {language} for sale right now. Try another "
+"genre!"
+msgstr "אין כרגע ספרי {genre} ב{language} למכירה. אפשר לנסות ז׳אנר אחר!"
+
+msgid ""
+"There are no books in {language} for sale right now. Try another genre!"
+msgstr "אין כרגע ספרים ב{language} למכירה. אפשר לנסות ז׳אנר אחר!"
+
+msgid "An account with this email already exists."
+msgstr "כבר קיים חשבון עם האימייל הזה."
+
+msgid "Display name cannot be empty."
+msgstr "השם לא יכול להיות ריק."
+
+msgid "City name is required."
+msgstr "יש להזין שם עיר."
+
+msgid "You can add up to {max} pickup cities."
+msgstr "אפשר להוסיף עד {max} ערי איסוף."
+
+msgid "This city is already in your list."
+msgstr "העיר הזו כבר ברשימה שלך."
+
+msgid "Invalid coordinates."
+msgstr "קואורדינטות לא תקינות."
+
+msgid "City search is not responding right now. Try again in a minute."
+msgstr "חיפוש הערים לא מגיב כרגע. אפשר לנסות שוב בעוד דקה."
+
+msgid "Type at least 2 letters."
+msgstr "יש להקליד לפחות 2 אותיות."
+
+msgid "Photos must be at most {mb} MB."
+msgstr "גודל תמונה עד {mb} MB."
+
+msgid "Write a message or attach a photo."
+msgstr "יש לכתוב הודעה או לצרף תמונה."
+
+msgid "You can only message sellers about books that are for sale."
+msgstr "אפשר לשלוח הודעה למוכרים רק על ספרים שמוצעים למכירה."
+
+msgid "This is your own listing."
+msgstr "זו המודעה שלך."
+
+msgid "You are not part of this trade."
+msgstr "אין לך חלק בהחלפה הזו."
+
+msgid "This trade is no longer waiting for that step."
+msgstr "ההחלפה כבר לא ממתינה לשלב הזה."
+
+msgid ""
+"Trading isn't available: the book this chat was about has been deleted."
+msgstr "אי אפשר להחליף: הספר שהצ׳אט עוסק בו נמחק."
+
+msgid "Trading isn't available: this book is no longer for sale."
+msgstr "אי אפשר להחליף: הספר כבר לא מוצע למכירה."
+
+msgid "You are not part of this chat."
+msgstr "אין לך גישה לצ׳אט הזה."
+
+msgid "There is already an open trade request in this chat."
+msgstr "כבר יש בקשת החלפה פתוחה בצ׳אט הזה."
+
+msgid "Choose one of the matched books."
+msgstr "יש לבחור אחד מהספרים המתאימים."
+
+msgid "That book is no longer available. Choose another one."
+msgstr "הספר הזה כבר לא זמין. אפשר לבחור ספר אחר."
+
+msgid "This trade is already finished."
+msgstr "ההחלפה הזו כבר הסתיימה."
+
+msgid "Each photo must be at most {mb} MB."
+msgstr "כל תמונה עד {mb} MB."
+
+msgid "Must be a JSON list of books."
+msgstr "צריכה להיות רשימת ספרים בפורמט JSON."
+
+msgid "Must be a list of books."
+msgstr "צריכה להיות רשימת ספרים."
+
+msgid "Choose at least one genre."
+msgstr "יש לבחור לפחות ז׳אנר אחד."
+
+msgid "Title cannot be empty."
+msgstr "שם הספר לא יכול להיות ריק."
+
+msgid "Author cannot be empty."
+msgstr "שם הסופר לא יכול להיות ריק."
+
+msgid "ISBN must have 10 or 13 digits."
+msgstr "ל־ISBN צריכות להיות 10 או 13 ספרות."
+
+msgid "Pick a cover from the Open Library results."
+msgstr "יש לבחור כריכה מתוצאות Open Library."
+
+msgid "Books for sale use your own photos."
+msgstr "בספרים למכירה משתמשים בתמונות שלך."
+
+msgid "This listing is closed (sold/bought). Reopen it before editing."
+msgstr "המודעה סגורה (סומנה כנמכרה או כנקנתה). יש לפתוח אותה מחדש לפני עריכה."
+
+msgid "This cannot be changed after the listing is created."
+msgstr "אי אפשר לשנות את זה אחרי שהמודעה נוצרה."
+
+msgid "Upload at most {max} photos."
+msgstr "אפשר להעלות עד {max} תמונות."
+
+msgid "A bundle needs at least 2 books."
+msgstr "בחבילה צריכים להיות לפחות 2 ספרים."
+
+msgid "Only bundles can contain books."
+msgstr "רק חבילה יכולה להכיל ספרים."
+
+msgid "This is not a valid ISBN-10 or ISBN-13."
+msgstr "זה לא ISBN-10 או ISBN-13 תקין."
+
+msgid "The book database is not responding. Fill in the details by hand."
+msgstr "מאגר הספרים לא מגיב. אפשר למלא את הפרטים ידנית."
+
+msgid "No book found for this ISBN. Fill in the details by hand."
+msgstr "לא נמצא ספר עם ה־ISBN הזה. אפשר למלא את הפרטים ידנית."
+
+msgid "This listing is already marked as sold."
+msgstr "המודעה כבר מסומנת כנמכרה."
+
+msgid "This listing is already marked as bought."
+msgstr "המודעה כבר מסומנת כנקנתה."
+
+msgid "This listing is already active."
+msgstr "המודעה כבר פעילה."
+
+msgid "Use SELL or BUY."
+msgstr "יש להשתמש ב־SELL או BUY."
+
+msgid "Use ACTIVE, SOLD or BOUGHT."
+msgstr "יש להשתמש ב־ACTIVE, SOLD או BOUGHT."
+
+msgid "Use one of: {choices}."
+msgstr "יש להשתמש באחד מאלה: {choices}."
+
+msgid "A listing can have at most {max} photos."
+msgstr "אפשר להעלות עד {max} תמונות למודעה."
+
+msgid "A book for sale must keep at least one photo."
+msgstr "לספר למכירה צריכה להישאר לפחות תמונה אחת."
+
+msgid "Type at least 2 letters of the title."
+msgstr "יש להקליד לפחות 2 אותיות משם הספר."
+
+msgid "Open Library is not responding. Try again, or upload your own photo."
+msgstr "Open Library לא מגיב. אפשר לנסות שוב, או להעלות תמונה משלך."
+
+msgid "near_lat and near_lon must both be numbers."
+msgstr "near_lat ו־near_lon צריכים להיות מספרים."
+
+msgid "Invalid point, or radius not between 1 and {max} km."
+msgstr "נקודה לא תקינה, או רדיוס שאינו בין 1 ל־{max} ק״מ."
+
+msgid "Adventure"
+msgstr "הרפתקאות"
+
+msgid "Biography & Memoir"
+msgstr "ביוגרפיה וזיכרונות"
+
+msgid "Children's"
+msgstr "ילדים"
+
+msgid "Classics"
+msgstr "קלאסיקות"
+
+msgid "Comics & Graphic Novels"
+msgstr "קומיקס ורומנים גרפיים"
+
+msgid "Cooking"
+msgstr "בישול"
+
+msgid "Fantasy"
+msgstr "פנטזיה"
+
+msgid "Historical Fiction"
+msgstr "סיפורת היסטורית"
+
+msgid "History"
+msgstr "היסטוריה"
+
+msgid "Horror"
+msgstr "אימה"
+
+msgid "Humor"
+msgstr "הומור"
+
+msgid "Mystery & Thriller"
+msgstr "מתח ומסתורין"
+
+msgid "Non-fiction"
+msgstr "עיון"
+
+msgid "Philosophy"
+msgstr "פילוסופיה"
+
+msgid "Poetry"
+msgstr "שירה"
+
+msgid "Religion & Spirituality"
+msgstr "דת ורוחניות"
+
+msgid "Romance"
+msgstr "רומנטיקה"
+
+msgid "Science"
+msgstr "מדע"
+
+msgid "Science Fiction"
+msgstr "מדע בדיוני"
+
+msgid "Self-help"
+msgstr "עזרה עצמית"
+
+msgid "Textbooks & Education"
+msgstr "ספרי לימוד וחינוך"
+
+msgid "Young Adult"
+msgstr "נוער"
+
+msgid "Other"
+msgstr "אחר"
+
+msgid "Here is {count} random {genre} book in {language}:"
+msgid_plural "Here are {count} random {genre} books in {language}:"
+msgstr[0] "הנה ספר {genre} אקראי אחד ב{language}:"
+msgstr[1] "הנה {count} ספרי {genre} אקראיים ב{language}:"
+
+msgid "Here is {count} random book in {language}:"
+msgid_plural "Here are {count} random books in {language}:"
+msgstr[0] "הנה ספר אקראי אחד ב{language}:"
+msgstr[1] "הנה {count} ספרים אקראיים ב{language}:"
+
+# Django's own Hebrew catalogue leaves this one empty.
+msgid "This password is too short. It must contain at least %d character."
+msgid_plural ""
+"This password is too short. It must contain at least %d characters."
+msgstr[0] "הסיסמה קצרה מדי. היא צריכה להכיל לפחות תו אחד."
+msgstr[1] "הסיסמה קצרה מדי. היא צריכה להכיל לפחות %d תווים."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "This field is required."
+msgstr "זהו שדה חובה."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "This field may not be blank."
+msgstr "השדה הזה לא יכול להיות ריק."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "This field may not be null."
+msgstr "השדה הזה לא יכול להיות ריק."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "A valid number is required."
+msgstr "יש להזין מספר תקין."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "A valid integer is required."
+msgstr "יש להזין מספר שלם."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "Enter a valid email address."
+msgstr "יש להזין כתובת אימייל תקינה."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "Ensure this field has no more than {max_length} characters."
+msgstr "אפשר להזין עד {max_length} תווים."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "Ensure this value is greater than or equal to {min_value}."
+msgstr "הערך צריך להיות {min_value} או יותר."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "Ensure this value is less than or equal to {max_value}."
+msgstr "הערך צריך להיות {max_value} או פחות."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "Ensure that there are no more than {max_digits} digits in total."
+msgstr "אפשר להזין עד {max_digits} ספרות."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "Invalid pk \"{pk_value}\" - object does not exist."
+msgstr "הפריט שנבחר לא קיים."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "\"{input}\" is not a valid choice."
+msgstr "“{input}” היא לא בחירה תקינה."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "Request was throttled."
+msgstr "יותר מדי בקשות."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "Expected available in {wait} second."
+msgstr "אפשר לנסות שוב בעוד שנייה."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "Expected available in {wait} seconds."
+msgstr "אפשר לנסות שוב בעוד {wait} שניות."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "Authentication credentials were not provided."
+msgstr "צריך להתחבר כדי להמשיך."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "You do not have permission to perform this action."
+msgstr "אין לך הרשאה לפעולה הזו."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "Not found."
+msgstr "לא נמצא."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "No active account found with the given credentials"
+msgstr "האימייל או הסיסמה שגויים."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid ""
+"Upload a valid image. The file you uploaded was either not an image or a "
+"corrupted image."
+msgstr "יש להעלות תמונה תקינה. הקובץ שהועלה אינו תמונה או שהוא פגום."
+
+# Django REST framework / simplejwt message (their Hebrew catalogue lacks it).
+msgid "No file was submitted."
+msgstr "לא נשלח קובץ."

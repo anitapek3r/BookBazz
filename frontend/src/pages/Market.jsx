@@ -6,15 +6,22 @@ import EmptyState from "../components/EmptyState";
 import ListingCard from "../components/ListingCard";
 import Pagination from "../components/Pagination";
 import Spinner from "../components/Spinner";
-import { CONDITIONS, LANGUAGES } from "../lib/labels";
+import { CONDITIONS, LANGUAGES, conditionLabel, genreLabel, languageLabel, sortGenres } from "../lib/labels";
 import "../styles/market.css";
+import { translate as t, translatePlural as tn, N_ } from "../i18n";
 
 const RADII = [10, 25, 50, 100];
 
 const SORTS = [
-  ["newest", "Newest first"],
-  ["price", "Price: low to high"],
-  ["-price", "Price: high to low"],
+  ["newest", N_("Newest first")],
+  ["price", N_("Price: low to high")],
+  ["-price", N_("Price: high to low")],
+]; // labels are translated when shown
+
+const BUNDLE_CHOICES = [
+  ["", N_("Books and bundles")],
+  ["true", N_("Only bundles")],
+  ["false", N_("Only single books")],
 ];
 
 export default function Market() {
@@ -78,15 +85,15 @@ export default function Market() {
   return (
     <div className="page market">
       <div className="market-head">
-        <h1>Book Market</h1>
+        <h1>{t("Book Market")}</h1>
         <div className="market-search">
           <label htmlFor="market-search" className="visually-hidden">
-            Search by title, series or author
+            {t("Search by title, series or author")}
           </label>
           <input
             id="market-search"
             type="search"
-            placeholder="Search by title, series or author"
+            placeholder={t("Search by title, series or author")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -99,10 +106,11 @@ export default function Market() {
             aria-controls="market-filters"
             onClick={() => setFiltersOpen(!filtersOpen)}
           >
-            Filters{activeFilters > 0 && <span className="badge">{activeFilters}</span>}
+            {t("Filters")}
+            {activeFilters > 0 && <span className="badge">{activeFilters}</span>}
           </button>
           <label htmlFor="market-sort" className="visually-hidden">
-            Sort
+            {t("Sort")}
           </label>
           <select
             id="market-sort"
@@ -111,7 +119,7 @@ export default function Market() {
           >
             {SORTS.map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
@@ -119,42 +127,38 @@ export default function Market() {
       </div>
 
       <div className="market-body">
-        <aside id="market-filters" className={`filters panel ${filtersOpen ? "open" : ""}`} aria-label="Filters">
+        <aside id="market-filters" className={`filters panel ${filtersOpen ? "open" : ""}`} aria-label={t("Filters")}>
           <fieldset>
-            <legend>Language</legend>
-            {LANGUAGES.map(([code, label]) => (
+            <legend>{t("Language")}</legend>
+            {LANGUAGES.map(([code]) => (
               <label key={code} className="check">
                 <input
                   type="checkbox"
                   checked={params.getAll("language").includes(code)}
                   onChange={() => toggle("language", code)}
                 />
-                {label}
+                {languageLabel(code)}
               </label>
             ))}
           </fieldset>
 
           <fieldset>
-            <legend>Condition</legend>
-            {CONDITIONS.map(([code, label]) => (
+            <legend>{t("Condition")}</legend>
+            {CONDITIONS.map(([code]) => (
               <label key={code} className="check">
                 <input
                   type="checkbox"
                   checked={params.getAll("condition").includes(code)}
                   onChange={() => toggle("condition", code)}
                 />
-                {label}
+                {conditionLabel(code)}
               </label>
             ))}
           </fieldset>
 
           <fieldset>
-            <legend>Bundles</legend>
-            {[
-              ["", "Books and bundles"],
-              ["true", "Only bundles"],
-              ["false", "Only single books"],
-            ].map(([value, label]) => (
+            <legend>{t("Bundles")}</legend>
+            {BUNDLE_CHOICES.map(([value, label]) => (
               <label key={label} className="check">
                 <input
                   type="radio"
@@ -162,32 +166,32 @@ export default function Market() {
                   checked={(params.get("is_bundle") || "") === value}
                   onChange={() => change({ is_bundle: value || null })}
                 />
-                {label}
+                {t(label)}
               </label>
             ))}
           </fieldset>
 
           <fieldset className="near-filter">
-            <legend>Near a city</legend>
+            <legend>{t("Near a city")}</legend>
             {nearName ? (
               <>
                 <p className="near-chip">
                   <span dir="auto">{nearName}</span>
                   <button
                     type="button"
-                    aria-label={`Stop filtering near ${nearName}`}
+                    aria-label={t("Stop filtering near {city}", { city: nearName })}
                     onClick={() => change({ near: null, near_lat: null, near_lon: null, radius_km: null })}
                   >
                     ✕
                   </button>
                 </p>
                 <label htmlFor="near-radius" className="visually-hidden">
-                  Distance
+                  {t("Distance")}
                 </label>
                 <select id="near-radius" value={radius} onChange={(e) => change({ radius_km: e.target.value })}>
                   {RADII.map((km) => (
                     <option key={km} value={km}>
-                      Within {km} km
+                      {t("Within {km} km", { km })}
                     </option>
                   ))}
                 </select>
@@ -195,7 +199,7 @@ export default function Market() {
             ) : (
               <CityPicker
                 id="near-city"
-                label="Near a city"
+                label={t("Near a city")}
                 onPick={(city) =>
                   change({ near: city.name, near_lat: city.latitude, near_lon: city.longitude, radius_km: radius })
                 }
@@ -204,16 +208,16 @@ export default function Market() {
           </fieldset>
 
           <fieldset>
-            <legend>Genre</legend>
+            <legend>{t("Genre")}</legend>
             <div className="genre-list">
-              {genres.map((g) => (
+              {sortGenres(genres).map((g) => (
                 <label key={g.id} className="check">
                   <input
                     type="checkbox"
                     checked={params.getAll("genre").includes(String(g.id))}
                     onChange={() => toggle("genre", String(g.id))}
                   />
-                  {g.name}
+                  {genreLabel(g.name)}
                 </label>
               ))}
             </div>
@@ -236,7 +240,7 @@ export default function Market() {
                 })
               }
             >
-              Clear filters
+              {t("Clear filters")}
             </button>
           )}
         </aside>
@@ -247,13 +251,13 @@ export default function Market() {
           {data && (
             <>
               <p className="muted results-count">
-                {data.count === 1 ? "1 listing" : `${data.count} listings`}
-                {params.get("search") && ` for “${params.get("search")}”`}
-                {nearName && ` within ${radius} km of ${nearName}`}
+                {tn("{count} listing", "{count} listings", data.count)}
+                {params.get("search") && ` ${t("for “{search}”", { search: params.get("search") })}`}
+                {nearName && ` ${t("within {km} km of {city}", { km: radius, city: nearName })}`}
               </p>
               {data.results.length === 0 ? (
-                <EmptyState title="No books here yet">
-                  <p className="muted">Try another search, or remove some filters.</p>
+                <EmptyState title={t("No books here yet")}>
+                  <p className="muted">{t("Try another search, or remove some filters.")}</p>
                 </EmptyState>
               ) : (
                 <div className="book-grid">

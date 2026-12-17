@@ -1,3 +1,13 @@
+/* Hebrew letters for the display font (see --font-display): Rubik Bold, used at the display font's weight. */
+@font-face {
+  font-family: "BookBazz Hebrew Display";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../node_modules/@fontsource/rubik/files/rubik-hebrew-700-normal.woff2") format("woff2");
+  unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+
 /* ==========================================================================
    BookBazz design tokens (CLAUDE.md section 9)
    One bold idea: cartoon ink outlines (like the mascot) + yellow price stickers.
@@ -13,7 +23,9 @@
   --muted: #5b6153; /* secondary text (AA on cream and paper) */
   --danger: #b3261e;
 
-  --font-display: "Lilita One", "Rubik", system-ui, sans-serif;
+  /* Lilita One has no Hebrew letters: those come from "BookBazz Hebrew Display" (Rubik Bold), so Hebrew headings
+     are as chunky as the Latin ones. Digits and Latin letters stay Lilita One. */
+  --font-display: "Lilita One", "BookBazz Hebrew Display", "Rubik", system-ui, sans-serif;
   --font-body: "Rubik", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
 
   /* type scale (1.25 ratio) */
@@ -247,7 +259,7 @@ textarea {
   letter-spacing: 0.01em;
 }
 .nav {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -256,8 +268,20 @@ textarea {
 .nav button {
   white-space: nowrap;
 }
-.nav .nav-logout {
+.nav .nav-logout,
+.nav .lang-switch {
   color: var(--cream);
+}
+.lang-short {
+  display: none;
+}
+@media (max-width: 480px) {
+  .nav .lang-switch .lang-full {
+    display: none;
+  }
+  .nav .lang-switch .lang-short {
+    display: inline;
+  }
 }
 /* on narrow phones the top bar has no room for "Log out": it moves to the profile page */
 @media (max-width: 480px) {
@@ -285,7 +309,7 @@ textarea {
   place-items: center;
   min-width: 1.35rem;
   height: 1.35rem;
-  margin-left: 0.35rem;
+  margin-inline-start: 0.35rem;
   padding: 0 0.35rem;
   border: 2px solid var(--ink);
   border-radius: var(--radius-sm);
@@ -411,7 +435,7 @@ textarea {
     gap: 1.5rem 1rem;
   }
   .book-card .sticker {
-    right: -0.3rem;
+    inset-inline-end: -0.3rem;
     font-size: var(--t-base);
   }
   .page {
@@ -447,7 +471,7 @@ textarea {
 .book-card .sticker {
   position: absolute;
   top: -0.6rem;
-  right: -0.6rem;
+  inset-inline-end: -0.6rem;
 }
 .book-card .title {
   margin: 0.7rem 0 0.1rem;
@@ -481,7 +505,7 @@ textarea {
 }
 .book-card .tag-bundle {
   position: absolute;
-  left: 0.5rem;
+  inset-inline-start: 0.5rem;
   bottom: 0.5rem;
 }
 .no-photo {
@@ -658,7 +682,7 @@ textarea {
   border: var(--line);
   border-radius: var(--radius-sm);
   background: var(--paper);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   font: inherit;
 }
@@ -683,4 +707,34 @@ textarea {
   margin: 0.35rem 0 0;
   font-size: var(--t-sm);
   color: var(--forest);
+}
+
+/* ------------------------------------------------------------------ Hebrew (right-to-left)
+   Most of the layout mirrors by itself (flex, grid and the logical properties used above follow dir="rtl").
+   These are the few things that need a hand. */
+/* Book titles, names and messages keep their own direction (dir="auto": an English title reads left-to-right),
+   but line up with the page, so a list of mixed titles isn't ragged. Inputs align with what is typed. */
+[dir="rtl"] [dir="auto"]:not(input, textarea) {
+  text-align: right;
+}
+[dir="ltr"] [dir="auto"]:not(input, textarea) {
+  text-align: left;
+}
+[dir="rtl"] .arrow,
+[dir="rtl"] .slide-arrow svg {
+  display: inline-block;
+  transform: scaleX(-1); /* ← → and ‹ › point the other way */
+}
+[dir="rtl"] .book-card .cover {
+  border-radius: var(--radius-sm) 4px 4px var(--radius-sm); /* a Hebrew book's spine is on the right */
+  box-shadow: inset -8px 0 0 rgba(26, 26, 26, 0.08);
+}
+[dir="rtl"] .book-card:hover .cover,
+[dir="rtl"] .book-card:focus-visible .cover {
+  transform: rotate(1.5deg) translateY(-3px);
+}
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }

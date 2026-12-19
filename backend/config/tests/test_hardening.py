@@ -201,13 +201,14 @@ with mock.patch("users.views.DemoLoginView.demo_user", broken):
 # --------------------------------------------------------------------------- backups
 
 
+@pytest.mark.django_db(transaction=True)  # real transactions, like when someone runs the command
 def test_a_backup_can_be_restored(user, tmp_path, settings):
     settings.MEDIA_ROOT = tmp_path / "media"
     PickupCity.objects.create(user=user, name="Haifa", full_name="Haifa, Israel", latitude=32.8, longitude=35)
     book = Listing.objects.create(
         owner=user, library="SELL", title="מומו", author="Michael Ende", condition="GOOD", language="HE", price=20
     )
-    book.genres.add(Genre.objects.first())
+    book.genres.add(Genre.objects.get_or_create(name="Fantasy")[0])
     genres = list(Genre.objects.order_by("pk").values_list("pk", "name"))
     call_command("backup_db", folder=str(tmp_path), stdout=StringIO())
     (file,) = tmp_path.glob("*.json.gz")

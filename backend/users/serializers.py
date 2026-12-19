@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.utils.translation import gettext as _
@@ -37,6 +38,8 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         value = value.strip().lower()
+        if value.endswith("@" + settings.DEMO_EMAIL_DOMAIN):  # reserved for the demo readers (config/settings.py)
+            raise serializers.ValidationError(_("This email address can't be used. Please use your own email."))
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError(_("An account with this email already exists."))
         return value

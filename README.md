@@ -130,7 +130,7 @@ Everything works without this; with it, the book agent and the listing details a
 
 ```powershell
 cd backend
-pytest                 # 311 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
+pytest                 # 315 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
 ruff check .           # lint
 black .                # format
 
@@ -178,6 +178,21 @@ Good to know (free plan):
 - The demo accounts are public: anyone can change their books. To reset them, put the Neon string in your local
   `backend\.env` as `DATABASE_URL` and run `python manage.py seed_demo --reset` (then remove it again).
 - Secrets live only in Render's dashboard (Environment tab), never in the repository.
+
+### Demo site or real site
+
+The same code runs as the class demo or as a real site, chosen by one setting, `DEMO_MODE`:
+
+| | Demo site (`DEMO_MODE=true`) | Real site (`DEMO_MODE=false`) |
+| --- | --- | --- |
+| Demo readers (Noa, Daniel, Maya, Alex) | added when the server starts | never |
+| "Try the demo" on the login page | shown | hidden |
+| Sign-up with an `@demo.bookbazz.app` address | refused | refused |
+
+`render.yaml` sets `DEMO_MODE=true` (the class demo). Locally it is on by default (`DEBUG`); in production it is
+off unless set. A real site needs its **own** Neon database, `SECRET_KEY` and `CLOUDINARY_FOLDER` (e.g.
+`bookbazz-live`), never the demo's. A custom domain goes in `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` and
+`CSRF_TRUSTED_ORIGINS` (see `backend/.env.example`).
 
 ## API
 

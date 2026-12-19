@@ -120,6 +120,7 @@ DEMO = "/api/auth/demo/"
 @pytest.mark.django_db
 def test_demo_login_logs_in_as_the_demo_account(client, settings):
     """'Try the demo' on the login page: no password in the website's code, just this endpoint."""
+    settings.DEMO_MODE = True
     settings.DEMO_LOGIN_EMAIL = "noa@demo.bookbazz.app"
     assert client.get(DEMO).data == {"available": False}  # no demo data yet
     assert client.post(DEMO).status_code == 404
@@ -142,9 +143,29 @@ def test_demo_login_can_be_turned_off(client, settings):
 
 @pytest.mark.django_db
 def test_only_demo_logins_are_rate_limited(client, settings):
+    settings.DEMO_MODE = True
     settings.DEMO_LOGIN_EMAIL = "noa@demo.bookbazz.app"
     User.objects.create_user(email="noa@demo.bookbazz.app", password="bookbazz-demo", display_name="Noa")
     for _ in range(25):  # every visit to the login page asks
         assert client.get(DEMO).status_code == 200
     codes = [client.post(DEMO).status_code for _ in range(21)]
     assert codes[:20] == [200] * 20 and codes[20] == 429
+
+
+@pytest.mark.django_db
+def test_no_demo_login_on_the_real_site(client, settings):
+    """DEMO_MODE off (the real site): no "Try the demo", even if an account has the demo address."""
+    settings.DEMO_MODE = False
+    settings.DEMO_LOGIN_EMAIL = "noa@demo.bookbazz.app"
+    User.objects.create_user(email="noa@demo.bookbazz.app", password="bookbazz-demo", display_name="Noa")
+    assert client.get(DEMO).data == {"available": False}
+    assert client.post(DEMO).status_code == 404
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("email", ["noa@demo.bookbazz.app", "Someone@DEMO.bookbazz.app"])
+def test_nobody_can_sign_up_with_the_demo_address(client, email):
+    """Otherwise a stranger could own the demo account that "Try the demo" logs visitors into."""
+    res = client.post(REGISTER, {"email": email, "display_name": "X", "gender": "F", "password": PASSWORD})
+    assert res.status_code == 400 and "email" in res.data
+    assert not User.objects.filter(email__iexact=email).exists()

@@ -1,12 +1,12 @@
-# Runs on every push and pull request to main: backend lint + tests, frontend lint + format check + build.
+# Runs on every push and pull request to main and real-site (the real website): backend lint + tests, frontend lint + format check + build.
 # Results: the "Actions" tab on GitHub (and the badge in the README).
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, real-site]
   pull_request:
-    branches: [main]
+    branches: [main, real-site]
 
 jobs:
   backend:

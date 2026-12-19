@@ -435,6 +435,9 @@ msgstr "חשבון ההדגמה לא זמין."
 msgid "Send a list of alert ids."
 msgstr "יש לשלוח רשימה של מספרי התראות."
 
+msgid "This email address can't be used. Please use your own email."
+msgstr "אי אפשר להשתמש בכתובת האימייל הזו. יש להשתמש באימייל שלך."
+
 msgid "Must be a JSON list of languages."
 msgstr "צריכה להיות רשימת שפות בפורמט JSON."
 

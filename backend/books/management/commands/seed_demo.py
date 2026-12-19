@@ -10,6 +10,7 @@ import random
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
@@ -22,7 +23,7 @@ from books.models import BundleItem, Genre, Listing, ListingPhoto, WishlistAlert
 from users.models import PickupCity
 
 DEMO_PASSWORD = "bookbazz-demo"
-DEMO_DOMAIN = "demo.bookbazz.app"
+DEMO_DOMAIN = settings.DEMO_EMAIL_DOMAIN  # reserved: nobody can sign up with it
 
 READERS = [
     ("noa", "Noa", "F"),
@@ -193,9 +194,17 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Delete existing demo readers first.")
+        parser.add_argument(
+            "--auto",
+            action="store_true",
+            help="Used by the server's start command: does nothing unless DEMO_MODE is on (the real site).",
+        )
 
     @transaction.atomic
-    def handle(self, *args, reset=False, **options):
+    def handle(self, *args, reset=False, auto=False, **options):
+        if auto and not settings.DEMO_MODE:
+            self.stdout.write("DEMO_MODE is off: no demo data (real site).")
+            return
         User = get_user_model()
         demo_users = User.objects.filter(email__endswith=f"@{DEMO_DOMAIN}")
         if reset:

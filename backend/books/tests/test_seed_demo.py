@@ -90,3 +90,14 @@ def test_demo_history_fills_explore_my_stats():
     insights = services.user_insights(noa)
     assert insights["books_bought"] == 7 and insights["books_sold"] == 5  # bundles count their books
     assert insights["genres_bought"][0] == {"genre": "Fantasy", "books": 4}
+
+
+@pytest.mark.django_db
+def test_auto_seed_only_on_the_demo_site(settings):
+    """The server's start command runs `seed_demo --auto`: demo readers on the demo site, none on the real site."""
+    settings.DEMO_MODE = False
+    call_command("seed_demo", "--auto")
+    assert not User.objects.exists() and not Listing.objects.exists()
+    settings.DEMO_MODE = True
+    call_command("seed_demo", "--auto")
+    assert User.objects.filter(email__endswith="@demo.bookbazz.app").count() == 4

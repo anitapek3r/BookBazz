@@ -52,7 +52,8 @@ class DemoLoginView(generics.GenericAPIView):
     GET  /api/auth/demo/ -> {"available": bool}: is there a demo account to try? (The login page asks on load, which
                             also wakes the free server up.)
     POST /api/auth/demo/ -> {access, refresh, user} for the demo account (settings.DEMO_LOGIN_EMAIL), like login.
-    The password never has to be in the website's code; DEMO_LOGIN_EMAIL="" turns this off.
+    The password never has to be in the website's code. Only on the demo site (DEMO_MODE); DEMO_LOGIN_EMAIL=""
+    also turns it off.
     """
 
     permission_classes = [permissions.AllowAny]
@@ -64,7 +65,9 @@ class DemoLoginView(generics.GenericAPIView):
 
     def demo_user(self):
         email = settings.DEMO_LOGIN_EMAIL
-        return get_user_model().objects.filter(email=email, is_active=True).first() if email else None
+        if not settings.DEMO_MODE or not email:
+            return None
+        return get_user_model().objects.filter(email=email, is_active=True).first()
 
     def get(self, request):
         return Response({"available": self.demo_user() is not None})

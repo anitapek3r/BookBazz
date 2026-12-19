@@ -18,11 +18,11 @@ services:
     region: frankfurt # closest to Israel; the database (Neon) should be in Frankfurt too
     rootDir: backend
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    # Every start: apply new migrations, add the demo readers if they aren't there yet (seed_demo skips itself
-    # when they exist), then serve HTTP + WebSockets on Render's port.
+    # Every start: apply new migrations, add the demo readers if they aren't there yet (only when DEMO_MODE is on;
+    # seed_demo also skips itself when they exist), then serve HTTP + WebSockets on Render's port.
     startCommand: >-
       python manage.py migrate --noinput &&
-      python manage.py seed_demo &&
+      python manage.py seed_demo --auto &&
       daphne --proxy-headers -b 0.0.0.0 -p $PORT config.asgi:application
     healthCheckPath: /api/health/
     envVars:
@@ -30,6 +30,8 @@ services:
         value: 3.14.10
       - key: DEBUG
         value: "False"
+      - key: DEMO_MODE # this Blueprint is the class demo: demo readers + "Try the demo". The real site: "false"
+        value: "true"
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL # Neon connection string: postgresql://...neon.tech/neondb?sslmode=require

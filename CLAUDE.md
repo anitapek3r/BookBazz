@@ -60,7 +60,8 @@ bookbazz/
 │                             # Py 3.14 on PostgreSQL 16), frontend ESLint + Prettier check + build
 ├── docs/
 │   ├── BookBazzInfo.txt      # original spec
-│   └── api.md                # endpoint reference
+│   ├── api.md                # endpoint reference
+│   └── real-site-roadmap.md  # phases 0-6 toward the real website (branch real-site)
 ├── design/
 │   ├── logo_mascot.jpeg
 │   └── font1.jpeg            # font reference sheet ("Ellak")
@@ -190,6 +191,20 @@ bookbazz/
 - Phones ≤480px: top bar shows only the logo's mascot and a chat icon for Messages (label kept for screen readers).
 - In Hebrew, placeholders with Latin letters are wrapped in Unicode isolates (FSI/PDI, `i18n/index.jsx` `isolate`),
   so an English title inside a Hebrew sentence keeps its quotes in place.
+
+### 4.10 Real website (owner, 2026-12-17) — branch `real-site`
+- The class project is `main` (tag `v1.0-class`); its live demo deploys from `main` only. Work toward a real site
+  happens on the `real-site` branch; demo fixes go to `main` first, then `git merge main` into `real-site`.
+- Road map: **`docs/real-site-roadmap.md`** (checklists per phase; tick them as work lands). Phase 0 setup → 1 accounts (email verification,
+  password reset, login limits, token rotation, delete account) → 2 safety (block, report, moderation, rate limits,
+  photo checks) → 3 hardening (HTTP-only refresh cookie, headers, `check --deploy`, audits, monitoring, backups);
+  alongside: 4 privacy/legal (terms, privacy policy, 18+ because of the Gemini terms) and 5 hosting (always-on
+  server, domain, Brevo email); then 6 beta + launch.
+- **Phase 0 (done):** `DEMO_MODE` (settings; default = DEBUG, so off in production unless set; render.yaml sets
+  `true`): `seed_demo --auto` (the start command) only seeds with it, and `/api/auth/demo/` only works with it.
+  `DEMO_EMAIL_DOMAIN` (`demo.bookbazz.app`) is refused at sign-up, so nobody can own the account "Try the demo"
+  logs into. `CSRF_TRUSTED_ORIGINS` from the environment (custom domain for /admin/); hosts and CORS origins
+  were already settings; `CLOUDINARY_FOLDER` separates the real site's photos.
 
 ### 4.7 ISBN → Details text (owner's addition)
 - After an ISBN lookup the form asks `/api/isbn/<isbn>/details/`: Gemini writes 2–3 spoiler-free sentences from the
@@ -447,6 +462,10 @@ Market shows only `library=SELL, status=ACTIVE`.
 - 2026-12-19: owner — **more professional look** (section 9), made on the branch `new-design` and merged later.
   Look only: same pages, features and texts. The Market search moved into a banner; the logged-in pages got a footer
   with links to existing pages.
+- 2026-12-17: owner — start the **real website** on a branch (`real-site`), class version tagged `v1.0-class` on
+  `main`. Phase 0: one switch `DEMO_MODE` for demo data + demo login, off by default in production (safe default);
+  found while planning: without email verification a stranger could register the demo address and "Try the demo"
+  would log visitors into their account → that domain is now reserved at sign-up.
 - 2026-12-17: owner — **every screen size**: rem layout widths + bigger base text on big monitors (zoom-like, rather
   than CSS `zoom`, whose viewport units still differ between browsers); listing page re-laid for phones/tablets;
   Market heading no longer wraps at 430px; filter sidebar scales; Hebrew bundle list overflow fixed (section 9).
@@ -737,6 +756,8 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 13** (owner's additions) — Try the demo (`/api/auth/demo/`), `ServerWaking`, wishlist alerts
   (`WishlistAlert`, `books/alerts.py`, `/api/alerts/`, `AlertsBell.jsx`, WS `alert`), phone top bar. 286 tests.
   + delete alerts (✕ / Clear all, `dismissed_at`), 290 tests.
+- [ ] **Real site** (branch `real-site`, section 4.10) — [x] Phase 0: `DEMO_MODE`, reserved demo domain,
+  `seed_demo --auto`, `CSRF_TRUSTED_ORIGINS`; 294 tests. Next: Phase 1 (accounts).
 - [x] **Step 14** (owner's additions) — new design (section 9), About page + footer, wishlist books in several languages
   (`WishTranslation`, `books/wishes.py`), Manga genre, waving mascots; merged into `main`. 311 tests.
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at

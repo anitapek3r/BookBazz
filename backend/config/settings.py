@@ -30,6 +30,8 @@ RENDER_EXTERNAL_HOSTNAME = env("RENDER_EXTERNAL_HOSTNAME", default="")
 if RENDER_EXTERNAL_HOSTNAME:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")  # the /admin/ login form
+# A custom domain (e.g. https://api.bookbazz.com) for the /admin/ login form; the host itself goes in ALLOWED_HOSTS.
+CSRF_TRUSTED_ORIGINS += env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
 # --------------------------------------------------------------------------- apps
 
@@ -154,14 +156,21 @@ SIMPLE_JWT = {
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CORS_ALLOWED_ORIGIN_REGEXES = env("CORS_ALLOWED_ORIGIN_REGEXES")
 
+# --------------------------------------------------------------------------- demo site vs. real site
+# One code base, two sites: the class project's demo (DEMO_MODE=true: demo readers are added on start, the login
+# page has "Try the demo") and the real site (DEMO_MODE=false: no demo data, no demo login). Off in production
+# unless set; on by default locally (DEBUG), so `runserver` keeps working as before.
+DEMO_MODE = env.bool("DEMO_MODE", default=DEBUG)
+# Demo readers' addresses. Reserved: nobody can sign up with it (on a real site a stranger could otherwise
+# register the demo address, and "Try the demo" would log visitors into their account).
+DEMO_EMAIL_DOMAIN = "demo.bookbazz.app"
+# "Try the demo" logs in as this account (seed_demo creates it); only when DEMO_MODE is on. "" hides the button.
+DEMO_LOGIN_EMAIL = env("DEMO_LOGIN_EMAIL", default=f"noa@{DEMO_EMAIL_DOMAIN}")
+
 # --------------------------------------------------------------------------- outside APIs (all free, all optional)
 
 # Google Gemini (free tier, no billing): the AI book agent and the ISBN "Details" writer (ai app).
 # Without a key everything still works with the built-in recommender / the book's own description.
-# "Try the demo" on the login page logs in as this account (seed_demo creates it). "" turns the button off
-# (a real site without demo data).
-DEMO_LOGIN_EMAIL = env("DEMO_LOGIN_EMAIL", default="noa@demo.bookbazz.app")
-
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-3.5-flash")
 # Google Books works without a key; a key only raises the daily limit.

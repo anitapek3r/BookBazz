@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import GenderChoice from "../components/GenderChoice";
 import { useAuth } from "../auth/AuthContext";
 import Bookshelf from "../components/Bookshelf";
 import LanguageSwitch from "../components/LanguageSwitch";
 import Wordmark from "../components/Wordmark";
+import "../styles/account.css";
 import "../styles/landing.css";
 import { translate as t } from "../i18n";
 
@@ -195,6 +196,12 @@ export default function Landing() {
           <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
             {busy ? t("One moment…") : signingUp ? t("Create account") : t("Log in")}
           </button>
+
+          {!signingUp && (
+            <p className="forgot-link">
+              <Link to="/forgot-password">{t("Forgot your password?")}</Link>
+            </p>
+          )}
 
           {demoAvailable && (
             <div className="demo-try">

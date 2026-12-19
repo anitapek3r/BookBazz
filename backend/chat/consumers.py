@@ -44,6 +44,10 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         """Handler for group_send({"type": "alert.new", ...}) from books.alerts.broadcast."""
         await self.send_json({"type": "alert", "alert": event["alert"], "unseen_count": event["unseen_count"]})
 
+    async def session_ended(self, event):
+        """Logged out everywhere, suspended or deleted (users.accounts): this connection must not stay open."""
+        await self.close(code=UNAUTHORIZED)
+
     async def chat_trade(self, event):
         """Handler for group_send({"type": "chat.trade", ...}) from trades._broadcast_trade."""
         await self.send_json({"type": "trade", "conversation_id": event["conversation_id"], "trade": event["trade"]})

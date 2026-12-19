@@ -10,6 +10,7 @@ Views stay thin; all rules live here and are unit-tested.
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from books import wishes
@@ -155,6 +156,12 @@ def _require(trade: TradeRequest, user, *, status: str, actor_id: int, who: str)
         raise NotYourTurn(f"Only the {who} can do this.")
 
 
+def open_trades_between(a, b):
+    return TradeRequest.objects.filter(status__in=TradeRequest.OPEN_STATUSES).filter(
+        Q(buyer=a, seller=b) | Q(buyer=b, seller=a)
+    )
+
+
 # --------------------------------------------------------------------------- transitions
 
 
@@ -170,6 +177,10 @@ def start_trade(conversation: Conversation, user) -> TradeRequest:
     participant_ids = set(conversation.participants.values_list("user_id", flat=True))
     if user.id not in participant_ids:
         raise TradeError(_("You are not part of this chat."))
+    try:
+        services.check_can_talk(conversation, user)
+    except services.ChatError as e:
+        raise TradeError(str(e)) from e
     seller_id = listing.owner_id
     buyer_id = next(uid for uid in participant_ids if uid != seller_id)
 

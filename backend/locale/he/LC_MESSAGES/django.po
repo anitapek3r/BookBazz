@@ -127,9 +127,6 @@ msgstr "חיפוש הערים לא מגיב כרגע. אפשר לנסות שוב
 msgid "Type at least 2 letters."
 msgstr "יש להקליד לפחות 2 אותיות."
 
-msgid "Photos must be at most {mb} MB."
-msgstr "גודל תמונה עד {mb} MB."
-
 msgid "Write a message or attach a photo."
 msgstr "יש לכתוב הודעה או לצרף תמונה."
 
@@ -230,8 +227,8 @@ msgstr "המודעה כבר פעילה."
 msgid "Use SELL or BUY."
 msgstr "יש להשתמש ב־SELL או BUY."
 
-msgid "Use ACTIVE, SOLD or BOUGHT."
-msgstr "יש להשתמש ב־ACTIVE, SOLD או BOUGHT."
+msgid "Use ACTIVE, SOLD, BOUGHT or HIDDEN."
+msgstr "יש להשתמש ב־ACTIVE, SOLD, BOUGHT או HIDDEN."
 
 msgid "Use one of: {choices}."
 msgstr "יש להשתמש באחד מאלה: {choices}."
@@ -446,3 +443,113 @@ msgstr "רק לספר מרשימת המשאלות אפשר לבחור כמה ש�
 
 msgid "Choose each language once."
 msgstr "אפשר לבחור כל שפה פעם אחת."
+
+msgid "A moderator removed this listing. You can only delete it."
+msgstr "המודעה הוסרה על ידי הנהלת האתר. אפשר רק למחוק אותה."
+
+msgid "A moderator removed your listing “{title}”. Other readers can't see it any more."
+msgstr "המודעה שלך “{title}” הוסרה על ידי הנהלת האתר. קוראים אחרים כבר לא רואים אותה."
+
+msgid "A moderator suspended your account. You can't log in, and your books are hidden."
+msgstr "החשבון שלך הושעה על ידי הנהלת האתר. אי אפשר להתחבר אליו, והספרים שלך מוסתרים."
+
+msgid "Choose a new BookBazz password"
+msgstr "בחירת סיסמה חדשה ל־BookBazz"
+
+msgid "Choose a new password"
+msgstr "לבחירת סיסמה חדשה"
+
+msgid "Confirm my email"
+msgstr "אישור האימייל שלי"
+
+msgid "Confirm my new email"
+msgstr "אישור האימייל החדש שלי"
+
+msgid "Confirm your email address first. We sent you a link when you signed up."
+msgstr "קודם צריך לאשר את כתובת האימייל. שלחנו אליך קישור בזמן ההרשמה."
+
+msgid "Confirm your email for BookBazz"
+msgstr "אישור האימייל שלך ל־BookBazz"
+
+msgid "Confirm your new BookBazz email"
+msgstr "אישור האימייל החדש שלך ל־BookBazz"
+
+msgid "If this wasn't you, choose a new password now with “Forgot your password?” on the login page."
+msgstr "אם השינוי לא נעשה על ידך, כדאי לבחור עכשיו סיסמה חדשה דרך “שכחת את הסיסמה?” בדף ההתחברות."
+
+msgid "If this wasn't you, someone else may know your password."
+msgstr "אם השינוי לא נעשה על ידך, ייתכן שמישהו אחר יודע את הסיסמה שלך."
+
+msgid "If you didn't ask for this, ignore this email."
+msgstr "אם לא ביקשת את זה, אפשר להתעלם מההודעה הזו."
+
+msgid "If you didn't ask for this, ignore this email. Your password stays the same."
+msgstr "אם לא ביקשת את זה, אפשר להתעלם מההודעה הזו. הסיסמה שלך לא תשתנה."
+
+msgid "If you didn't open a BookBazz account, ignore this email."
+msgstr "אם לא פתחת חשבון ב־BookBazz, אפשר להתעלם מההודעה הזו."
+
+msgid "One of your BookBazz listings was removed"
+msgstr "אחת המודעות שלך ב־BookBazz הוסרה"
+
+msgid "Press the button to choose a new password. The link works once, for 1 hour."
+msgstr "לבחירת סיסמה חדשה יש ללחוץ על הכפתור. הקישור עובד פעם אחת, במשך שעה."
+
+msgid "Press the button to confirm that this email address is yours. The link works for 3 days."
+msgstr "כדי לאשר שכתובת האימייל הזו שלך, יש ללחוץ על הכפתור. הקישור עובד במשך 3 ימים."
+
+msgid "Press the button to use this address for your BookBazz account. The link works for 1 day."
+msgstr "כדי להשתמש בכתובת הזו בחשבון שלך ב־BookBazz, יש ללחוץ על הכפתור. הקישור עובד במשך יום אחד."
+
+msgid "Staff accounts are deleted in the admin."
+msgstr "חשבונות צוות נמחקים דרך מסך הניהול."
+
+msgid "That isn't your current password."
+msgstr "זו לא הסיסמה הנוכחית שלך."
+
+msgid "The demo account is shared, so this can't be changed here."
+msgstr "חשבון ההדגמה משותף לכולם, ולכן אי אפשר לשנות את זה כאן."
+
+msgid "The password of your BookBazz account was just changed, and other devices were logged out."
+msgstr "הסיסמה של החשבון שלך ב־BookBazz שונתה, והחשבון נותק ממכשירים אחרים."
+
+msgid "This account is no longer on BookBazz."
+msgstr "החשבון הזה כבר לא נמצא ב־BookBazz."
+
+msgid "This account is suspended."
+msgstr "החשבון הזה מושעה."
+
+msgid "This file isn't a photo we can use. Try a JPG, PNG or WebP photo."
+msgstr "אי אפשר להשתמש בקובץ הזה כתמונה. אפשר לנסות תמונת JPG, PNG או WebP."
+
+msgid "This is no longer here to report."
+msgstr "הפריט הזה כבר לא נמצא כאן ואי אפשר לדווח עליו."
+
+msgid "This link doesn't work any more. Ask for a new one."
+msgstr "הקישור הזה כבר לא עובד. אפשר לבקש קישור חדש."
+
+msgid "This site can't send emails yet."
+msgstr "האתר עדיין לא יכול לשלוח אימיילים."
+
+msgid "You can't block yourself."
+msgstr "אי אפשר לחסום את עצמך."
+
+msgid "You can't send messages in this chat."
+msgstr "אי אפשר לשלוח הודעות בצ׳אט הזה."
+
+msgid "Your BookBazz account now uses another email address, and all devices were logged out."
+msgstr "החשבון שלך ב־BookBazz עבר לכתובת אימייל אחרת, ונותק מכל המכשירים."
+
+msgid "Your BookBazz account was suspended"
+msgstr "החשבון שלך ב־BookBazz הושעה"
+
+msgid "Your BookBazz email was changed"
+msgstr "האימייל שלך ב־BookBazz שונה"
+
+msgid "Your BookBazz password was changed"
+msgstr "הסיסמה שלך ב־BookBazz שונתה"
+
+msgid "Too many wrong passwords. Try again in {n} minute, or reset your password."
+msgid_plural "Too many wrong passwords. Try again in {n} minutes, or reset your password."
+msgstr[0] "יותר מדי סיסמאות שגויות. אפשר לנסות שוב בעוד דקה, או לאפס את הסיסמה."
+msgstr[1] "יותר מדי סיסמאות שגויות. אפשר לנסות שוב בעוד {n} דקות, או לאפס את הסיסמה."

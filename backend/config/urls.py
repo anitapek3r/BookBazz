@@ -22,6 +22,7 @@ urlpatterns = [
     path("api/", include("ai.urls")),  # before books.urls: isbn/<isbn>/details/ must win over isbn/<isbn>/
     path("api/", include("books.urls")),
     path("api/", include("chat.urls")),
+    path("api/", include("safety.urls")),
 ]
 
 if settings.DEBUG:

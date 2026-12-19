@@ -1,16 +1,17 @@
 from rest_framework import serializers, status
 from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
 
 from books import isbn as isbn_lookup
 from books.models import Genre
 from books.serializers import MarketListingSerializer
+from config.throttling import PerUserThrottle
 
 from . import agent, details, gemini
 
 
-class AgentThrottle(UserRateThrottle):
+class AgentThrottle(PerUserThrottle):
+    scope = "agent"
     rate = "10/min"  # keeps one user from using up the shared free Gemini quota
 
 

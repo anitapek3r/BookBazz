@@ -5,6 +5,7 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from books import services as book_services
+from chat import services
 from chat.models import Conversation, Message
 
 from .conftest import client_for, photo
@@ -108,8 +109,8 @@ def test_outsider_cannot_read_or_write(buyer, stranger, listing):
 
 def test_message_history_paging(buyer, listing):
     cid = start(buyer, listing).data["id"]
-    for i in range(120):
-        send(buyer, cid, text=f"m{i}")
+    for i in range(120):  # not through the API, which allows 40 a minute
+        services.post_message(Conversation.objects.get(pk=cid), buyer, text=f"m{i}")
     page1 = messages(buyer, cid).data
     assert [m["text"] for m in page1["results"]][0] == "m70"
     assert page1["results"][-1]["text"] == "m119"

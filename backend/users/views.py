@@ -5,35 +5,42 @@ from django.utils.translation import gettext as _
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
-from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from . import places
+from config.throttling import AddressThrottle, PerUserThrottle
+from safety.services import blocked_by
+
+from . import mail, places
 from .serializers import (
     EmailTokenObtainPairSerializer,
     PickupCitySerializer,
     PublicProfileSerializer,
     RegisterSerializer,
+    SessionRefreshSerializer,
     UserSerializer,
 )
+from .tokens import login_tokens
+
+
+class RegisterThrottle(AddressThrottle):
+    scope = "register"
+    rate = "10/hour"
 
 
 class RegisterView(generics.CreateAPIView):
-    """POST /api/auth/register/ — create an account and log the user in right away."""
+    """POST /api/auth/register/ — create an account, email a link to confirm the address, and log the user in."""
 
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [RegisterThrottle]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        refresh = RefreshToken.for_user(user)
-        return Response(
-            {"user": UserSerializer(user).data, "access": str(refresh.access_token), "refresh": str(refresh)},
-            status=status.HTTP_201_CREATED,
-        )
+        if settings.REQUIRE_CONFIRMED_EMAIL:
+            mail.send_confirm_email(user)
+        return Response({"user": UserSerializer(user).data, **login_tokens(user)}, status=status.HTTP_201_CREATED)
 
 
 class LoginView(TokenObtainPairView):
@@ -43,7 +50,14 @@ class LoginView(TokenObtainPairView):
     permission_classes = [permissions.AllowAny]
 
 
-class DemoLoginThrottle(AnonRateThrottle):
+class RefreshView(TokenRefreshView):
+    """POST /api/auth/refresh/ — {refresh} -> {access, refresh}. The old refresh token stops working."""
+
+    serializer_class = SessionRefreshSerializer
+
+
+class DemoLoginThrottle(AddressThrottle):
+    scope = "demo-login"
     rate = "20/min"
 
 
@@ -76,10 +90,7 @@ class DemoLoginView(generics.GenericAPIView):
         user = self.demo_user()
         if user is None:
             return Response({"detail": _("The demo account isn't available.")}, status=status.HTTP_404_NOT_FOUND)
-        refresh = RefreshToken.for_user(user)
-        return Response(
-            {"user": UserSerializer(user).data, "access": str(refresh.access_token), "refresh": str(refresh)}
-        )
+        return Response({"user": UserSerializer(user).data, **login_tokens(user)})
 
 
 class MeView(generics.RetrieveUpdateAPIView):
@@ -101,6 +112,7 @@ class PublicProfileView(generics.RetrieveAPIView):
         return (
             get_user_model()
             .objects.filter(is_active=True)
+            .exclude(pk__in=blocked_by(self.request.user))  # someone who blocked me: not found
             .annotate(
                 selling_count=Count("listings", filter=active & Q(listings__library="SELL")),
                 wishlist_count=Count("listings", filter=active & Q(listings__library="BUY")),
@@ -134,7 +146,8 @@ class PickupCityDeleteView(generics.DestroyAPIView):
         return self.request.user.pickup_cities.all()
 
 
-class PlaceSearchThrottle(UserRateThrottle):
+class PlaceSearchThrottle(PerUserThrottle):
+    scope = "places"
     rate = "20/min"  # protects OpenStreetMap's free service from one user hammering it
 
 

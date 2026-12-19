@@ -9,7 +9,7 @@ import { translate as t, N_ } from "../../i18n";
  * and cards for the TRADE steps. A trade card shows its buttons only when it is the current step of
  * the open trade AND it's this user's turn (`trade.waiting_for`) — the server checks this again anyway.
  */
-export default function MessageItem({ message, me, trade, onTrade, busy }) {
+export default function MessageItem({ message, me, trade, onTrade, onReport, busy }) {
   const mine = message.sender?.id === me.id;
   const time = formatChatTime(message.created_at);
   const live = trade && message.payload?.trade_id === trade.id && trade.is_open;
@@ -26,6 +26,16 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
           )}
           {message.text && <p dir="auto">{message.text}</p>}
           <time>{time}</time>
+          {!mine && message.sender && (
+            <button
+              type="button"
+              className="text-button"
+              aria-label={t("Report this message")}
+              onClick={() => onReport({ kind: "MESSAGE", id: message.id })}
+            >
+              {t("Report")}
+            </button>
+          )}
         </div>
       </li>
     );

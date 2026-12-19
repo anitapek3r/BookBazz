@@ -4,6 +4,8 @@ from django.db import transaction
 from django.utils.translation import gettext as _
 from rest_framework import serializers
 
+from config.images import PhotoField
+
 from .covers import COVER_HOST
 from .models import (
     MAX_PHOTO_MB,
@@ -35,12 +37,6 @@ class BundleItemSerializer(serializers.ModelSerializer):
         model = BundleItem
         fields = ("id", "title", "author", "position")
         read_only_fields = ("id", "position")
-
-
-def validate_photo_file(image):
-    if image.size > MAX_PHOTO_MB * 1024 * 1024:
-        raise serializers.ValidationError(_("Each photo must be at most {mb} MB.").format(mb=MAX_PHOTO_MB))
-    return image
 
 
 class BundleItemsField(serializers.Field):
@@ -113,7 +109,7 @@ class ListingSerializer(serializers.ModelSerializer):
     genre_names = serializers.SlugRelatedField(source="genres", slug_field="name", many=True, read_only=True)
     photos = ListingPhotoSerializer(many=True, read_only=True)
     uploaded_photos = serializers.ListField(
-        child=serializers.ImageField(validators=[validate_photo_file]),
+        child=PhotoField(max_mb=MAX_PHOTO_MB),
         write_only=True,
         required=False,
         help_text=f"{MIN_PHOTOS}-{MAX_PHOTOS} image files for books for sale, 0-{MAX_PHOTOS} for the wishlist "
@@ -214,6 +210,8 @@ class ListingSerializer(serializers.ModelSerializer):
         is_bundle = attrs.get("is_bundle", getattr(self.instance, "is_bundle", False))
 
         if not creating:
+            if self.instance.status == Listing.Status.HIDDEN:
+                raise serializers.ValidationError(_("A moderator removed this listing. You can only delete it."))
             if self.instance.status != Listing.Status.ACTIVE:
                 raise serializers.ValidationError(_("This listing is closed (sold/bought). Reopen it before editing."))
             # Moving a listing between libraries or bundle/single after creation is not allowed.
@@ -358,7 +356,7 @@ class StatsSerializer(serializers.Serializer):
 
 
 class PhotoUploadSerializer(serializers.Serializer):
-    image = serializers.ImageField(validators=[validate_photo_file])
+    image = PhotoField(max_mb=MAX_PHOTO_MB)
 
 
 class InsightsSerializer(StatsSerializer):

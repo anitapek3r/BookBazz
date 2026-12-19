@@ -75,10 +75,13 @@ bookbazz/
 │   ├── .env.example
 │   ├── config/               # Django project: settings, urls, asgi, wsgi; storage.py (Cloudinary),
 │   │                         # websocket.py (which sites may open the chat socket)
-│   ├── users/                # custom User, register/login/me, profile stats
+│   │                         # throttling.py, images.py (clean uploaded photos), files.py (delete stored files)
+│   ├── users/                # custom User, register/login/me; accounts.py + account_views.py (email, password,
+│   │                         # delete, export), tokens.py, login_guard.py, mail.py, permissions.py
 │   ├── books/                # Listing, Photo, BundleItem, Genre, WishlistAlert; libraries + market;
 │   │                         # text.py (search keys), alerts.py (wishlist alerts)
 │   ├── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
+│   ├── safety/               # Block, Report; moderation in Django admin
 │   └── ai/                   # gemini.py (client), agent.py (book agent), details.py (ISBN → Details text)
 └── frontend/
     ├── package.json          # scripts: dev, build, lint, format, format:check
@@ -206,6 +209,21 @@ bookbazz/
   logs into. `CSRF_TRUSTED_ORIGINS` from the environment (custom domain for /admin/); hosts and CORS origins
   were already settings; `CLOUDINARY_FOLDER` separates the real site's photos.
 
+- **Phase 1 (done, 2026-12-19) accounts**: every token carries `sv` = `User.session_version`; `accounts.end_sessions`
+  raises it, which ends all sessions and closes the socket. Refresh tokens rotate and work once (`client.js` refreshes in
+  one tab at a time with `navigator.locks`). Email links are signed, expire, and stop working once used
+  (`users/tokens.py`); the token is after `#` so it isn't sent to a server or logged. `/confirm-email` needs a button
+  press (mail scanners open links). `REQUIRE_CONFIRMED_EMAIL` (default = not `DEMO_MODE`) → `EmailConfirmed`
+  permission on adding books, chat, trade. Forgot password always answers 204. Login limits: `login_guard.py`.
+  Demo accounts (`is_demo`) can't change login details or be deleted. Pages: `/account`, `/forgot-password`,
+  `/reset-password`, `/confirm-email`.
+- **Phase 2 (done) safety**: `safety/` app. Anything that lists books for a user goes through
+  `Listing.objects.visible_to(user)` (hides blocked pairs); chat and trades call `check_can_talk`. Moderators work in
+  `/admin/` → Reports: hide the book (`HIDDEN`), suspend the account, dismiss. A report keeps a snapshot of what was
+  reported. Photos: `config/images.py` re-encodes to JPEG without EXIF. Limits per user: `PerUserThrottle` subclasses.
+  Ratings (optional) aren't built.
+- **Still the owner's to do**: Brevo account + SMTP login (entered in Render, never in the repo or a chat), then domain.
+
 ### 4.7 ISBN → Details text (owner's addition)
 - After an ISBN lookup the form asks `/api/isbn/<isbn>/details/`: Gemini writes 2–3 spoiler-free sentences from the
   book's description (Google Books, else Open Library work); without AI the start of the description is used.
@@ -218,6 +236,11 @@ bookbazz/
 ```
 User (custom, AbstractUser, USERNAME_FIELD = "email")
   email (unique), display_name, gender ("M" | "F" | "" not chosen yet), password (hashed), date_joined
+  language (for emails), email_confirmed_at, session_version (raise = log out everywhere)
+
+Block                                 # safety/models.py: who blocked whom, unique pair
+Report                                # safety/models.py: reporter, reported_user, kind, reason, details, snapshot,
+                                      # status OPEN | DISMISSED | ACTED, handled_by, handled_at
 
 PickupCity                            # users/models.py; max 5 per user
   user FK (related_name pickup_cities), name, full_name, latitude, longitude (Decimal 9,6), created_at
@@ -242,7 +265,7 @@ Listing                               # one row per book OR bundle
   title_key      str, indexed        # search key of the title alone ("thehobbit"), set in save()
   cover_url      url, blank           # wishlist (BUY): Open Library cover picked by the user (only covers.openlibrary.org
                                       # URLs accepted; rejected for SELL); if none picked + no photo, best match on save
-  status         "ACTIVE" | "SOLD" | "BOUGHT"
+  status         "ACTIVE" | "SOLD" | "BOUGHT" | "HIDDEN" (removed by a moderator; the owner can only delete it)
   final_price    Decimal, nullable    # set when marked SOLD/BOUGHT
   closed_at      datetime, nullable
   created_at, updated_at
@@ -327,13 +350,15 @@ Users mark their own books Sold/Bought manually.
 
 ---
 
-## 7. API (planned)
+## 7. API
+
+Full and current list, with accounts, blocks and reports: `docs/api.md`.
 
 Auth
 ```
 POST /api/auth/register/          {email, display_name, gender: M|F, password}
 POST /api/auth/login/             {email, password} -> {access, refresh}
-POST /api/auth/refresh/           {refresh} -> {access}
+POST /api/auth/refresh/           {refresh} -> {access, refresh}   (each refresh token works once)
 GET  /api/auth/me/                PATCH {display_name?, gender?}
 GET  /api/auth/demo/              {available}     POST -> {access, refresh, user} of the demo reader
 ```
@@ -453,6 +478,10 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-19: Phases 1 and 2 of the real site (4.10). Session version on the user instead of only a token blacklist, so a
+  password change ends access tokens at once too. Blocked users aren't told. Deleting an account deletes the messages;
+  the other side keeps their own half with "Deleted user". Blocking, reporting and the limits also work on the demo
+  once merged; confirming emails doesn't (no email service there).
 - 2026-12-19: owner — **the new design replaced the original**: `new-design` merged into `main` (pull request 1), so it is
   the live site. The original is saved in the branch `original-design`.
 - 2026-12-19: owner — **a wishlist book can be wanted in several languages**, each with its own title + author; alerts (and
@@ -756,8 +785,8 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 13** (owner's additions) — Try the demo (`/api/auth/demo/`), `ServerWaking`, wishlist alerts
   (`WishlistAlert`, `books/alerts.py`, `/api/alerts/`, `AlertsBell.jsx`, WS `alert`), phone top bar. 286 tests.
   + delete alerts (✕ / Clear all, `dismissed_at`), 290 tests.
-- [ ] **Real site** (branch `real-site`, section 4.10) — [x] Phase 0: `DEMO_MODE`, reserved demo domain,
-  `seed_demo --auto`, `CSRF_TRUSTED_ORIGINS`; 294 tests. Next: Phase 1 (accounts).
+- [ ] **Real site** (branch `real-site`, section 4.10): [x] Phase 0, [x] Phase 1 (accounts), [x] Phase 2 (safety;
+  ratings left out, optional). 358 tests. Next: Brevo account (owner), Phase 3 (hardening).
 - [x] **Step 14** (owner's additions) — new design (section 9), About page + footer, wishlist books in several languages
   (`WishTranslation`, `books/wishes.py`), Manga genre, waving mascots; merged into `main`. 311 tests.
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at

@@ -2,6 +2,7 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from books.models import Listing
+from config.images import PhotoField
 
 from .models import Conversation, Message, TradeRequest
 
@@ -32,12 +33,7 @@ class MessageSerializer(serializers.ModelSerializer):
 
 class SendMessageSerializer(serializers.Serializer):
     text = serializers.CharField(required=False, allow_blank=True, max_length=MAX_TEXT_LENGTH, trim_whitespace=True)
-    image = serializers.ImageField(required=False)
-
-    def validate_image(self, image):
-        if image.size > MAX_IMAGE_MB * 1024 * 1024:
-            raise serializers.ValidationError(_("Photos must be at most {mb} MB.").format(mb=MAX_IMAGE_MB))
-        return image
+    image = PhotoField(max_mb=MAX_IMAGE_MB, required=False)
 
     def validate(self, attrs):
         if not attrs.get("text") and not attrs.get("image"):
@@ -128,6 +124,7 @@ class ConversationSerializer(serializers.ModelSerializer):
     last_message = serializers.SerializerMethodField()
     unread_count = serializers.IntegerField(read_only=True, default=0)
     active_trade = serializers.SerializerMethodField()
+    can_message = serializers.SerializerMethodField()
 
     class Meta:
         model = Conversation
@@ -139,6 +136,7 @@ class ConversationSerializer(serializers.ModelSerializer):
             "last_message",
             "unread_count",
             "active_trade",
+            "can_message",
             "created_at",
             "last_message_at",
         )
@@ -148,6 +146,11 @@ class ConversationSerializer(serializers.ModelSerializer):
 
     def get_other_user(self, obj):
         return user_summary(obj.other_user(self._me()))
+
+    def get_can_message(self, obj) -> bool:
+        """False: the other account is gone or suspended, or one of the two blocked the other."""
+        other = obj.other_user(self._me())
+        return other is not None and other.is_active and other.id not in self.context.get("blocked_pairs", ())
 
     def get_listing(self, obj):
         listing = obj.listing

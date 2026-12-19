@@ -39,6 +39,10 @@ API: https://bookbazz-api.onrender.com/api/health/
   messages, Bazz's answers and trade notes follow (each person in a chat sees them in their own language).
   Sign-up asks male / female, so Hebrew addresses each person correctly ("את מוכרת" / "אתה מוכר", "Noa דחתה")
   instead of "את/ה".
+- **Accounts** — confirm your email, reset a forgotten password by email, change email or password, log out on all
+  devices, download your data, delete your account. Wrong passwords are limited.
+- **Safety** — block a user; report a book, a message or a user; moderators handle reports in `/admin/` (remove a
+  book, suspend an account). Uploaded photos are re-encoded, so the place where they were taken is not kept.
 - Public profiles with pickup cities; Hebrew and Russian titles shown right-to-left / in their own script.
 
 ## Tech stack
@@ -188,11 +192,16 @@ The same code runs as the class demo or as a real site, chosen by one setting, `
 | Demo readers (Noa, Daniel, Maya, Alex) | added when the server starts | never |
 | "Try the demo" on the login page | shown | hidden |
 | Sign-up with an `@demo.bookbazz.app` address | refused | refused |
+| New accounts must confirm their email (`REQUIRE_CONFIRMED_EMAIL`) | no | yes |
 
 `render.yaml` sets `DEMO_MODE=true` (the class demo). Locally it is on by default (`DEBUG`); in production it is
 off unless set. A real site needs its **own** Neon database, `SECRET_KEY` and `CLOUDINARY_FOLDER` (e.g.
 `bookbazz-live`), never the demo's. A custom domain goes in `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` and
 `CSRF_TRUSTED_ORIGINS` (see `backend/.env.example`).
+
+A real site also needs an email service (`EMAIL_HOST` and the settings next to it) and `FRONTEND_URL`, its own
+address for the links in emails. To try this on your computer, put `REQUIRE_CONFIRMED_EMAIL=true` in `backend\.env`
+and sign up: the email is printed in the `runserver` terminal, and you open the link from there.
 
 ## API
 

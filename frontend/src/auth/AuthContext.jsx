@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import api, { setLoggedOutHandler, tokens } from "../api/client";
+import api, { endSession, replaceTokens, setLoggedOutHandler, tokens } from "../api/client";
 import { setMyGender } from "../i18n";
 
 const AuthContext = createContext(null);
@@ -14,20 +14,26 @@ export function AuthProvider({ children }) {
     setUserState(next);
   }, []);
 
-  const logout = useCallback(() => {
+  /** The session has already ended on the server: forget it here too. */
+  const forget = useCallback(() => {
     tokens.clear();
     setUser(null);
   }, [setUser]);
 
+  const logout = useCallback(() => {
+    endSession();
+    setUser(null);
+  }, [setUser]);
+
+  const refreshUser = useCallback(() => api.get("/auth/me/").then((res) => setUser(res.data)), [setUser]);
+
   useEffect(() => {
-    setLoggedOutHandler(logout);
+    setLoggedOutHandler(forget);
     if (!tokens.refresh) return;
-    api
-      .get("/auth/me/")
-      .then((res) => setUser(res.data))
-      .catch(() => logout())
+    refreshUser()
+      .catch(() => setUser(null)) // an ended session was already forgotten; keep the tokens if the server is down
       .finally(() => setChecking(false));
-  }, [logout, setUser]);
+  }, [forget, refreshUser, setUser]);
 
   const login = useCallback(
     async (email, password) => {
@@ -67,9 +73,29 @@ export function AuthProvider({ children }) {
     [setUser],
   );
 
+  /** Other devices are logged out; this one gets new tokens. */
+  const changePassword = useCallback(
+    async (current_password, password) => {
+      const res = await replaceTokens(api.post("/auth/password/change/", { current_password, password }));
+      setUser(res.data.user);
+    },
+    [setUser],
+  );
+
   const value = useMemo(
-    () => ({ user, checking, login, loginDemo, register, updateUser, logout }),
-    [user, checking, login, loginDemo, register, updateUser, logout],
+    () => ({
+      user,
+      checking,
+      login,
+      loginDemo,
+      register,
+      updateUser,
+      refreshUser,
+      changePassword,
+      logout,
+      forget,
+    }),
+    [user, checking, login, loginDemo, register, updateUser, refreshUser, changePassword, logout, forget],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

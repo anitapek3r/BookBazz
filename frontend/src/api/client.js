@@ -93,21 +93,52 @@ function stopWaitTimer(config) {
 }
 
 api.interceptors.request.use((config) => {
-  if (tokens.access) config.headers.Authorization = `Bearer ${tokens.access}`;
+  config._access = tokens.access;
+  if (config._access) config.headers.Authorization = `Bearer ${config._access}`;
   config.headers["Accept-Language"] = getLanguage(); // server errors and Bazz answer in the site language
   startWaitTimer(config);
   return config;
 });
 
-// When the 30-minute access token expires, get a new one with the refresh token and retry once.
+let onLoggedOut = () => {};
+export function setLoggedOutHandler(fn) {
+  onLoggedOut = fn;
+}
+
+// A password change ends the old tokens on the server before its answer (with the new ones) arrives:
+// refreshing waits for it, so it doesn't try the old token in between.
+let replacing = Promise.resolve();
+export function replaceTokens(request) {
+  replacing = request.then(
+    (res) => tokens.save(res.data),
+    () => {},
+  );
+  return request;
+}
+
+// Only one tab refreshes at a time: they share the tokens, and each refresh token works once.
+const oneTabAtATime = (fn) => (navigator.locks ? navigator.locks.request("bookbazz.refresh", fn) : fn());
+
+/** When the 15-minute access token expires: a new pair for the refresh token. Logs out if the session has ended. */
 let refreshing = null;
 export function refreshAccessToken() {
   if (!refreshing) {
-    refreshing = axios
-      .post(`${API_URL}/api/auth/refresh/`, { refresh: tokens.refresh })
-      .then((res) => {
-        tokens.save(res.data);
-        return res.data.access;
+    const before = tokens.refresh;
+    refreshing = replacing
+      .then(() =>
+        oneTabAtATime(async () => {
+          if (tokens.refresh && tokens.refresh !== before) return tokens.access; // another tab was first
+          const res = await axios.post(`${API_URL}/api/auth/refresh/`, { refresh: before });
+          tokens.save(res.data);
+          return res.data.access;
+        }),
+      )
+      .catch((error) => {
+        if (error.response?.status === 401 || !before) {
+          tokens.clear();
+          onLoggedOut();
+        }
+        throw error;
       })
       .finally(() => {
         refreshing = null;
@@ -116,10 +147,15 @@ export function refreshAccessToken() {
   return refreshing;
 }
 
-let onLoggedOut = () => {};
-export function setLoggedOutHandler(fn) {
-  onLoggedOut = fn;
+/** Tell the server to end this device's session; the tokens here are gone either way. */
+export function endSession() {
+  const refresh = tokens.refresh;
+  tokens.clear();
+  if (refresh) axios.post(`${API_URL}/api/auth/logout/`, { refresh }).catch(() => {});
 }
+
+// 401 from these means "wrong password" or similar, not "the access token expired"
+const NO_REFRESH = /^\/auth\/(login|register|demo|refresh|logout|password\/(forgot|reset)|email\/confirm)\/$/;
 
 api.interceptors.response.use(
   (res) => {
@@ -137,17 +173,14 @@ api.interceptors.response.use(
         changeWaiting(-1);
       }
     }
-    const isAuthCall = original?.url?.startsWith("/auth/");
-    if (error.response?.status === 401 && tokens.refresh && !original._retried && !isAuthCall) {
+    if (error.response?.status === 401 && tokens.refresh && !original._retried && !NO_REFRESH.test(original.url)) {
       original._retried = true;
       try {
-        const access = await refreshAccessToken();
-        original.headers.Authorization = `Bearer ${access}`;
-        return api(original);
+        if (tokens.access === original._access) await refreshAccessToken();
       } catch {
-        tokens.clear();
-        onLoggedOut();
+        return Promise.reject(error);
       }
+      return api(original); // the request interceptor adds the new token
     }
     return Promise.reject(error);
   },

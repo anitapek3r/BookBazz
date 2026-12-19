@@ -4,6 +4,8 @@ import Layout from "./components/Layout";
 import RequireAuth from "./components/RequireAuth";
 import Spinner from "./components/Spinner";
 import About from "./pages/About";
+import Account from "./pages/Account";
+import { ConfirmEmail, ForgotPassword, ResetPassword } from "./pages/AuthLinks";
 import Landing from "./pages/Landing";
 import ListingDetail from "./pages/ListingDetail";
 import Market from "./pages/Market";
@@ -21,6 +23,9 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={user ? <Navigate to="/market" replace /> : <Landing />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/confirm-email" element={<ConfirmEmail />} />
       <Route
         element={
           <RequireAuth>
@@ -32,6 +37,7 @@ export default function App() {
         <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/users/:id" element={<UserProfile />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/account" element={<Account />} />
         <Route path="/profile/stats" element={<ExploreStats />} />
         <Route path="/profile/add" element={<ListingForm />} />
         <Route path="/listings/:id/edit" element={<ListingForm />} />

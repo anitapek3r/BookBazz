@@ -5,6 +5,7 @@ import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import ListingCard from "../components/ListingCard";
 import Pagination from "../components/Pagination";
+import { BlockDialog, ReportDialog } from "../components/Safety";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
 import { formatDate } from "../lib/labels";
@@ -29,6 +30,8 @@ export default function UserProfile() {
   const [profile, setProfile] = useState(null);
   const [missing, setMissing] = useState(false);
   const [books, setBooks] = useState(null);
+  const [dialog, setDialog] = useState(""); // "report" | "block"
+  const blocked = Boolean(profile?.blocked_by_me);
 
   const library = params.get("library") === "BUY" ? "BUY" : "SELL";
   const ordering = params.get("ordering") || "newest";
@@ -47,13 +50,24 @@ export default function UserProfile() {
       .get(`/users/${id}/listings/`, { params: { library, ordering, page } })
       .then((res) => setBooks(res.data))
       .catch(() => setBooks({ count: 0, results: [] }));
-  }, [id, library, ordering, page]);
+  }, [id, library, ordering, page, blocked]);
 
   if (String(user.id) === id) return <Navigate to="/profile" replace />;
   if (missing) return <NotFound />;
   if (!profile) return <Spinner />;
 
   const set = (updates) => setParams({ library, ordering, ...updates });
+
+  const loadProfile = () =>
+    api
+      .get(`/users/${id}/`)
+      .then((res) => setProfile(res.data))
+      .catch(() => {});
+  const unblock = () =>
+    api
+      .delete(`/blocks/${id}/`)
+      .then(loadProfile)
+      .catch(() => {});
 
   return (
     <div className="page">
@@ -69,10 +83,40 @@ export default function UserProfile() {
               <strong>{t("Pickup:")}</strong> <span dir="auto">{profile.pickup_cities.join(", ")}</span>
             </p>
           )}
+          <div className="profile-safety">
+            <button type="button" className="text-button" onClick={() => setDialog("report")}>
+              {t("Report")}
+            </button>
+            {!blocked && (
+              <button type="button" className="text-button" onClick={() => setDialog("block")}>
+                {t("Block")}
+              </button>
+            )}
+          </div>
         </div>
       </header>
+      <ReportDialog
+        target={dialog === "report" ? { kind: "USER", id: profile.id } : null}
+        onClose={() => setDialog("")}
+      />
+      <BlockDialog
+        person={dialog === "block" ? profile : null}
+        onClose={() => setDialog("")}
+        onBlocked={() => {
+          setDialog("");
+          loadProfile();
+        }}
+      />
+      {blocked && (
+        <p className="notice blocked-notice">
+          {t("You blocked {name}.", { name: profile.display_name })}{" "}
+          <button type="button" className="btn btn-small" onClick={unblock}>
+            {t("Unblock")}
+          </button>
+        </p>
+      )}
 
-      <div className="library-bar">
+      <div className="library-bar" hidden={blocked}>
         <div className="library-tabs" role="tablist" aria-label={t("Libraries")}>
           <button type="button" role="tab" aria-selected={library === "SELL"} onClick={() => set({ library: "SELL" })}>
             {t("Selling")} <span className="count">{profile.selling_count}</span>
@@ -93,7 +137,7 @@ export default function UserProfile() {
         </select>
       </div>
 
-      {!books ? (
+      {blocked ? null : !books ? (
         <Spinner />
       ) : books.results.length === 0 ? (
         <EmptyState title={library === "SELL" ? t("Nothing for sale right now") : t("Their wishlist is empty")}>

@@ -105,7 +105,8 @@ def market_candidates(user, language: str, exclude=(), genres=()):
     """ACTIVE listings in other people's Selling libraries, in the chosen language (minus ones already shown).
     `genres`: genre names the reader chose — a listing needs at least one of them."""
     qs = (
-        Listing.objects.filter(library=Listing.Library.SELL, status=Listing.Status.ACTIVE)
+        Listing.objects.visible_to(user)
+        .filter(library=Listing.Library.SELL)
         .exclude(owner=user)
         .select_related("owner")
         .prefetch_related("genres", "photos", "bundle_items", "owner__pickup_cities")

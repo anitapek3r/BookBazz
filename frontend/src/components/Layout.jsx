@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useRealtimeState } from "../realtime/RealtimeContext";
 import AlertsBell from "./AlertsBell";
+import ConfirmEmailBanner from "./ConfirmEmailBanner";
 import Footer from "./Footer";
 import { GenderQuestion } from "./GenderSetting";
 import LanguageSwitch from "./LanguageSwitch";
@@ -52,6 +53,7 @@ export default function Layout() {
           </nav>
         </div>
       </header>
+      <ConfirmEmailBanner />
       <main id="main">
         <Outlet />
       </main>

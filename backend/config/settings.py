@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     # third party
     "rest_framework",
     "rest_framework_simplejwt",
+    "rest_framework_simplejwt.token_blacklist",  # used refresh tokens can't be used again
     "corsheaders",
     "django_filters",
     "channels",
@@ -54,6 +55,7 @@ INSTALLED_APPS = [
     "books",
     "chat",
     "ai",
+    "safety",
 ]
 
 MIDDLEWARE = [
@@ -106,6 +108,12 @@ CHANNEL_LAYERS = {
     )
 }
 
+# --------------------------------------------------------------------------- cache
+# Remembers lookups (covers, cities) and counts tries for the rate limits. With Redis the counts survive a restart.
+
+if REDIS_URL:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}}
+
 # --------------------------------------------------------------------------- database
 # SQLite by default (dev). In production set DATABASE_URL=postgres://...
 
@@ -128,7 +136,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "users.authentication.SessionJWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -143,10 +151,47 @@ if DEBUG:
     REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"].append("rest_framework.authentication.SessionAuthentication")
 
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=14),  # without a visit; every refresh starts a new 14 days
+    "ROTATE_REFRESH_TOKENS": True,  # each refresh token works once and is replaced by a new one
+    "BLACKLIST_AFTER_ROTATION": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+
+# The header in which the host's proxy gives the visitor's real address (login limits, config/throttling.py).
+# Render: CF-Connecting-IP. Leave empty when there is no such proxy: otherwise anyone could make one up.
+CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="")
+
+# --------------------------------------------------------------------------- email
+# Confirming an address, a new password, security notices (users/mail.py). On your computer the emails are printed in
+# the terminal. In production set EMAIL_HOST and the rest (e.g. Brevo). Port 2525: Render's free servers block 587.
+
+mail_server = env("EMAIL_HOST", default="")
+EMAIL_AVAILABLE = bool(mail_server) or DEBUG
+EMAIL_IN_BACKGROUND = not DEBUG
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="BookBazz <no-reply@localhost>")
+if mail_server:
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": mail_server,
+                "port": env.int("EMAIL_PORT", default=2525),
+                "username": env("EMAIL_HOST_USER", default=""),
+                "password": env("EMAIL_HOST_PASSWORD", default=""),
+                "use_tls": env.bool("EMAIL_USE_TLS", default=True),
+                "timeout": 15,
+            },
+        }
+    }
+else:
+    # Never print emails in production: the links in them open accounts, and logs are kept.
+    MAILERS = {"default": {"BACKEND": f"django.core.mail.backends.{'console' if DEBUG else 'dummy'}.EmailBackend"}}
+
+# The website's address, for links in emails. Never taken from the request: a visitor could fake it.
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173").rstrip("/")
+# Where to tell the moderators about a new report ("" = only in /admin/).
+MODERATION_EMAIL = env("MODERATION_EMAIL", default="")
 
 # --------------------------------------------------------------------------- CORS (which sites may call the API)
 # Local: the React dev server. Production: the frontend site, e.g. CORS_ALLOWED_ORIGINS=https://bookbazz.onrender.com,
@@ -166,6 +211,9 @@ DEMO_MODE = env.bool("DEMO_MODE", default=DEBUG)
 DEMO_EMAIL_DOMAIN = "demo.bookbazz.app"
 # "Try the demo" logs in as this account (seed_demo creates it); only when DEMO_MODE is on. "" hides the button.
 DEMO_LOGIN_EMAIL = env("DEMO_LOGIN_EMAIL", default=f"noa@{DEMO_EMAIL_DOMAIN}")
+# New accounts must confirm their email before they add books, chat or trade. On for the real site; off for the demo,
+# which has no email service.
+REQUIRE_CONFIRMED_EMAIL = env.bool("REQUIRE_CONFIRMED_EMAIL", default=not DEMO_MODE)
 
 # --------------------------------------------------------------------------- outside APIs (all free, all optional)
 

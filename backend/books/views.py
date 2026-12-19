@@ -11,10 +11,11 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
+from config.throttling import PerUserThrottle
 from users import places
+from users.permissions import EmailConfirmed
 
 from . import alerts, covers, services
 from . import isbn as isbn_lookup
@@ -62,6 +63,16 @@ class ListingPagination(PageNumberPagination):
     max_page_size = 30
 
 
+class NewListingThrottle(PerUserThrottle):
+    scope = "new-listing"
+    rate = "60/hour"
+
+
+class PhotoThrottle(PerUserThrottle):
+    scope = "photo"
+    rate = "200/hour"
+
+
 class ListingViewSet(viewsets.ModelViewSet):
     """
     /api/listings/          GET   = my listings (?library=SELL|BUY &status= &ordering=title|-title|author|-author|newest)
@@ -76,9 +87,13 @@ class ListingViewSet(viewsets.ModelViewSet):
 
     serializer_class = ListingSerializer
     pagination_class = ListingPagination
-    permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated, EmailConfirmed, IsOwnerOrReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_throttles(self):
+        limits = {"create": NewListingThrottle, "add_photo": PhotoThrottle}
+        return [limits[self.action]()] if self.action in limits else []
 
     def base_queryset(self):
         return Listing.objects.select_related("owner").prefetch_related(
@@ -92,7 +107,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         if self.action != "list":
             # Detail views: all my own listings, plus anyone's ACTIVE listing (selling or wishlist —
             # libraries are public). Sold/bought history stays private to its owner.
-            return qs.filter(Q(owner=user) | Q(status=Listing.Status.ACTIVE))
+            return qs.filter(Q(owner=user) | Q(pk__in=Listing.objects.visible_to(user).values("pk")))
 
         qs = qs.filter(owner=user)
         params = self.request.query_params
@@ -106,7 +121,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         listing_status = params.get("status")
         if listing_status:
             if listing_status not in Listing.Status.values:
-                raise ValidationError({"status": _("Use ACTIVE, SOLD or BOUGHT.")})
+                raise ValidationError({"status": _("Use ACTIVE, SOLD, BOUGHT or HIDDEN.")})
             qs = qs.filter(status=listing_status)
 
         ordering = params.get("ordering", "newest")
@@ -179,12 +194,12 @@ class ListingViewSet(viewsets.ModelViewSet):
         photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=listing)
         if listing.photos.count() <= listing.min_photos:
             raise ValidationError({"image": _("A book for sale must keep at least one photo.")})
-        photo.image.delete(save=False)
-        photo.delete()
+        photo.delete()  # books/signals.py deletes the file
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class CoverSearchThrottle(UserRateThrottle):
+class CoverSearchThrottle(PerUserThrottle):
+    scope = "covers"
     rate = "30/min"
 
 
@@ -250,7 +265,8 @@ class MarketView(generics.ListAPIView):
 
     def get_queryset(self):
         qs = (
-            Listing.objects.filter(library=Listing.Library.SELL, status=Listing.Status.ACTIVE)
+            Listing.objects.visible_to(self.request.user)
+            .filter(library=Listing.Library.SELL)
             .select_related("owner")
             .prefetch_related("genres", "photos", "bundle_items", "owner__pickup_cities")
         )
@@ -314,7 +330,8 @@ class UserLibraryView(generics.ListAPIView):
             raise ValidationError({"ordering": _("Use one of: {choices}.").format(choices=", ".join(LIBRARY_ORDERING))})
         owner = get_object_or_404(get_user_model(), pk=self.kwargs["user_id"], is_active=True)
         return (
-            Listing.objects.filter(owner=owner, library=library, status=Listing.Status.ACTIVE)
+            Listing.objects.visible_to(self.request.user)
+            .filter(owner=owner, library=library)
             .select_related("owner")
             .prefetch_related("genres", "photos", "bundle_items", "owner__pickup_cities")
             .order_by(*LIBRARY_ORDERING[ordering], "-id")

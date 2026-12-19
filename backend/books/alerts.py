@@ -22,8 +22,10 @@ def match(wish: Listing, offer: Listing) -> tuple[bool, str] | None:
     return None if wish.owner_id == offer.owner_id else wishes.answers(wish, offer)
 
 
-def _active(library):
-    return Listing.objects.filter(library=library, status=Listing.Status.ACTIVE)
+def _active(library, user=None):
+    """ACTIVE books; with `user`, only those this user may see (no suspended owners, no blocks)."""
+    found = Listing.objects.visible_to(user) if user else Listing.objects.filter(status=Listing.Status.ACTIVE)
+    return found.filter(library=library)
 
 
 def wishes_for(offer: Listing):
@@ -33,7 +35,7 @@ def wishes_for(offer: Listing):
         keys |= {search_key(item.title) for item in offer.bundle_items.all()}
     keys -= {""}
     candidates = (
-        _active(Listing.Library.BUY)
+        _active(Listing.Library.BUY, offer.owner)
         .filter(Q(title_key__in=keys) | Q(translations__title_key__in=keys))
         .exclude(owner_id=offer.owner_id)
         .distinct()
@@ -49,7 +51,7 @@ def offers_for(wish: Listing):
     for key in wishes.title_keys(wish):
         titles |= Q(title_key=key[:200]) | Q(is_bundle=True, search_text__contains=f"|{key}|")
     candidates = (
-        _active(Listing.Library.SELL)
+        _active(Listing.Library.SELL, wish.owner)
         .filter(titles, language__in=wishes.languages_of(wish))
         .exclude(owner_id=wish.owner_id)
         .prefetch_related("bundle_items")
@@ -108,7 +110,7 @@ def visible(user):
             user=user,
             dismissed_at__isnull=True,
             wish__status=Listing.Status.ACTIVE,
-            listing__status=Listing.Status.ACTIVE,
+            listing__in=Listing.objects.visible_to(user),
         )
         .select_related("wish", "listing__owner")
         .prefetch_related(

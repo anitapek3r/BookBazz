@@ -21,30 +21,32 @@ name on 2026-12-19; keep this file up to date as phases finish (tick the boxes).
 
 ## Phase 1: secure accounts
 
-- [ ] Sending email: a transactional email service (Brevo free: 300/day), English + Hebrew templates
-- [ ] Email verification: a new account must confirm its email before it can list books or send messages
-- [ ] Password reset by email: a one-time, expiring link; never reveals whether an email has an account
-- [ ] Login limits: slow down, then block repeated wrong passwords, per account and per IP address
-- [ ] Tokens: short-lived access tokens, rotating revocable refresh tokens; "Log out" and a password change end the
+- [x] Sending email: English + Hebrew templates, any SMTP service through settings
+- [ ] The email service itself: a Brevo account (free: 300/day), its SMTP login in the server settings, one real test
+- [x] Email verification: a new account must confirm its email before it can list books or send messages
+- [x] Password reset by email: a one-time, expiring link; never reveals whether an email has an account
+- [x] Login limits: slow down, then block repeated wrong passwords, per account and per IP address
+- [x] Tokens: short-lived access tokens, rotating revocable refresh tokens; "Log out" and a password change end the
       session on every device
-- [ ] Change password and change email on the profile (a new email is verified before it counts)
-- [ ] Delete my account: removes listings, photos, chats and alerts; the other person sees "Deleted user"
-- [ ] Download my data (own listings and messages)
-- [ ] Tests for every case above, including the attempts that must fail
+- [x] Change password and change email on the profile (a new email is verified before it counts)
+- [x] Delete my account: removes listings, photos, chats and alerts; the other person sees "Deleted user"
+- [x] Download my data (own listings and messages)
+- [x] Tests for every case above, including the attempts that must fail
 
 ## Phase 2: safety between users
 
-- [ ] Block a user: no messages, no trades, gone from their chats
-- [ ] Report a listing, a message or a user, with a reason (spam, scam, offensive, other)
-- [ ] Moderation screen in Django admin: open reports, hide a listing, suspend an account
-- [ ] Rate limits on sending messages, creating listings and starting trades
-- [ ] Photo checks: real images only, re-encoded, location data (EXIF GPS) removed
-- [ ] Safety tips next to the chat, in both languages
+- [x] Block a user: no messages, no trades, gone from their chats
+- [x] Report a listing, a message or a user, with a reason (spam, scam, offensive, other)
+- [x] Moderation screen in Django admin: open reports, hide a listing, suspend an account
+- [x] Rate limits on sending messages, creating listings and starting trades
+- [x] Photo checks: real images only, re-encoded, location data (EXIF GPS) removed
+- [x] Safety tips next to the chat, in both languages
 - [ ] Ratings after a confirmed trade (optional, after the rest)
 
 ## Phase 3: platform hardening
 
 - [ ] Refresh token in a secure, HTTP-only cookie instead of browser storage
+- [ ] On the real server: check that `CLIENT_IP_HEADER` gives the visitor's address and can't be faked
 - [ ] Security headers: HSTS, Content Security Policy, no framing, strict referrer policy
 - [ ] `python manage.py check --deploy` passes, and CI runs it
 - [ ] Dependency checks in CI: `pip-audit`, `npm audit`, Dependabot
@@ -80,4 +82,4 @@ Israel's Privacy Protection Law (Amendment 13 in force since 14 Aug 2025) applie
 - [ ] Two weeks after launch: review reports, errors and costs
 
 Order: Phase 0, then 1, 2, 3 in order; 4 and 5 alongside; 6 when every checklist is done.
-Next step: Phase 1, starting with sending email, email verification and password reset.
+Phases 1 and 2 are built (2026-12-19). Next step: the Brevo account, then Phase 3.

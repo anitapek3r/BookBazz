@@ -4,6 +4,7 @@ import api, { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import BookCover from "../components/BookCover";
 import PhotoSlideshow from "../components/PhotoSlideshow";
+import { ReportDialog, SafetyTips } from "../components/Safety";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
 import { conditionLabel, formatDate, formatPrice, genreLabel, languageLabel } from "../lib/labels";
@@ -19,6 +20,7 @@ export default function ListingDetail() {
   const [photo, setPhoto] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   useEffect(() => {
     setListing(null);
@@ -183,9 +185,11 @@ export default function ListingDetail() {
                 </Link>
               ) : (
                 <p className="tag tag-closed">
-                  {listing.status === "SOLD"
-                    ? t("Sold for {price}", { price: formatPrice(listing.final_price) })
-                    : t("Bought for {price}", { price: formatPrice(listing.final_price) })}
+                  {listing.status === "HIDDEN"
+                    ? t("Removed by a moderator")
+                    : listing.status === "SOLD"
+                      ? t("Sold for {price}", { price: formatPrice(listing.final_price) })
+                      : t("Bought for {price}", { price: formatPrice(listing.final_price) })}
                 </p>
               )}
               <Link to={`/profile?library=${listing.library}`} className="btn btn-ghost">
@@ -198,6 +202,18 @@ export default function ListingDetail() {
                 {busy ? t("Opening chat…") : t("Message {name}", { name: listing.owner.display_name })}
               </button>
             )
+          )}
+          {!mine && (
+            <>
+              {!wishlist && <SafetyTips />}
+              <button type="button" className="text-button" onClick={() => setReporting(true)}>
+                {t("Report this book")}
+              </button>
+              <ReportDialog
+                target={reporting ? { kind: "LISTING", id: listing.id } : null}
+                onClose={() => setReporting(false)}
+              />
+            </>
           )}
         </div>
       </div>

@@ -6,6 +6,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { formatPrice } from "../../lib/labels";
 import { useRealtime, useRealtimeState } from "../../realtime/RealtimeContext";
 import Modal from "../Modal";
+import { BlockDialog, ReportDialog, SafetyTips } from "../Safety";
 import Spinner from "../Spinner";
 import MessageItem from "./MessageItem";
 import { translate as t, N_ } from "../../i18n";
@@ -33,6 +34,9 @@ export default function ChatView({ conversationId, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [reporting, setReporting] = useState(null); // {kind, id}
+  const [blocking, setBlocking] = useState(null); // the other user
+  const menu = useRef(null);
   const bottom = useRef(null);
   const timeline = useRef(null);
   const stickToBottom = useRef(true);
@@ -170,8 +174,8 @@ export default function ChatView({ conversationId, onChanged }) {
   if (missing) {
     return (
       <section className="chat-view chat-empty">
-        <p>This chat doesn't exist or isn't yours.</p>
-        <Link to="/messages">Back to your chats</Link>
+        <p>{t("This chat doesn't exist or isn't yours.")}</p>
+        <Link to="/messages">{t("Back to your chats")}</Link>
       </section>
     );
   }
@@ -185,7 +189,11 @@ export default function ChatView({ conversationId, onChanged }) {
 
   const other = chat.other_user;
   const listing = chat.listing;
-  const canTrade = listing && listing.status === "ACTIVE" && !trade;
+  const canTrade = listing && listing.status === "ACTIVE" && !trade && chat.can_message;
+  const choose = (action) => () => {
+    menu.current.open = false;
+    action();
+  };
   const myTurn = trade && trade.waiting_for === user.id;
   const waitingName = trade && !myTurn ? other?.display_name : null;
 
@@ -217,11 +225,45 @@ export default function ChatView({ conversationId, onChanged }) {
               {t("TRADE")}
             </button>
           )}
-          <button type="button" className="btn btn-small btn-ghost" onClick={() => setConfirmDelete(true)}>
-            {t("Delete chat")}
-          </button>
+          <details
+            className="menu"
+            ref={menu}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") e.currentTarget.open = false;
+            }}
+          >
+            <summary className="btn btn-small btn-ghost">{t("More")}</summary>
+            <div className="menu-items">
+              {other && (
+                <>
+                  <button type="button" onClick={choose(() => setReporting({ kind: "USER", id: other.id }))}>
+                    {t("Report {name}", { name: other.display_name })}
+                  </button>
+                  <button type="button" onClick={choose(() => setBlocking(other))}>
+                    {t("Block {name}", { name: other.display_name })}
+                  </button>
+                </>
+              )}
+              <button type="button" onClick={choose(() => setConfirmDelete(true))}>
+                {t("Delete chat")}
+              </button>
+            </div>
+          </details>
         </div>
       </header>
+      <ReportDialog target={reporting} onClose={() => setReporting(null)} />
+      <BlockDialog
+        person={blocking}
+        onClose={() => setBlocking(null)}
+        onBlocked={() => {
+          setBlocking(null);
+          onChanged?.();
+          navigate("/messages");
+        }}
+      />
 
       {trade && (
         <div className="trade-status" role="status">
@@ -244,7 +286,12 @@ export default function ChatView({ conversationId, onChanged }) {
             </button>
           </li>
         )}
-        {messages.length === 0 && (
+        {!hasMore && (
+          <li className="system-note">
+            <SafetyTips />
+          </li>
+        )}
+        {messages.length === 0 && other && (
           <li className="system-note">
             <p>
               {t("Say hello to {name}.", { name: other?.display_name })}{" "}
@@ -253,7 +300,15 @@ export default function ChatView({ conversationId, onChanged }) {
           </li>
         )}
         {messages.map((m) => (
-          <MessageItem key={m.id} message={m} me={user} trade={trade} onTrade={tradeAction} busy={busy} />
+          <MessageItem
+            key={m.id}
+            message={m}
+            me={user}
+            trade={trade}
+            onTrade={tradeAction}
+            onReport={setReporting}
+            busy={busy}
+          />
         ))}
         <li ref={bottom} aria-hidden="true" />
       </ol>
@@ -264,7 +319,12 @@ export default function ChatView({ conversationId, onChanged }) {
         </p>
       )}
 
-      <form className="composer" onSubmit={send}>
+      {!chat.can_message && (
+        <p className="composer composer-closed muted">
+          {other ? t("You can't send messages in this chat.") : t("This account is no longer on BookBazz.")}
+        </p>
+      )}
+      <form className="composer" onSubmit={send} hidden={!chat.can_message}>
         {photo && (
           <div className="composer-photo">
             <img src={photo.url} alt={t("Photo to send")} />
@@ -316,7 +376,7 @@ export default function ChatView({ conversationId, onChanged }) {
         <p>
           {t(
             "The chat and its history disappear for you. {name} keeps their copy. If they write again, the chat comes back with only the new messages.",
-            { name: other?.display_name },
+            { name: other?.display_name || t("Deleted user") },
           )}
         </p>
         <div className="form-actions">

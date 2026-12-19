@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 
@@ -42,6 +43,11 @@ class User(AbstractUser):
     email = models.EmailField("email address", unique=True)
     display_name = models.CharField(max_length=50)
     gender = models.CharField(max_length=1, choices=Gender.choices, blank=True)
+    # The site language at sign-up / last login: emails are written in it.
+    language = models.CharField(max_length=2, default="en")
+    email_confirmed_at = models.DateTimeField(null=True, blank=True)
+    # Part of every login token; raising it logs the account out on every device (users/tokens.py).
+    session_version = models.PositiveIntegerField(default=0, editable=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["display_name"]
@@ -50,6 +56,15 @@ class User(AbstractUser):
 
     def __str__(self):
         return f"{self.display_name} <{self.email}>"
+
+    @property
+    def needs_email_confirmation(self) -> bool:
+        return settings.REQUIRE_CONFIRMED_EMAIL and self.email_confirmed_at is None
+
+    @property
+    def is_demo(self) -> bool:
+        """A shared demo reader (anyone can log in with "Try the demo"): its login details can't be changed."""
+        return self.email.endswith("@" + settings.DEMO_EMAIL_DOMAIN)
 
 
 MAX_PICKUP_CITIES = 5

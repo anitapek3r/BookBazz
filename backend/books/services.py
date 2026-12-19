@@ -16,9 +16,15 @@ class ListingStateError(Exception):
     """Raised when a listing can't move to the requested state."""
 
 
+def _refuse_hidden(listing: Listing) -> None:
+    if listing.status == Listing.Status.HIDDEN:
+        raise ListingStateError(_("A moderator removed this listing. You can only delete it."))
+
+
 @transaction.atomic
 def close_listing(listing: Listing, final_price: Decimal) -> Listing:
     """Mark a listing as SOLD (Selling library) or BOUGHT (Buying library) with its final price."""
+    _refuse_hidden(listing)
     if listing.status != Listing.Status.ACTIVE:
         raise ListingStateError(
             _("This listing is already marked as sold.")
@@ -36,6 +42,7 @@ def close_listing(listing: Listing, final_price: Decimal) -> Listing:
 @transaction.atomic
 def reopen_listing(listing: Listing) -> Listing:
     """Undo Sold/Bought (e.g. pressed by mistake, or the deal fell through)."""
+    _refuse_hidden(listing)
     if listing.status == Listing.Status.ACTIVE:
         raise ListingStateError(_("This listing is already active."))
     listing.status = Listing.Status.ACTIVE

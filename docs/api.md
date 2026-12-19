@@ -20,7 +20,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 - In development (`DEBUG=True`) you can also log in at `/admin/` and browse the API pages in the browser.
 - **Errors**: `400` with field errors (`{"price": ["This field is required."]}`) or `{"detail": "..."}`;
   `401` not logged in / expired token; `403` not allowed (e.g. not your turn in a trade); `404` not found
-  (also for other people's closed listings); `429` too many requests (AI agent 10/min, cover search 30/min);
+  (also for other people's closed listings); `429` too many requests (see Limits);
   `503` an outside service (Open Library, OpenStreetMap) is down.
 - **Pages**: lists come as `{"count", "next", "previous", "results": [...]}` — 30 per page by default
   (`?page=2`; the history allows `?page_size=` up to 30). Chat messages page backwards: `?before=<message id>` →
@@ -35,9 +35,22 @@ In development the base URL is `http://127.0.0.1:8000`.
 | GET | `/api/health/` | – | Health check |
 | POST | `/api/auth/register/` | – | `{email, display_name, gender: M\|F, password}` → user + tokens |
 | POST | `/api/auth/login/` | – | `{email, password}` → `{access, refresh, user}` |
-| POST | `/api/auth/refresh/` | – | `{refresh}` → new `access` token |
+| POST | `/api/auth/refresh/` | – | `{refresh}` → new `{access, refresh}`. Each refresh token works once |
+| POST | `/api/auth/logout/` | – | `{refresh}` → ends this session |
+| POST | `/api/auth/logout-all/` | Bearer | Ends all my sessions, this one too |
+| POST | `/api/auth/email/confirm/` | – | `{token}` from the email → `{changed}` (`true`: it confirmed a new address) |
+| POST | `/api/auth/email/resend/` | Bearer | Send the confirmation email again |
+| POST | `/api/auth/email/change/` | Bearer | `{email, password}` → a link to the new address; it counts once opened |
+| POST | `/api/auth/password/forgot/` | – | `{email}` → always `204`, whether the account exists or not |
+| POST | `/api/auth/password/reset/` | – | `{token, password}`; ends all sessions |
+| POST | `/api/auth/password/change/` | Bearer | `{current_password, password}` → new `{access, refresh, user}`; ends the other sessions |
+| GET | `/api/auth/account/export/` | Bearer | My data as JSON |
+| POST | `/api/auth/account/delete/` | Bearer | `{password}` → deletes the account and everything in it |
+| GET / POST | `/api/blocks/` | Bearer | Users I blocked / `{user_id}` blocks one |
+| DELETE | `/api/blocks/<user_id>/` | Bearer | Unblock |
+| POST | `/api/reports/` | Bearer | `{kind: LISTING\|MESSAGE\|USER, id, reason: SPAM\|SCAM\|OFFENSIVE\|OTHER, details?}` |
 | GET / POST | `/api/auth/demo/` | – | GET `{available}`: is there a demo account? POST → `{access, refresh, user}` of the demo reader (`DEMO_LOGIN_EMAIL`; `""` = off). POST limited to 20/min |
-| GET / PATCH | `/api/auth/me/` | Bearer | Current user `{id, email, display_name, gender, date_joined}` / change display name or gender (can't be cleared) |
+| GET / PATCH | `/api/auth/me/` | Bearer | Current user `{id, email, display_name, gender, date_joined, email_confirmed, needs_email_confirmation, is_demo}` / change display name or gender (can't be cleared) |
 | GET | `/api/genres/` | – | List of genres |
 | GET | `/api/covers/search/?title=&author=` | Bearer | Open Library covers to choose from for a wishlist book |
 | GET | `/api/listings/?library=SELL\|BUY&ordering=title\|author\|-title\|-author\|newest&status=` | Bearer | My Selling or Buying library |
@@ -78,6 +91,21 @@ In development the base URL is `http://127.0.0.1:8000`.
 | POST | `/api/trades/<id>/confirm/` | Buyer | `{approve: true\|false}` |
 | POST | `/api/trades/<id>/cancel/` | Participant | Withdraw an open trade |
 | WS | `/ws/chat/?token=<access>` | JWT | Live events: `{"type": "message", ...}` and `{"type": "trade", ...}` |
+
+## Accounts and safety
+
+- **Sessions**: the access token lives 15 minutes, the refresh token 14 days and works once. A password change or
+  reset, a new email, "log out on all devices", a suspension or deletion ends every token at once and closes the
+  live-chat socket (code 4001).
+- **Unconfirmed email** (`needs_email_confirmation: true`): reading works; adding books, chatting and trading give `403`.
+- **Blocking** works both ways: no books, profile visits by the blocked user, messages, trades or alerts between the
+  two, and an open trade is cancelled. A public profile has `blocked_by_me`, a conversation has `can_message`.
+- **Moderation**: a book removed by a moderator gets status `HIDDEN`. Only its owner sees it
+  (`/api/listings/?status=HIDDEN`), and can only delete it.
+- **Deleted users**: `other_user` is `null` in their old chats, and their messages are gone.
+- **Limits**: login 5 wrong passwords per account and address, 25 per account, 50 per address, in 15 minutes;
+  messages 40/min; new chats 30/hour; trades 30/hour; books 60/hour; photos 200/hour; reports 20/day; AI agent
+  10/min; cover search 30/min.
 
 ## Details
 
@@ -158,4 +186,4 @@ reopened (`books/alerts.py`); gone when either is sold, bought or deleted.
 | client → server | `{"type": "ping"}` → `{"type": "pong"}` (keep-alive) |
 
 Messages are **sent** through the REST API (`POST /api/conversations/<id>/messages/`), never through the socket.
-The socket closes with code **4001** when the token is missing or expired: refresh the token and reconnect.
+The socket closes with code **4001** when the token is missing or expired, or the session has ended: refresh the token and reconnect.

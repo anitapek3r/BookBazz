@@ -94,3 +94,15 @@ async def test_trade_request_arrives_live(buyer, seller, listing):
     assert by_type["trade"]["trade"]["id"] == trade_id
     assert by_type["trade"]["trade"]["waiting_for"] == seller.id
     await ws.disconnect()
+
+
+async def test_logging_out_everywhere_closes_the_live_connection(buyer):
+    from users.accounts import end_sessions
+
+    token = await token_for(buyer)
+    ws = connect(token)
+    assert (await ws.connect())[0]
+    await database_sync_to_async(end_sessions)(buyer)
+    assert (await ws.receive_output(timeout=2))["code"] == 4001
+    connected, code = await connect(token).connect()  # and the old token can't open a new one
+    assert not connected and code == 4001

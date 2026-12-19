@@ -5,7 +5,13 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+
+from config.throttling import PerUserThrottle
+from safety.models import Block
+from safety.services import blocked_pairs
+from users.permissions import EmailConfirmed
 
 from . import services, trades
 from .models import Conversation, Message, Participant, TradeRequest
@@ -23,6 +29,21 @@ from .serializers import (
 MESSAGES_PAGE_SIZE = 50
 
 
+class MessageThrottle(PerUserThrottle):
+    scope = "message"
+    rate = "40/min"
+
+
+class NewChatThrottle(PerUserThrottle):
+    scope = "new-chat"
+    rate = "30/hour"
+
+
+class NewTradeThrottle(PerUserThrottle):
+    scope = "new-trade"
+    rate = "30/hour"
+
+
 def trades_queryset():
     return TradeRequest.objects.select_related(
         "buyer", "seller", "seller_listing", "selected_listing"
@@ -38,7 +59,9 @@ def conversations_for(user, include_hidden=False):
     mine = Participant.objects.filter(conversation=OuterRef("pk"), user=user)
     qs = Conversation.objects.filter(participants__user=user)
     if not include_hidden:
-        qs = qs.filter(participants__user=user, participants__hidden=False)
+        qs = qs.filter(participants__user=user, participants__hidden=False).exclude(
+            participants__user__in=Block.objects.filter(blocker=user).values("blocked")  # users I blocked
+        )
 
     unread = (
         Message.objects.filter(conversation=OuterRef("pk"), created_at__gt=OuterRef("my_last_read"))
@@ -82,7 +105,18 @@ class ConversationViewSet(
 
     serializer_class = ConversationSerializer
     pagination_class = None
+    permission_classes = [IsAuthenticated, EmailConfirmed]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
+
+    def get_permissions(self):
+        # marking a chat as read is not "writing"
+        return [IsAuthenticated()] if self.action == "read" else super().get_permissions()
+
+    def get_throttles(self):
+        if self.request.method != "POST":
+            return []
+        limits = {"create": NewChatThrottle, "messages": MessageThrottle, "trade": NewTradeThrottle}
+        return [limits[self.action]()] if self.action in limits else []
 
     def get_queryset(self):
         # Detail routes also find hidden chats, so you can still open one from a link.
@@ -91,6 +125,7 @@ class ConversationViewSet(
     def get_serializer_context(self):
         context = super().get_serializer_context()
         context["last_messages"] = getattr(self, "_last_messages", {})
+        context["blocked_pairs"] = blocked_pairs(self.request.user)
         return context
 
     def _with_last_messages(self, conversations):
@@ -151,6 +186,10 @@ class ConversationViewSet(
     def _send(self, conversation):
         serializer = SendMessageSerializer(data=self.request.data)
         serializer.is_valid(raise_exception=True)
+        try:
+            services.check_can_talk(conversation, self.request.user)
+        except services.ChatError as e:
+            raise ValidationError({"detail": str(e)}) from e
         image = serializer.validated_data.get("image")
         message = services.post_message(
             conversation,
@@ -188,6 +227,7 @@ class TradeViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
     """
 
     serializer_class = TradeSerializer
+    permission_classes = [IsAuthenticated, EmailConfirmed]
     pagination_class = None
 
     def get_queryset(self):

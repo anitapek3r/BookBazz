@@ -2,32 +2,26 @@
   display: grid;
   /* the photo column stops at 26rem, so on wide screens the photo doesn't fill the whole height */
   grid-template-columns: min(26rem, 44%) minmax(0, 1fr);
-  gap: 2.5rem;
+  gap: 3.5rem;
   align-items: start;
 }
 .listing-photo {
   aspect-ratio: 3 / 4;
-  border: var(--line);
-  border-radius: 4px var(--radius) var(--radius) 4px;
-  background: var(--paper);
+  border-radius: var(--radius);
+  background: var(--mint);
   overflow: hidden;
-  box-shadow: 6px 6px 0 var(--ink);
-}
-[dir="rtl"] .listing-photo {
-  border-radius: var(--radius) 4px 4px var(--radius); /* spine on the right */
 }
 .listing-photo img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: var(--paper);
 }
 .slideshow {
   position: relative;
   touch-action: pan-y; /* vertical scrolling stays normal; sideways swipes change the photo */
 }
 .slideshow:focus-visible {
-  outline: 3px solid var(--sticker);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 .slideshow img {
@@ -39,14 +33,14 @@
   transform: translateY(-50%);
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   padding: 0;
   border: var(--line);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
-  box-shadow: var(--pop);
+  box-shadow: var(--shadow);
   cursor: pointer;
   opacity: 0.92;
 }
@@ -58,14 +52,13 @@
 }
 .slide-arrow:hover {
   opacity: 1;
-  background: var(--sticker);
+  background: var(--mint);
 }
 .slide-arrow:active {
-  transform: translateY(calc(-50% + 2px)) translateX(2px);
-  box-shadow: 1px 1px 0 var(--ink);
+  transform: translateY(-50%) scale(0.96);
 }
 .slide-arrow:focus-visible {
-  outline: 3px solid var(--sticker);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .slide-count {
@@ -76,7 +69,7 @@
   padding: 0.1rem 0.5rem;
   border: var(--line);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: var(--surface);
   font-size: var(--t-sm);
   font-weight: 600;
 }
@@ -87,19 +80,19 @@
   margin-top: 1rem;
 }
 .listing-thumbs button {
-  width: 64px;
-  height: 64px;
+  width: 4rem;
+  height: 4rem;
   padding: 0;
   border: var(--line);
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: var(--paper);
+  background: var(--surface);
   cursor: pointer;
   opacity: 0.7;
 }
 .listing-thumbs button.active {
   opacity: 1;
-  outline: 3px solid var(--sticker);
+  outline: 2px solid var(--focus);
 }
 .listing-thumbs img {
   width: 100%;
@@ -123,9 +116,8 @@
 }
 .wish-note {
   padding: 0.6rem 0.9rem;
-  border: var(--line);
   border-radius: var(--radius-sm);
-  background: var(--mascot);
+  background: var(--gold-soft);
 }
 .facts {
   display: grid;
@@ -155,7 +147,16 @@
   white-space: pre-line;
 }
 .seller-row {
-  margin-top: 1.5rem;
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--mint);
+}
+.seller-row > :last-child {
+  margin-bottom: 0;
+}
+.seller-row .pickup-line {
+  margin-bottom: 1rem;
 }
 
 @media (max-width: 860px) {

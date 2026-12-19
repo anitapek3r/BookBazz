@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "../api/client";
@@ -43,10 +44,7 @@ export default function ExploreStats() {
     <div className="page explore">
       <p className="back-link">
         <Link to="/profile">
-          <span className="arrow" aria-hidden="true">
-            ←
-          </span>{" "}
-          {t("My profile")}
+          <Icon name="back" className="arrow" /> {t("My profile")}
         </Link>
       </p>
       <h1>{t("My stats")}</h1>

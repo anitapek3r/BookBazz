@@ -4,7 +4,7 @@ import { translate as t } from "../i18n";
 
 function Chevron({ direction }) {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="1.125rem" height="1.125rem" aria-hidden="true">
       <path
         d={direction === "left" ? "M15 5 8 12l7 7" : "M9 5l7 7-7 7"}
         fill="none"

@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { translate as t } from "../i18n";
 
 /**
@@ -29,10 +30,7 @@ export default function Pagination({ page, count, pageSize = 30, onChange }) {
   return (
     <nav className="pagination" aria-label={t("Pages")}>
       <button type="button" className="btn btn-small" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        <span className="arrow" aria-hidden="true">
-          ←
-        </span>{" "}
-        {t("Previous")}
+        <Icon name="back" size={16} className="arrow" /> {t("Previous")}
       </button>
       <ol className="page-numbers">
         {pageItems(page, pages).map((item) =>
@@ -56,10 +54,7 @@ export default function Pagination({ page, count, pageSize = 30, onChange }) {
         )}
       </ol>
       <button type="button" className="btn btn-small" disabled={page >= pages} onClick={() => onChange(page + 1)}>
-        {t("Next")}{" "}
-        <span className="arrow" aria-hidden="true">
-          →
-        </span>
+        {t("Next")} <Icon name="arrow" size={16} className="arrow" />
       </button>
     </nav>
   );

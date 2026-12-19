@@ -488,4 +488,24 @@ export default {
   "Trade agreed! {seller} gives “{seller_title}” and {buyer} gives “{buyer_title}”.":
     "סוכם על החלפה! “{seller_title}” של {seller} תמורת “{buyer_title}” של {buyer}.",
   "{name} cancelled the trade request.": { m: "{name} ביטל את בקשת ההחלפה.", f: "{name} ביטלה את בקשת ההחלפה." },
+
+  // footer
+  "About the site": "על האתר",
+  "Source code on GitHub": "קוד המקור ב־GitHub",
+  "Book covers: Open Library": "כריכות ספרים: Open Library",
+  "© {year} {brand} by {name}. All rights reserved.": "© {year} {brand} מאת {name}. כל הזכויות שמורות.",
+  "Back to top": "חזרה למעלה",
+
+  // about page
+  "The idea": "הרעיון",
+  "Many good books are read once and then stay on the shelf. BookBazz helps them reach someone who wants to read them, and helps you find your next book.":
+    "הרבה ספרים טובים נקראים פעם אחת ונשארים על המדף. BookBazz עוזר להם להגיע למי שרוצה לקרוא אותם, ועוזר לך למצוא את הספר הבא.",
+  "How a trade works": "איך עובדת החלפה",
+  "Either side can ask for a trade in the chat. If the other side agrees, BookBazz checks which of the buyer's books are on the seller's wishlist. The seller chooses one of them, and the buyer approves.":
+    "כל צד יכול לבקש החלפה בצ'אט. אחרי שהצד השני מסכים, BookBazz בודק אילו מספרי הקונה נמצאים ברשימת המשאלות של המוכר. המוכר בוחר אחד מהם, והקונה מאשר.",
+  Sources: "מקורות",
+  "All the code of this site, open to read.": "כל הקוד של האתר, פתוח לקריאה.",
+  "The covers of wishlist books and the details found by barcode.":
+    "הכריכות של ספרים ברשימת המשאלות והפרטים שנמצאים לפי ברקוד.",
+  "Finds pickup cities and books for sale near a city.": "מציאת ערי איסוף וספרים למכירה ליד עיר.",
 };

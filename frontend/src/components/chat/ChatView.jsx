@@ -1,3 +1,4 @@
+import Icon from "../Icon";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api, { errorMessage } from "../../api/client";
@@ -192,7 +193,7 @@ export default function ChatView({ conversationId, onChanged }) {
     <section className="chat-view" aria-label={t("Chat with {name}", { name: other?.display_name })}>
       <header className="chat-head">
         <Link to="/messages" className="chat-back" aria-label={t("Back to your chats")}>
-          <span className="arrow">←</span>
+          <Icon name="back" size={22} className="arrow" />
         </Link>
         <div className="chat-head-text">
           {other ? (
@@ -276,13 +277,13 @@ export default function ChatView({ conversationId, onChanged }) {
                 setPhoto(null);
               }}
             >
-              ✕
+              <Icon name="close" size={16} />
             </button>
           </div>
         )}
         <div className="composer-row">
           <label className="btn btn-small composer-icon" title={t("Send a photo")}>
-            <span aria-hidden="true">📷</span>
+            <Icon name="camera" size={20} />
             <span className="visually-hidden">{t("Add a photo")}</span>
             {/* on phones the browser offers "take photo" or "choose from gallery" */}
             <input type="file" accept="image/*" onChange={pickPhoto} hidden />

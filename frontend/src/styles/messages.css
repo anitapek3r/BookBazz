@@ -1,19 +1,18 @@
 /* Messages: list | chat, filling the screen under the top bar */
 .messages-page {
-  --top: 60px;
   max-width: var(--page);
   margin: 0 auto;
-  height: calc(100dvh - var(--top));
+  height: calc(100dvh - var(--topbar));
   display: grid;
   grid-template-columns: 20rem minmax(0, 1fr);
   border-inline-start: var(--line);
   border-inline-end: var(--line);
-  background: var(--paper);
+  background: var(--surface);
 }
 .messages-list {
   border-inline-end: var(--line);
   overflow-y: auto;
-  background: var(--cream);
+  background: var(--surface);
 }
 .messages-list h1 {
   margin: 0;
@@ -31,30 +30,28 @@
 }
 .chat-list-item {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   gap: 0.75rem;
   align-items: center;
   padding: 0.75rem 1.25rem;
-  border-top: 1.5px solid rgba(26, 26, 26, 0.15);
+  border-top: var(--line);
   color: var(--ink);
   text-decoration: none;
 }
 .chat-list-item:hover {
-  background: #ecebc0;
+  background: var(--bg);
 }
 .chat-list-item.active {
-  background: var(--paper);
-  box-shadow: inset 4px 0 0 var(--leaf);
+  background: var(--mint);
 }
 .chat-list-cover {
   display: grid;
   place-items: center;
-  width: 44px;
+  width: 2.75rem;
   aspect-ratio: 3 / 4;
-  border: 2px solid var(--ink);
-  border-radius: 2px 6px 6px 2px;
+  border-radius: var(--radius-cover);
   overflow: hidden;
-  background: var(--paper);
+  background: var(--surface);
 }
 .chat-list-cover img {
   width: 100%;
@@ -82,7 +79,7 @@
   white-space: nowrap;
 }
 .chat-list-book {
-  color: var(--forest);
+  color: var(--green);
   font-weight: 500;
 }
 
@@ -104,7 +101,7 @@
   gap: 0.9rem;
   padding: 0.75rem 1.25rem;
   border-bottom: var(--line);
-  background: var(--paper);
+  background: var(--surface);
 }
 .chat-back {
   display: none;
@@ -118,8 +115,9 @@
 }
 .chat-head-name {
   font-family: var(--font-display);
+  font-weight: 700;
   font-size: var(--t-lg);
-  color: var(--forest);
+  color: var(--green);
   text-decoration: none;
 }
 .chat-head-name:hover {
@@ -137,10 +135,16 @@
   align-items: center;
   gap: 0.5rem;
 }
-.trade-btn {
-  font-family: var(--font-display);
-  font-size: var(--t-lg);
-  letter-spacing: 0.04em;
+/* TRADE is the site's signature action: the only gold button */
+.trade-btn,
+.trade-btn:hover {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+.trade-btn:hover {
+  background: #e3a233;
 }
 .trade-status {
   display: flex;
@@ -148,13 +152,13 @@
   align-items: center;
   gap: 1rem;
   padding: 0.5rem 1.25rem;
-  border-bottom: var(--line);
-  background: var(--sticker);
+  background: var(--gold-soft);
   font-size: var(--t-sm);
 }
 
 /* timeline */
 .timeline {
+  scrollbar-width: thin;
   flex: 1;
   overflow-y: auto;
   list-style: none;
@@ -163,7 +167,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  background: var(--cream);
+  background: var(--bg);
 }
 .load-earlier {
   align-self: center;
@@ -177,12 +181,13 @@
 .bubble {
   max-width: min(70%, 32.5rem);
   padding: 0.55rem 0.8rem 0.35rem;
-  border: 2px solid var(--ink);
+  border: var(--line);
   border-radius: var(--radius) var(--radius) var(--radius) 3px;
-  background: var(--paper);
+  background: var(--surface);
 }
 .mine .bubble {
-  background: #d9ecd6;
+  border-color: transparent;
+  background: #d8e9df;
   border-radius: var(--radius) var(--radius) 3px var(--radius);
 }
 .bubble p {
@@ -195,12 +200,12 @@
 .trade-card > time {
   display: block;
   margin-top: 0.2rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--muted);
   text-align: end;
 }
 .bubble-photo img {
-  max-height: 280px;
+  max-height: 17.5rem;
   border-radius: var(--radius-sm);
   margin-bottom: 0.3rem;
 }
@@ -214,9 +219,8 @@
 .system-note p {
   margin: 0;
   padding: 0.35rem 0.8rem;
-  border: 1.5px dashed rgba(26, 26, 26, 0.35);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: var(--mint);
 }
 .system-note time {
   text-align: center;
@@ -229,20 +233,22 @@
   padding: 0.85rem 1rem;
   border: var(--line);
   border-radius: var(--radius);
-  background: var(--paper);
-  box-shadow: var(--pop);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 .trade-card-label {
   margin: 0 0 0.25rem;
   font-family: var(--font-display);
+  font-weight: 700;
   font-size: var(--t-lg);
-  color: var(--forest);
+  color: var(--green);
 }
 .trade-card-text {
   margin: 0 0 0.5rem;
 }
 .trade-trade_confirmed {
-  background: var(--sticker);
+  border-color: var(--gold);
+  background: var(--gold-soft);
 }
 .trade-actions {
   display: flex;
@@ -259,16 +265,15 @@
 }
 .trade-match {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto auto;
+  grid-template-columns: 2.375rem minmax(0, 1fr) auto auto;
   gap: 0.7rem;
   align-items: center;
   padding: 0.45rem 0.55rem;
-  border: 1.5px solid var(--ink);
   border-radius: var(--radius-sm);
-  background: var(--cream);
+  background: var(--mint);
 }
 .trade-match.single {
-  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-columns: 2.375rem minmax(0, 1fr);
 }
 .trade-match-text {
   display: grid;
@@ -280,16 +285,15 @@
   justify-self: start;
 }
 .trade-match-price {
-  font-family: var(--font-display);
+  font-weight: 700;
 }
 .trade-thumb {
   display: block;
-  width: 38px;
+  width: 2.375rem;
   aspect-ratio: 3 / 4;
-  border: 2px solid var(--ink);
-  border-radius: 2px 5px 5px 2px;
+  border-radius: var(--radius-cover);
   overflow: hidden;
-  background: var(--paper);
+  background: var(--surface);
 }
 .trade-thumb img {
   width: 100%;
@@ -310,10 +314,10 @@
   font-size: var(--t-sm);
 }
 .trade-swap-side .trade-thumb {
-  width: 54px;
+  width: 3.375rem;
 }
 .trade-swap-arrow {
-  font-size: 1.8rem;
+  color: var(--green);
 }
 
 /* composer */
@@ -325,7 +329,7 @@
 .composer {
   border-top: var(--line);
   padding: 0.7rem 1rem;
-  background: var(--paper);
+  background: var(--surface);
 }
 .composer-row {
   display: flex;
@@ -333,12 +337,15 @@
   align-items: flex-end;
 }
 .composer textarea {
-  min-height: 44px;
-  max-height: 140px;
+  min-height: 2.75rem;
+  max-height: 8.75rem;
   resize: none;
 }
+.composer textarea::placeholder {
+  white-space: nowrap;
+}
 .composer-icon {
-  min-height: 44px;
+  min-height: 2.75rem;
   font-size: 1.15rem;
   cursor: pointer;
 }
@@ -348,7 +355,7 @@
   margin-bottom: 0.6rem;
 }
 .composer-photo img {
-  height: 90px;
+  height: 5.625rem;
   border: var(--line);
   border-radius: var(--radius-sm);
 }

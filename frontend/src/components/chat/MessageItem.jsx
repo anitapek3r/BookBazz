@@ -1,3 +1,4 @@
+import Icon from "../Icon";
 import { mediaUrl } from "../../api/client";
 import { formatChatTime, formatPrice } from "../../lib/labels";
 import { noteText } from "./systemText";
@@ -133,7 +134,7 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
             book={message.payload.seller_gives}
           />
           <span className="trade-swap-arrow" aria-hidden="true">
-            ⇄
+            <Icon name="swap" size={26} />
           </span>
           <SwapSide
             label={t("{name} gives", { name: message.payload.values?.buyer || t("Buyer") })}

@@ -1,7 +1,8 @@
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useRealtimeState } from "../realtime/RealtimeContext";
 import AlertsBell from "./AlertsBell";
+import Footer from "./Footer";
 import { GenderQuestion } from "./GenderSetting";
 import LanguageSwitch from "./LanguageSwitch";
 import Wordmark from "./Wordmark";
@@ -10,8 +11,9 @@ import { translate as t } from "../i18n";
 export default function Layout() {
   const { user, logout } = useAuth();
   const { unread } = useRealtimeState();
+  const inChat = useLocation().pathname.startsWith("/messages"); // the chat fills the screen: no footer
   return (
-    <>
+    <div className="app">
       <a className="visually-hidden" href="#main">
         {t("Skip to content")}
       </a>
@@ -23,7 +25,7 @@ export default function Layout() {
           <nav className="nav" aria-label={t("Main")}>
             <NavLink to="/market">{t("Market")}</NavLink>
             <NavLink to="/messages" title={t("Messages")}>
-              <svg className="nav-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <svg className="nav-icon" viewBox="0 0 24 24" width="1.25rem" height="1.25rem" aria-hidden="true">
                 <path
                   d="M4 5h16v11H9l-5 4V5Z"
                   fill="none"
@@ -53,7 +55,8 @@ export default function Layout() {
       <main id="main">
         <Outlet />
       </main>
+      {!inChat && <Footer />}
       <GenderQuestion />
-    </>
+    </div>
   );
 }

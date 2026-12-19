@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { errorMessage, mediaUrl } from "../api/client";
@@ -309,10 +310,7 @@ export default function ListingForm() {
   return (
     <div className="page form-page">
       <Link to="/profile" className="back-link">
-        <span className="arrow" aria-hidden="true">
-          ←
-        </span>{" "}
-        {t("Your profile")}
+        <Icon name="back" className="arrow" /> {t("Your profile")}
       </Link>
       <h1>{editing ? t("Edit book") : wishlist ? t("Add a book to your wishlist") : t("Add a book to sell")}</h1>
 
@@ -441,7 +439,7 @@ export default function ListingForm() {
                     disabled={form.bundle_items.length <= 2}
                     onClick={() => removeBundleItem(i)}
                   >
-                    ✕
+                    <Icon name="close" size={16} />
                   </button>
                 </div>
               ))}
@@ -584,13 +582,13 @@ export default function ListingForm() {
                   onClick={() => removePhoto(i)}
                   disabled={busy}
                 >
-                  ✕
+                  <Icon name="close" size={16} />
                 </button>
               </figure>
             ))}
             {photoCount < MAX_PHOTOS && (
               <label className="photo-add">
-                <span aria-hidden="true">＋</span>
+                <Icon name="plus" size={26} />
                 {t("Add photos")}
                 <input type="file" accept="image/*" multiple onChange={addPhotos} hidden />
               </label>

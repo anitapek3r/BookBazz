@@ -1,0 +1,149 @@
+/* Devices: rules for how a screen is used, not only how wide it is. Imported last (main.jsx). */
+
+/* Fingers (phones, tablets): everything you tap is about 44px high. A mouse keeps the compact sizes. */
+@media (pointer: coarse) {
+  .btn-small,
+  .chip,
+  .check,
+  .alerts-bell,
+  .composer-icon {
+    min-height: 2.75rem;
+  }
+  .nav > a,
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  .footer li a,
+  .footer button,
+  .back-link,
+  .about-sources a,
+  .chat-head-name {
+    padding-block: 0.6rem;
+  }
+  .chat-head-name {
+    padding-block-end: 0;
+  }
+  .chat-back {
+    padding: 0.5rem 0.35rem;
+  }
+  .photo-remove {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .city-chip button,
+  .near-chip button {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+  .nav .alerts-list .alert-remove {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+/* Phones held sideways: little height, so the bars shrink and the Market banner keeps only its title and search */
+@media (max-height: 500px) and (min-width: 560px) and (orientation: landscape) {
+  :root {
+    --topbar: 3rem;
+  }
+  .market-head {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 1.25rem;
+  }
+  .market-intro {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1.5rem;
+    padding-block: 0.9rem;
+  }
+  .market-head h1 {
+    margin: 0;
+    font-size: 1.6rem;
+  }
+  .market-search {
+    max-width: none;
+  }
+  .market-intro p,
+  .market-art {
+    display: none;
+  }
+  /* login page: the form next to the green area, not below it */
+  .landing {
+    grid-template-columns: 1fr 1.1fr;
+  }
+  .landing-hero {
+    padding: 1.5rem;
+  }
+  .landing-hero .book-stack {
+    display: none;
+  }
+  .landing-title {
+    font-size: 2.75rem;
+  }
+  .landing-lead {
+    font-size: 1.1rem;
+  }
+  .landing-form-side {
+    padding: 4rem 1.25rem 1.25rem;
+  }
+  .landing-lang {
+    color: var(--green);
+  }
+  .auth-card {
+    padding: 1rem 1.25rem;
+  }
+  .messages-list h1 {
+    padding-block: 0.6rem;
+    font-size: 1.4rem;
+  }
+  .chat-head {
+    padding-block: 0.35rem;
+  }
+  .composer {
+    padding-block: 0.4rem;
+  }
+}
+
+/* Large phones to small tablets: the top bar still has every word, so its links sit closer together */
+@media (min-width: 581px) and (max-width: 760px) {
+  .topbar-inner {
+    gap: 0.5rem;
+    padding-inline: 1rem;
+  }
+  .nav {
+    gap: 0;
+  }
+  .nav > a,
+  .nav .btn-small {
+    padding-inline: 0.55rem;
+  }
+}
+
+/* The smallest phones (iPhone SE, 320px) */
+@media (max-width: 350px) {
+  .chat-head {
+    gap: 0.35rem;
+    padding-inline: 0.5rem;
+  }
+  .chat-head-actions {
+    gap: 0.25rem;
+  }
+  .chat-head-actions .trade-btn,
+  .composer-row .btn {
+    padding-inline: 0.7rem;
+  }
+  .profile-head {
+    flex-wrap: wrap;
+  }
+}
+
+/* Tablets: the footer's columns stay together instead of spreading over the whole width */
+@media (min-width: 560px) and (max-width: 860px) {
+  .footer ul {
+    justify-content: start;
+    column-gap: 3.5rem;
+  }
+}

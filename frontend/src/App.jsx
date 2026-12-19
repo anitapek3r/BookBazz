@@ -3,6 +3,7 @@ import { useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
 import RequireAuth from "./components/RequireAuth";
 import Spinner from "./components/Spinner";
+import About from "./pages/About";
 import Landing from "./pages/Landing";
 import ListingDetail from "./pages/ListingDetail";
 import Market from "./pages/Market";
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="/listings/:id/edit" element={<ListingForm />} />
         <Route path="/messages" element={<Messages />} />
         <Route path="/messages/:id" element={<Messages />} />
+        <Route path="/about" element={<About />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

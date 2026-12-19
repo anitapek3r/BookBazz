@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import GenderChoice from "../components/GenderChoice";
 import { useAuth } from "../auth/AuthContext";
+import BookStack from "../components/BookStack";
 import LanguageSwitch from "../components/LanguageSwitch";
 import Wordmark from "../components/Wordmark";
 import "../styles/landing.css";
@@ -94,6 +95,7 @@ export default function Landing() {
             </li>
           </ul>
         </div>
+        <BookStack />
       </section>
 
       <section className="landing-form-side">
@@ -197,7 +199,7 @@ export default function Landing() {
           {demoAvailable && (
             <div className="demo-try">
               <span className="demo-try-or">{t("or")}</span>
-              <button type="button" className="btn btn-green demo-try-btn" onClick={tryDemo} disabled={busy}>
+              <button type="button" className="btn demo-try-btn" onClick={tryDemo} disabled={busy}>
                 {t("Try the demo")}
               </button>
               <span className="hint">

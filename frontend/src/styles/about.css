@@ -1,0 +1,36 @@
+/* About the site (/about): one readable column */
+.about {
+  max-width: 48rem;
+}
+.about-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  border-bottom: var(--line);
+}
+.about-head h1 {
+  margin-bottom: 1.25rem;
+}
+.about section {
+  margin-bottom: 2.25rem;
+}
+.about-actions,
+.about-sources {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.about-actions strong {
+  color: var(--green);
+}
+.about-sources {
+  gap: 1rem;
+}
+.about-sources li {
+  display: grid;
+  justify-items: start;
+}

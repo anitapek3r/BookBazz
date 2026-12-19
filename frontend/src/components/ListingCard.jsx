@@ -3,7 +3,7 @@ import { formatPrice } from "../lib/labels";
 import BookCover from "./BookCover";
 import { translate as t } from "../i18n";
 
-/** A book (or bundle) on a shelf: cover (photo or Open Library cover), price sticker, title, author. */
+/** A book (or bundle) on a shelf: cover (photo or Open Library cover), title, author, price. */
 export default function ListingCard({ listing, showPrice = true }) {
   return (
     <Link to={`/listings/${listing.id}`} className="book-card">
@@ -13,13 +13,13 @@ export default function ListingCard({ listing, showPrice = true }) {
           <span className="tag tag-bundle">{t("Bundle of {count}", { count: listing.book_count })}</span>
         )}
       </div>
-      {showPrice && listing.price != null && <span className="sticker">{formatPrice(listing.price)}</span>}
       <p className="title" dir="auto">
         {listing.title}
       </p>
       <p className="author" dir="auto">
         {listing.author}
       </p>
+      {showPrice && listing.price != null && <span className="price">{formatPrice(listing.price)}</span>}
     </Link>
   );
 }

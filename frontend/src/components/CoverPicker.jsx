@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { useEffect, useState } from "react";
 import api, { errorMessage } from "../api/client";
 import { translate as t } from "../i18n";
@@ -106,7 +107,7 @@ function CoverOption({ thumb, label, checked, onPick }) {
       <img src={thumb} alt="" loading="lazy" onError={(e) => (e.currentTarget.closest("button").hidden = true)} />
       {checked && (
         <span className="cover-check" aria-hidden="true">
-          ✓
+          <Icon name="check" size={16} />
         </span>
       )}
     </button>

@@ -84,10 +84,7 @@ export default function ListingDetail() {
             </p>
           </div>
           {listing.price != null && (
-            <span
-              className="sticker sticker-big"
-              aria-label={t("Price {price}", { price: formatPrice(listing.price) })}
-            >
+            <span className="price price-big" aria-label={t("Price {price}", { price: formatPrice(listing.price) })}>
               {formatPrice(listing.price)}
             </span>
           )}

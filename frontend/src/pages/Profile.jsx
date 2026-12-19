@@ -75,7 +75,7 @@ export default function Profile() {
         <img src={profilePic} alt="" className="profile-pic" />
         <div className="profile-id">
           <h1 dir="auto">{user.display_name}</h1>
-          <Link to="/profile/stats" className="btn btn-small btn-green explore-btn">
+          <Link to="/profile/stats" className="btn btn-small explore-btn">
             {t("Explore My Stats")}
           </Link>
         </div>
@@ -224,7 +224,7 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
         </span>
       </div>
       {listing.price != null ? (
-        <span className="sticker">{formatPrice(listing.price)}</span>
+        <span className="price">{formatPrice(listing.price)}</span>
       ) : (
         <span aria-hidden="true" />
       )}

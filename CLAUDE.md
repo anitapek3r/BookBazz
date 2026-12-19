@@ -172,8 +172,7 @@ bookbazz/
   public profiles and trade events (`values.gender` = gender of `{name}`) carry it; Gemini gets `reader_gender`.
   No "x/y" slash forms anywhere (`i18n:check` fails on them); texts that aren't about a person use plain Hebrew
   ("סופר", "המוכר") or a neutral wording. `seed_demo` fills in demo readers' genders if missing (live site).
-- The logo is always `dir="ltr"`. Hebrew headings: Lilita One has no Hebrew → "BookBazz Hebrew Display"
-  (= Rubik Bold, Hebrew unicode-range) in `--font-display`. Book covers mirror (spine on the right in Hebrew);
+- The logo is always `dir="ltr"`. Hebrew headings: Frank Ruhl Libre (section 9). Book covers mirror (spine on the right in Hebrew);
   ← → arrows and slideshow keys/swipes flip; the "2 / 4" counter stays `dir="ltr"`.
 
 ### 4.9 Wishlist alerts (owner's addition, 2026-12-17)
@@ -432,6 +431,9 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-19: owner — **more professional look** on the branch `new-design` (section 9), so the original stays on `main`.
+  Look only: same pages, features and texts. The Market search moved into a banner; the logged-in pages got a footer
+  with links to existing pages.
 - 2026-12-17: owner — **every screen size**: rem layout widths + bigger base text on big monitors (zoom-like, rather
   than CSS `zoom`, whose viewport units still differ between browsers); listing page re-laid for phones/tablets;
   Market heading no longer wraps at 430px; filter sidebar scales; Hebrew bundle list overflow fixed (section 9).
@@ -567,17 +569,21 @@ Market shows only `library=SELL, status=ACTIVE`.
   It is a **commercial font** — only use it if the owner has a license file. Fallback for headings:
   a free Google Font with a similar feel (e.g. *Lilita One* or *Luckiest Guy*); body text: a readable sans (e.g. *Nunito*).
   Use the display font for logo/headings only.
-- **Palette (taken from the references)**:
-  - Green `#2F8A43` (primary), dark green `#1E5E34`
-  - Cream `#F2F0C4` (background / text on green)
-  - Yellow `#F7C51E` (accents, buttons)
-  - Mascot orange `#F5A04A`, outline black `#1A1A1A`
-- Friendly, playful, rounded UI; mobile-friendly (the scanner and chat camera are used on phones).
-- **Implemented (frontend):** tokens in `frontend/src/styles/global.css`. Fonts are self-hosted via `@fontsource`
-  (Lilita One for logo/headings, Rubik for body — Rubik has Hebrew + Cyrillic). Corners: `--radius` 10px (panels), `--radius-sm` 6px (buttons, inputs, tabs, stickers, badges) — **no pill shapes**
-  (owner asked for less rounded). Signature elements: 2px ink outlines,
-  hard offset shadow (`--pop`) only on pressable things, **yellow rotated price stickers** on every book,
-  book-shaped covers (squarer spine side). Prices shown in ₪ (`formatPrice` in `src/lib/labels.js`).
+- **Calm bookshop look (owner, 2026-12-19, branch `new-design`; `main` keeps the earlier cartoon look)** — after
+  `design/desgin_idea2.jpg`, look only, no features changed. Tokens in `frontend/src/styles/global.css`:
+  - Green `#14382f` (headings, main buttons, top bar, stats strip, Market banner, footer, login side), hover `#23594a`, mint `#eaf3ee`
+    (quiet surfaces), page `#fdfcf9`, white cards, gold `#eeb044` (the accent: TRADE, badges, active tab/page line).
+  - Thin 1px lines (`--line`; `--line-control` for inputs/buttons, 3:1), soft shadows (`--shadow`, `--shadow-lg`).
+    Corners: `--radius` 10px (panels), `--radius-sm` 6px (controls), 3px covers; **no pill shapes** (owner).
+  - Fonts, self-hosted via `@fontsource`: headings **Frank Ruhl Libre** (Latin + Hebrew; Lora for Cyrillic), text
+    **Rubik**, **Lilita One only in the wordmark** (the mascot's seat is measured from it). "Bazz" in the logo is gold.
+  - Prices are plain bold figures (`.price`), in ₪ (`formatPrice` in `src/lib/labels.js`). No price stickers.
+  - `components/Icon.jsx` = all small line icons (no emoji or ✕ ← → characters as icons);
+    `components/BookStack.jsx` = the drawn pile of books (Market banner, under the mascot, and the login page).
+  - `components/Footer.jsx`: small green bar (owner): logo, links in 3 tight columns, "© <year> BookBazz™ by Nitush". The idea of
+    the site and the sources (GitHub, Open Library, OpenStreetMap) are on `/about` (`pages/About.jsx`). Only true
+    information: no invented contact details, policies or social links.
+  - Motion: short (≤ 0.25s) and only for feedback; `prefers-reduced-motion` respected.
   Sentence-case headings, no all-caps labels. Page CSS files are imported after `global.css` (see `main.jsx`).
 - **Screen sizes (owner, 2026-12-17)**: checked at 360/390/430 (phones), 768 (tablet), 1024/1366 (laptops),
   1920 and 2560 (monitors), both languages, no sideways scrolling on any page. Layout widths are in **rem**
@@ -588,6 +594,10 @@ Market shows only `library=SELL, status=ACTIVE`.
   button sits in the top corner of the green area (it used to overlap the login card on phones). New fixed widths: use rem, not px
   (borders, shadows, icons may stay px). Bundle book rows use `<bdi>` for the title (an LTR `<li>` in a Hebrew page
   pushed its number off the screen).
+  **2026-12-19:** `styles/responsive.css` (imported last in `main.jsx`) holds the device rules: fingers
+  (`pointer: coarse` → tap targets about 44px), phones held sideways (low top bar, one-line Market banner, login form beside the
+  green area), 320px phones. The compact phone top bar starts at ≤580px. 4K without scaling (≥3200px wide and
+  ≥1500px high) uses a 32px base. Covers, icons and the mascot are sized in rem too (the `size` props are px at 16px text).
 
 ---
 

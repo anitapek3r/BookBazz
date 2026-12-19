@@ -1,8 +1,8 @@
 .profile-head {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 2rem;
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
 }
 .profile-head h1 {
   margin: 0;
@@ -15,9 +15,10 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
   margin-bottom: 1.75rem;
+  border-bottom: var(--line);
 }
 .library-bar select {
   width: auto;
@@ -25,28 +26,28 @@
 }
 .library-tabs {
   display: inline-flex;
-  border: var(--line);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--paper);
+  gap: 1.75rem;
 }
 .library-tabs button {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 44px;
-  padding: 0 1.2rem;
+  min-height: 3.25rem;
+  padding: 0;
+  margin-bottom: -1px;
   border: 0;
+  border-bottom: 3px solid transparent;
   background: transparent;
+  color: var(--muted);
   font: 500 var(--t-base) var(--font-body);
   cursor: pointer;
 }
-.library-tabs button + button {
-  border-inline-start: var(--line);
+.library-tabs button:hover {
+  color: var(--green);
 }
 .library-tabs button[aria-selected="true"] {
-  background: var(--leaf);
-  color: var(--paper);
+  border-bottom-color: var(--gold);
+  color: var(--green);
 }
 .library-tabs .count {
   display: inline-grid;
@@ -55,8 +56,8 @@
   height: 1.6rem;
   padding: 0 0.35rem;
   border-radius: var(--radius-sm);
-  background: var(--cream);
-  color: var(--ink);
+  background: var(--mint);
+  color: var(--green);
   font-size: var(--t-sm);
 }
 
@@ -66,7 +67,9 @@
 
 /* stats */
 .stats {
-  margin-bottom: 2rem;
+  margin-bottom: 1.25rem;
+  border-color: transparent;
+  background: var(--green);
 }
 .stats dl {
   display: grid;
@@ -76,20 +79,26 @@
 }
 .stat dt {
   font-size: var(--t-sm);
-  color: var(--muted);
+  color: var(--on-green-muted);
 }
 .stat dd {
   margin: 0.2rem 0 0;
   font-family: var(--font-display);
-  font-size: var(--t-xl);
-  color: var(--forest);
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--on-green);
   overflow-wrap: anywhere;
 }
 .stat + .stat {
-  border-inline-start: 2px dashed rgba(26, 26, 26, 0.25);
-  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--green-mid);
+  padding-inline-start: 1.25rem;
 }
 
+.library-bar > select,
+.library-tools {
+  margin-bottom: 0.6rem;
+}
 .library-tools {
   display: flex;
   flex-wrap: wrap;
@@ -116,20 +125,19 @@
   padding: 0.75rem 1rem;
   border: var(--line);
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--surface);
 }
 .my-book.closed {
-  background: #ecebd2;
+  background: var(--bg);
 }
 .my-book-cover {
   display: grid;
   place-items: center;
-  width: 64px;
+  width: 4rem;
   aspect-ratio: 3 / 4;
-  border: var(--line);
-  border-radius: 3px var(--radius-sm) var(--radius-sm) 3px;
+  border-radius: var(--radius-cover);
   overflow: hidden;
-  background: var(--cream);
+  background: var(--mint);
 }
 .my-book-cover img {
   width: 100%;
@@ -142,7 +150,7 @@
   min-width: 0;
 }
 .my-book-title {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink);
   text-decoration: none;
   overflow: hidden;
@@ -162,6 +170,14 @@
   display: flex;
   gap: 0.5rem;
 }
+/* one per row, so it is a quiet green here instead of a column of solid buttons */
+.my-book-actions .btn-green {
+  background: var(--mint);
+  color: var(--green);
+}
+.my-book-actions .btn-green:hover {
+  background: var(--mint-line);
+}
 
 .toast {
   position: fixed;
@@ -171,11 +187,10 @@
   z-index: 50;
   max-width: calc(100vw - 2rem);
   padding: 0.75rem 1.1rem;
-  border: var(--line);
   border-radius: var(--radius-sm);
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow: var(--pop);
+  background: var(--green);
+  color: var(--on-green);
+  box-shadow: var(--shadow);
 }
 
 @media (max-width: 860px) {
@@ -189,10 +204,12 @@
   .stat:last-child {
     grid-column: 1 / -1;
   }
+}
+@media (max-width: 700px) {
   .my-book {
-    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
   }
-  .my-book .sticker {
+  .my-book .price {
     grid-column: 3;
     grid-row: 1;
   }
@@ -207,7 +224,7 @@
   margin-inline-start: auto;
   align-self: flex-start;
 }
-@media (max-width: 480px) {
+@media (max-width: 580px) {
   .profile-logout {
     display: inline-flex;
   }
@@ -233,7 +250,8 @@
 }
 .pickup-title {
   margin: 0;
-  font-size: var(--t-lg);
+  font-family: var(--font-body);
+  font-size: var(--t-base);
 }
 .city-chips {
   list-style: none;
@@ -249,9 +267,9 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.2rem 0.3rem 0.2rem 0.6rem;
-  border: var(--line);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: var(--mint);
+  color: var(--green);
   font-size: var(--t-sm);
 }
 .city-chip button,
@@ -265,7 +283,7 @@
 }
 .city-chip button:hover,
 .near-chip button:hover {
-  background: var(--cream);
+  background: var(--mint-line);
 }
 .pickup-hint {
   flex-basis: 100%;
@@ -283,7 +301,16 @@
 }
 
 .profile-pic {
-  width: 96px;
-  height: 96px;
+  width: 6rem;
+  height: 6rem;
   flex: none;
+}
+@media (max-width: 480px) {
+  .profile-head {
+    gap: 0.75rem;
+  }
+  .profile-pic {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
 }

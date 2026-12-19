@@ -9,9 +9,8 @@
 .form-notice {
   margin: 0 0 1rem;
   padding: 0.6rem 0.8rem;
-  border: var(--line);
   border-radius: var(--radius-sm);
-  background: var(--sticker);
+  background: var(--gold-soft);
   font-size: var(--t-sm);
 }
 .listing-form {
@@ -53,9 +52,9 @@ fieldset.field legend {
   display: grid;
   gap: 0.15rem;
   padding: 0.75rem 0.9rem;
-  border: var(--line);
+  border: var(--line-control);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: var(--surface);
   cursor: pointer;
 }
 .choice input {
@@ -63,13 +62,16 @@ fieldset.field legend {
   opacity: 0;
   pointer-events: none;
 }
+.choice:hover {
+  border-color: var(--green-mid);
+}
 .choice.selected {
-  background: var(--leaf);
-  color: var(--paper);
-  box-shadow: var(--pop);
+  border-color: var(--green);
+  background: var(--mint);
+  box-shadow: inset 0 0 0 1px var(--green);
 }
 .choice:has(input:focus-visible) {
-  outline: 3px solid var(--sticker);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .choice-label {
@@ -94,11 +96,11 @@ fieldset.field legend {
 .chip {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
+  min-height: 2.125rem;
   padding: 0.3rem 0.7rem;
-  border: 1.5px solid var(--ink);
+  border: var(--line-control);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: var(--surface);
   font-size: var(--t-sm);
   cursor: pointer;
 }
@@ -107,13 +109,16 @@ fieldset.field legend {
   opacity: 0;
   pointer-events: none;
 }
+.chip:hover {
+  background: var(--mint);
+}
 .chip.on {
-  background: var(--sticker);
-  border-width: 2px;
-  font-weight: 500;
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--on-green);
 }
 .chip:has(input:focus-visible) {
-  outline: 3px solid var(--leaf);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -132,8 +137,8 @@ fieldset.field legend {
   margin-bottom: 0.5rem;
 }
 .bundle-num {
-  font-family: var(--font-display);
-  color: var(--forest);
+  font-weight: 700;
+  color: var(--green);
   text-align: center;
 }
 
@@ -151,7 +156,7 @@ fieldset.field legend {
   border: var(--line);
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: var(--paper);
+  background: var(--surface);
 }
 .photo-tile img {
   width: 100%;
@@ -162,17 +167,17 @@ fieldset.field legend {
   position: absolute;
   inset-inline-start: 0.35rem;
   bottom: 0.35rem;
-  background: var(--sticker);
+  background: var(--gold);
 }
 .photo-remove {
   position: absolute;
   top: 0.3rem;
   inset-inline-end: 0.3rem;
-  width: 28px;
-  height: 28px;
-  border: 2px solid var(--ink);
+  width: 1.75rem;
+  height: 1.75rem;
+  border: var(--line);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: var(--surface);
   cursor: pointer;
   font-weight: 700;
 }
@@ -181,18 +186,18 @@ fieldset.field legend {
   place-items: center;
   align-content: center;
   gap: 0.2rem;
-  border-style: dashed;
+  border: 1px dashed var(--border-strong);
+  color: var(--green);
   cursor: pointer;
   font-weight: 500;
   font-size: var(--t-sm);
   text-align: center;
 }
-.photo-add span {
-  font-size: 2rem;
-  line-height: 1;
+.photo-add:hover {
+  background: var(--mint);
 }
 .photo-add:focus-within {
-  outline: 3px solid var(--sticker);
+  outline: 2px solid var(--focus);
 }
 
 .form-actions {
@@ -212,19 +217,19 @@ fieldset.field legend {
   margin-bottom: 1rem;
 }
 .scanner-tabs button {
-  min-height: 40px;
+  min-height: 2.5rem;
   border: 0;
-  background: var(--paper);
+  background: var(--surface);
   font: 500 var(--t-base) var(--font-body);
   cursor: pointer;
 }
 .scanner-tabs button[aria-selected="true"] {
-  background: var(--leaf);
-  color: var(--paper);
+  background: var(--green);
+  color: var(--on-green);
 }
 .scanner-view {
   width: 100%;
-  min-height: 220px;
+  min-height: 13.75rem;
   border: var(--line);
   border-radius: var(--radius-sm);
   background: var(--ink);
@@ -275,8 +280,8 @@ fieldset.field legend {
   padding: 0;
   aspect-ratio: 2 / 3;
   border: var(--line);
-  border-radius: 3px var(--radius-sm) var(--radius-sm) 3px;
-  background: var(--cream);
+  border-radius: var(--radius-cover);
+  background: var(--mint);
   overflow: hidden;
   cursor: pointer;
 }
@@ -287,11 +292,10 @@ fieldset.field legend {
 }
 .cover-option:hover,
 .cover-option:focus-visible {
-  box-shadow: var(--pop);
-  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow);
 }
 .cover-option.is-chosen {
-  outline: 4px solid var(--leaf);
+  outline: 3px solid var(--green);
   outline-offset: 2px;
 }
 .cover-check {
@@ -304,10 +308,30 @@ fieldset.field legend {
   height: 1.6rem;
   border: var(--line);
   border-radius: 50%;
-  background: var(--leaf);
-  color: var(--cream);
+  background: var(--green);
+  color: var(--on-green);
   font-weight: 700;
 }
 .cover-credit {
   font-size: 0.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   Wishlist: title and author in each extra language (components/WishLanguages.jsx)
+   -------------------------------------------------------------------------- */
+.wish-languages {
+  margin-bottom: 1rem;
+}
+.wish-language {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+.wish-languages .hint {
+  margin: -0.25rem 0 0;
+}
+@media (max-width: 640px) {
+  .wish-language {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

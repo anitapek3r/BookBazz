@@ -73,6 +73,7 @@ export default {
   "Children's": "ילדים",
   Classics: "קלאסיקות",
   "Comics & Graphic Novels": "קומיקס ורומנים גרפיים",
+  Manga: "מנגה",
   Cooking: "בישול",
   Fantasy: "פנטזיה",
   "Historical Fiction": "סיפורת היסטורית",
@@ -353,8 +354,6 @@ export default {
   "Saving…": "שומרים…",
   "Save changes": "שמירת השינויים",
   "Put up for sale": "פרסום למכירה",
-  "Filled in from the barcode: “{title}”. Now choose its cover below.":
-    "מולא לפי הברקוד: “{title}”. עכשיו אפשר לבחור כריכה למטה.",
   "Filled in from the barcode: “{title}”. Check the details and add your own photos.":
     "מולא לפי הברקוד: “{title}”. כדאי לבדוק את הפרטים ולהוסיף תמונות משלך.",
   "Writing the details from the book's description…": "כותבים את הפרטים מתוך תיאור הספר…",
@@ -372,6 +371,14 @@ export default {
   "A bundle needs at least 2 books. Enter their titles.":
     "בסדרת ספרים צריכים להיות לפחות 2 ספרים. יש להזין את שמותיהם.",
   "Choose the condition.": "יש לבחור את מצב הספר.",
+  "Choose at least one language.": "יש לבחור לפחות שפה אחת.",
+  "Languages you want (choose at least one)": "באילו שפות לחפש (לפחות אחת)",
+  "You only get alerts for books in these languages.": "התראות יגיעו רק על ספרים בשפות האלה.",
+  "Title ({language})": "שם הספר ({language})",
+  "Author ({language})": "שם הסופר ({language})",
+  "Write them as they appear on the book in that language. If you leave them empty, we use the ones above.":
+    "יש לכתוב אותם כמו שהם מופיעים על הספר בשפה הזו. אם משאירים ריק, נשתמש במה שכתוב למעלה.",
+  Languages: "שפות",
   "Choose the language.": "יש לבחור שפה.",
   "Choose at least one genre.": "יש לבחור לפחות ז׳אנר אחד.",
   "Enter a price (0 or more).": "יש להזין מחיר (0 ומעלה).",
@@ -488,4 +495,24 @@ export default {
   "Trade agreed! {seller} gives “{seller_title}” and {buyer} gives “{buyer_title}”.":
     "סוכם על החלפה! “{seller_title}” של {seller} תמורת “{buyer_title}” של {buyer}.",
   "{name} cancelled the trade request.": { m: "{name} ביטל את בקשת ההחלפה.", f: "{name} ביטלה את בקשת ההחלפה." },
+
+  // footer
+  "About the site": "על האתר",
+  "Source code on GitHub": "קוד המקור ב־GitHub",
+  "Book covers: Open Library": "כריכות ספרים: Open Library",
+  "© {year} {brand} by {name}. All rights reserved.": "© {year} {brand} מאת {name}. כל הזכויות שמורות.",
+  "Back to top": "חזרה למעלה",
+
+  // about page
+  "The idea": "הרעיון",
+  "Many good books are read once and then stay on the shelf. BookBazz helps them reach someone who wants to read them, and helps you find your next book.":
+    "הרבה ספרים טובים נקראים פעם אחת ונשארים על המדף. BookBazz עוזר להם להגיע למי שרוצה לקרוא אותם, ועוזר לך למצוא את הספר הבא.",
+  "How a trade works": "איך עובדת החלפה",
+  "Either side can ask for a trade in the chat. If the other side agrees, BookBazz checks which of the buyer's books are on the seller's wishlist. The seller chooses one of them, and the buyer approves.":
+    "כל צד יכול לבקש החלפה בצ'אט. אחרי שהצד השני מסכים, BookBazz בודק אילו מספרי הקונה נמצאים ברשימת המשאלות של המוכר. המוכר בוחר אחד מהם, והקונה מאשר.",
+  Sources: "מקורות",
+  "All the code of this site, open to read.": "כל הקוד של האתר, פתוח לקריאה.",
+  "The covers of wishlist books and the details found by barcode.":
+    "הכריכות של ספרים ברשימת המשאלות והפרטים שנמצאים לפי ברקוד.",
+  "Finds pickup cities and books for sale near a city.": "מציאת ערי איסוף וספרים למכירה ליד עיר.",
 };

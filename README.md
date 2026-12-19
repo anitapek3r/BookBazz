@@ -130,7 +130,7 @@ Everything works without this; with it, the book agent and the listing details a
 
 ```powershell
 cd backend
-pytest                 # 290 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
+pytest                 # 311 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
 ruff check .           # lint
 black .                # format
 
@@ -192,7 +192,7 @@ Full reference — every endpoint, error codes, paging, the trade object and the
  PENDING ── the other one says No ──► DECLINED   ("Sara declined the trade request.")
         │ Yes
         ▼
- Match: Ben's books FOR SALE  ∩  Sara's WISHLIST   (same title, case/spaces ignored)
+ Match: Ben's books FOR SALE  ∩  Sara's WISHLIST   (same title, author and a wanted language)
         │   • a book on Sara's wishlist found INSIDE one of Ben's bundles also matches:
         │     "match found in a bundle" — the whole bundle is offered (bundles can't be split)
         │ no matches ──► CANCELLED ("No matching books found…")

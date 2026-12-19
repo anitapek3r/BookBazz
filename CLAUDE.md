@@ -110,10 +110,11 @@ bookbazz/
 - **Two libraries**: **Selling Library** (books I sell) and **Buying Library** (my wishlist).
 - **Add Book**: user chooses the target library, then fills **required** fields:
   - **Selling library**: Title, Author, Condition, Language, Genre(s), Price, Photos (**min 1, max 10**); optional Details.
-  - **Wishlist**: only **cover, Title, Author, Genre(s), Language**. The cover is **chosen** from Open Library: typing the
+  - **Wishlist**: only **cover, Title, Author, Genre(s), Language(s)**. One or more languages (chips); each extra language
+    has its own optional Title + Author (`components/WishLanguages.jsx`; empty = the main ones). The cover is **chosen** from Open Library: typing the
     title (+ author) lists covers (`CoverPicker.jsx` → `GET /api/covers/search/`), click one; or upload your own photo.
     No price, condition, details, ISBN field or bundle option.
-- **ISBN barcode scanner**: scan with device camera → look up ISBN → pre-fill title/author (and genre if available).
+- **ISBN barcode scanner** (only for books for sale; removed from the wishlist form, owner 2026-12-19): scan with device camera → look up ISBN → pre-fill title/author (and genre if available).
 - **Bundle upload**: several books listed as one set (e.g. a full series), **cannot be bought separately**.
   Choosing "Bundle" asks for **Series Name** + the list of individual titles in it.
 - **Library management**: open the full Selling or Buying library, sort **A–Z by Title or by Author**, delete listings.
@@ -172,8 +173,7 @@ bookbazz/
   public profiles and trade events (`values.gender` = gender of `{name}`) carry it; Gemini gets `reader_gender`.
   No "x/y" slash forms anywhere (`i18n:check` fails on them); texts that aren't about a person use plain Hebrew
   ("סופר", "המוכר") or a neutral wording. `seed_demo` fills in demo readers' genders if missing (live site).
-- The logo is always `dir="ltr"`. Hebrew headings: Lilita One has no Hebrew → "BookBazz Hebrew Display"
-  (= Rubik Bold, Hebrew unicode-range) in `--font-display`. Book covers mirror (spine on the right in Hebrew);
+- The logo is always `dir="ltr"`. Hebrew headings: Frank Ruhl Libre (section 9). Book covers mirror (spine on the right in Hebrew);
   ← → arrows and slideshow keys/swipes flip; the "2 / 4" counter stays `dir="ltr"`.
 
 ### 4.9 Wishlist alerts (owner's addition, 2026-12-17)
@@ -183,7 +183,7 @@ bookbazz/
   them (`DELETE /api/alerts/`): only `dismissed_at` is set, so re-syncing the same pair doesn't bring it back; a new
   match later (e.g. sold, then listed again) is a new alert.
 - `WishlistAlert(user, wish, listing, in_bundle, matched_title, seen_at)`; `books/alerts.py`: `match()` uses the TRADE
-  rules on `Listing.title_key` (wished book ↔ same title or inside a bundle; wished bundle ↔ same series), never own
+  rules (`books/wishes.py`: title + author + one of the wanted languages; wished book ↔ same title or inside a bundle; wished bundle ↔ same series), never own
   books. `sync_listing()` runs after create/edit (views) and close/reopen (services) for either side, so a new wish
   also finds books already for sale; deletes stale ones; both books must be ACTIVE. `seed_demo` creates the demo's
   alerts (`rebuild_all`), and on an existing database fills them once if there are none.
@@ -242,6 +242,10 @@ WishlistAlert                         # books/models.py, logic in books/alerts.p
   user FK, wish FK Listing (BUY), listing FK Listing (SELL), in_bundle, matched_title, seen_at, dismissed_at, created_at
   UniqueConstraint (wish, listing)
 
+WishTranslation                       # a wishlist book's other languages; Listing.language/title/author = the first one
+  listing FK (related_name translations), language, title, author ("" = the listing's own), title_key
+  UniqueConstraint (listing, language)
+
 Conversation
   users          M2M User through Participant (exactly 2)
   listing        FK Listing, nullable (SET_NULL)  # the listing the chat started from; seller = its owner
@@ -287,6 +291,8 @@ State machine on `TradeRequest`:
    - **Yes** → match:
      **buyer's SELLING library (ACTIVE) ∩ seller's BUYING library (ACTIVE)**,
      matched on normalized **title** (`books/text.search_key`: capitals, accents, spaces, symbols ignored):
+       and (2026-12-19, `books/wishes.py`, shared with the alerts) on **author** (`text.same_author`: "J.R.R. Tolkien" =
+       "Tolkien", "J.K. Rowling" = "Joanne Rowling") and **language** (one of the seller's wanted languages):
        single ↔ wished single (same title); bundle ↔ wished bundle (same series name);
        **bundle ↔ wished single when a book INSIDE the bundle has that title** → "match found in a bundle",
        the whole bundle is offered (bundles can't be split). Details stored in `TradeRequest.match_details`.
@@ -432,6 +438,13 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-19: owner — **a wishlist book can be wanted in several languages**, each with its own title + author; alerts (and
+  TRADE, kept on the same rules) need title + author + language. Migration 0008 deletes old alerts in another language or by
+  another author. The alert says the book's language. Also: the Market keeps a **box per listing**; shelves are only on the
+  login page and readers' pages.
+- 2026-12-19: owner — **more professional look** on the branch `new-design` (section 9), so the original stays on `main`.
+  Look only: same pages, features and texts. The Market search moved into a banner; the logged-in pages got a footer
+  with links to existing pages.
 - 2026-12-17: owner — **every screen size**: rem layout widths + bigger base text on big monitors (zoom-like, rather
   than CSS `zoom`, whose viewport units still differ between browsers); listing page re-laid for phones/tablets;
   Market heading no longer wraps at 430px; filter sidebar scales; Hebrew bundle list overflow fixed (section 9).
@@ -549,8 +562,13 @@ Market shows only `library=SELL, status=ACTIVE`.
   - `hiding` — `design/cover_face_mascot.jpg` (cut from its green background, ground shadow kept) →
     `src/assets/mascot-hiding.png`: empty pages (`EmptyState`: no results, page not found)
   - `agent` — `design/agent_mascot_wave.png` (waving, "find me a book" speech bubble) → `src/assets/agent-mascot.png`:
-    the button in the agent panel on Explore My Stats that opens Bazz the book agent; on hover/focus it swaps to
-    `design/agent_mascot_wave2.png` → `src/assets/agent-mascot-wave.png` (same frame, arm raised differently)
+    the button in the agent panel on Explore My Stats that opens Bazz the book agent; on hover/focus it waves with
+    `design/agent_mascot_wave2.png` → `src/assets/agent-mascot-wave.png` (same frame, arm raised differently),
+    taking turns so it keeps waving
+  - waving (`components/WavingMascot.jsx`, owner 2026-12-19): the reading mascot on the Market banner and the About page
+    waves while the mouse is over it. Only the raised arm is cut from `agent_mascot_wave.png` / `agent_mascot_wave2.png`
+    (`src/assets/mascot-arm-a.png`, `-b.png`), without the "find me a book" bubble, which belongs to Bazz.
+- **Top bar order** (owner, 2026-12-19): Market, Profile, Messages, alerts bell, language, Log out.
 - **Profile picture**: `design/profile_pic.jpeg` (round orange face in a green ring) → cut to a transparent circle,
   `src/assets/profile-pic.png` (240px): next to the name on my profile and on public profiles.
 - **Logo = `components/Wordmark.jsx`**: the word "BookBazz" (Lilita One) with the mascot **sitting on top of the first
@@ -567,17 +585,24 @@ Market shows only `library=SELL, status=ACTIVE`.
   It is a **commercial font** — only use it if the owner has a license file. Fallback for headings:
   a free Google Font with a similar feel (e.g. *Lilita One* or *Luckiest Guy*); body text: a readable sans (e.g. *Nunito*).
   Use the display font for logo/headings only.
-- **Palette (taken from the references)**:
-  - Green `#2F8A43` (primary), dark green `#1E5E34`
-  - Cream `#F2F0C4` (background / text on green)
-  - Yellow `#F7C51E` (accents, buttons)
-  - Mascot orange `#F5A04A`, outline black `#1A1A1A`
-- Friendly, playful, rounded UI; mobile-friendly (the scanner and chat camera are used on phones).
-- **Implemented (frontend):** tokens in `frontend/src/styles/global.css`. Fonts are self-hosted via `@fontsource`
-  (Lilita One for logo/headings, Rubik for body — Rubik has Hebrew + Cyrillic). Corners: `--radius` 10px (panels), `--radius-sm` 6px (buttons, inputs, tabs, stickers, badges) — **no pill shapes**
-  (owner asked for less rounded). Signature elements: 2px ink outlines,
-  hard offset shadow (`--pop`) only on pressable things, **yellow rotated price stickers** on every book,
-  book-shaped covers (squarer spine side). Prices shown in ₪ (`formatPrice` in `src/lib/labels.js`).
+- **Calm bookshop look (owner, 2026-12-19, branch `new-design`; `main` keeps the earlier cartoon look)** — after
+  `design/desgin_idea2.jpg`, look only, no features changed. Tokens in `frontend/src/styles/global.css`:
+  - Green `#14382f` (headings, main buttons, top bar, stats strip, Market banner, footer, login side), hover `#23594a`, mint `#eaf3ee`
+    (quiet surfaces), page `#fdfcf9`, white cards, gold `#eeb044` (the accent: TRADE, badges, active tab/page line).
+  - Thin 1px lines (`--line`; `--line-control` for inputs/buttons, 3:1), soft shadows (`--shadow`, `--shadow-lg`).
+    Corners: `--radius` 10px (panels), `--radius-sm` 6px (controls), 3px covers; **no pill shapes** (owner).
+  - Fonts, self-hosted via `@fontsource`: headings **Frank Ruhl Libre** (Latin + Hebrew; Lora for Cyrillic), text
+    **Rubik**, **Lilita One only in the wordmark** (the mascot's seat is measured from it). "Bazz" in the logo is gold.
+  - Prices are plain bold figures (`.price`), in ₪ (`formatPrice` in `src/lib/labels.js`). No price stickers.
+  - `components/Icon.jsx` = all small line icons (no emoji or ✕ ← → characters as icons);
+    `components/BookStack.jsx` = the drawn pile of books (Market banner, under the mascot).
+  - **The shelf** (2026-12-19): `components/Bookshelf.jsx` (login page: a drawn row of books, edge to edge; books near the
+    mouse slide up; a low still shelf on phones) and readers' pages (`.book-grid.on-shelves`: a green shelf line under
+    every row of covers, no boxes). The **Market keeps a box around each listing** (owner). CSS: `styles/bookshelf.css`.
+  - `components/Footer.jsx`: small green bar (owner): logo, links in 3 tight columns, "© <year> BookBazz™ by Nitush". The idea of
+    the site and the sources (GitHub, Open Library, OpenStreetMap) are on `/about` (`pages/About.jsx`). Only true
+    information: no invented contact details, policies or social links.
+  - Motion: short (≤ 0.25s) and only for feedback; `prefers-reduced-motion` respected.
   Sentence-case headings, no all-caps labels. Page CSS files are imported after `global.css` (see `main.jsx`).
 - **Screen sizes (owner, 2026-12-17)**: checked at 360/390/430 (phones), 768 (tablet), 1024/1366 (laptops),
   1920 and 2560 (monitors), both languages, no sideways scrolling on any page. Layout widths are in **rem**
@@ -588,6 +613,10 @@ Market shows only `library=SELL, status=ACTIVE`.
   button sits in the top corner of the green area (it used to overlap the login card on phones). New fixed widths: use rem, not px
   (borders, shadows, icons may stay px). Bundle book rows use `<bdi>` for the title (an LTR `<li>` in a Hebrew page
   pushed its number off the screen).
+  **2026-12-19:** `styles/responsive.css` (imported last in `main.jsx`) holds the device rules: fingers
+  (`pointer: coarse` → tap targets about 44px), phones held sideways (low top bar, one-line Market banner, login form beside the
+  green area), 320px phones. The compact phone top bar starts at ≤580px. 4K without scaling (≥3200px wide and
+  ≥1500px high) uses a 32px base. Covers, icons and the mascot are sized in rem too (the `size` props are px at 16px text).
 
 ---
 
@@ -639,7 +668,7 @@ npm run dev                       # http://localhost:5173
 
 - [x] **Step 1** — Check Git/Python/Node, create public GitHub repo, first push
 - [x] **Step 2** — Django project skeleton, custom User (email login), JWT auth endpoints (register/login/refresh/me), 8 tests, `.gitignore`, README
-- [x] **Step 3** — Books app: Genre (23 seeded via migration), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
+- [x] **Step 3** — Books app: Genre (24 seeded via migrations, Manga added in 0009), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
   photos (1–10, add/remove endpoints), bundles (`bundle_items` JSON, ≥2), libraries + A–Z sorting; 28 tests (36 total)
 - [x] **Step 4** — `books/services.py`: close (Sold/Bought + final price), reopen (undo), user stats;
   `POST /api/listings/{id}/close/`, `/reopen/`, `GET /api/profile/stats/`; closed listings can't be edited; 14 tests (50 total)

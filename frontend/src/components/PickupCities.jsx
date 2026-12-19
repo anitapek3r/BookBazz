@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { useEffect, useState } from "react";
 import api, { errorMessage } from "../api/client";
 import CityPicker from "./CityPicker";
@@ -52,7 +53,7 @@ export default function PickupCities() {
           <li key={city.id} className="city-chip" title={city.full_name}>
             <span dir="auto">{city.name}</span>
             <button type="button" onClick={() => remove(city)} aria-label={t("Remove {city}", { city: city.name })}>
-              ✕
+              <Icon name="close" size={14} />
             </button>
           </li>
         ))}

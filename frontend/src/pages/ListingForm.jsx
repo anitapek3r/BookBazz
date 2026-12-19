@@ -1,8 +1,10 @@
+import Icon from "../components/Icon";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { errorMessage, mediaUrl } from "../api/client";
 import CoverPicker from "../components/CoverPicker";
 import Spinner from "../components/Spinner";
+import { chosenLanguages, LanguageChips, OtherLanguages, toggleLanguage } from "../components/WishLanguages";
 import NotFound from "./NotFound";
 import { CONDITIONS, LANGUAGES, conditionLabel, genreLabel, languageLabel, sortGenres } from "../lib/labels";
 import "../styles/form.css";
@@ -20,6 +22,7 @@ const EMPTY = {
   author: "",
   condition: "",
   language: "",
+  translations: [], // wishlist: the other languages, [{language, title, author}]
   genres: [],
   price: "",
   details: "",
@@ -73,6 +76,7 @@ export default function ListingForm() {
           title: l.title,
           author: l.author,
           language: l.language,
+          translations: l.translations,
           genres: l.genres,
           details: l.details,
           isbn: l.isbn,
@@ -97,6 +101,7 @@ export default function ListingForm() {
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const onField = (e) => set(e.target.name, e.target.value);
   const wishlist = form.library === "BUY";
+  const severalLanguages = wishlist && chosenLanguages(form).length > 1;
   const photoCount = editing ? savedPhotos.length : newPhotos.length;
 
   const genreSet = useMemo(() => new Set(form.genres.map(Number)), [form.genres]);
@@ -112,10 +117,6 @@ export default function ListingForm() {
       author: book.author || f.author,
       genres: book.genre_ids?.length ? book.genre_ids : f.genres,
     }));
-    if (wishlist) {
-      setNotice(t("Filled in from the barcode: “{title}”. Now choose its cover below.", { title: book.title }));
-      return; // the wishlist has no Details text
-    }
     setNotice(
       t("Filled in from the barcode: “{title}”. Check the details and add your own photos.", { title: book.title }),
     );
@@ -217,7 +218,7 @@ export default function ListingForm() {
     if (form.is_bundle && form.bundle_items.filter((b) => b.title.trim()).length < 2)
       return t("A bundle needs at least 2 books. Enter their titles.");
     if (!wishlist && !form.condition) return t("Choose the condition.");
-    if (!form.language) return t("Choose the language.");
+    if (!form.language) return wishlist ? t("Choose at least one language.") : t("Choose the language.");
     if (!form.genres.length) return t("Choose at least one genre.");
     if (!wishlist && (form.price === "" || Number(form.price) < 0)) return t("Enter a price (0 or more).");
     if (!wishlist && photoCount < 1) return t("Add at least one photo of your copy.");
@@ -240,11 +241,12 @@ export default function ListingForm() {
     try {
       let listingId = id;
       if (editing && wishlist) {
-        // the wishlist form: cover, title, author, genres, language
+        // the wishlist form: cover, title, author, genres, languages
         await api.patch(`/listings/${id}/`, {
           title: form.title,
           author: form.author,
           language: form.language,
+          translations: form.translations,
           genres: form.genres,
           cover_url: form.cover_url,
         });
@@ -268,6 +270,7 @@ export default function ListingForm() {
         for (const key of keys) {
           if (form[key] !== "") data.append(key, form[key]);
         }
+        if (wishlist && form.translations.length) data.append("translations", JSON.stringify(form.translations));
         data.append("is_bundle", form.is_bundle ? "true" : "false");
         form.genres.forEach((g) => data.append("genres", g));
         newPhotos.forEach((p) => data.append("uploaded_photos", p.file));
@@ -309,10 +312,7 @@ export default function ListingForm() {
   return (
     <div className="page form-page">
       <Link to="/profile" className="back-link">
-        <span className="arrow" aria-hidden="true">
-          ←
-        </span>{" "}
-        {t("Your profile")}
+        <Icon name="back" className="arrow" /> {t("Your profile")}
       </Link>
       <h1>{editing ? t("Edit book") : wishlist ? t("Add a book to your wishlist") : t("Add a book to sell")}</h1>
 
@@ -378,37 +378,55 @@ export default function ListingForm() {
         <section className="panel form-section">
           <div className="section-head">
             <h2>{form.is_bundle ? t("The series") : t("The book")}</h2>
-            {!form.is_bundle && (
+            {!form.is_bundle && !wishlist && (
               <button type="button" className="btn btn-small" onClick={() => setScannerOpen(true)}>
                 {t("Scan barcode")}
               </button>
             )}
           </div>
 
-          <div className="field">
-            <label htmlFor="title">{form.is_bundle ? t("Series name") : t("Title")}</label>
-            <input
-              id="title"
-              name="title"
-              type="text"
-              dir="auto"
-              maxLength={200}
-              value={form.title}
-              onChange={onField}
-            />
+          {wishlist && (
+            <LanguageChips form={form} onToggle={(code) => setForm((f) => ({ ...f, ...toggleLanguage(f, code) }))} />
+          )}
+
+          <div className={severalLanguages ? "wish-language" : undefined}>
+            <div className="field">
+              <label htmlFor="title">
+                {form.is_bundle
+                  ? t("Series name")
+                  : severalLanguages
+                    ? t("Title ({language})", { language: languageLabel(form.language) })
+                    : t("Title")}
+              </label>
+              <input
+                id="title"
+                name="title"
+                type="text"
+                dir="auto"
+                maxLength={200}
+                value={form.title}
+                onChange={onField}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="author">
+                {severalLanguages ? t("Author ({language})", { language: languageLabel(form.language) }) : t("Author")}
+              </label>
+              <input
+                id="author"
+                name="author"
+                type="text"
+                dir="auto"
+                maxLength={120}
+                value={form.author}
+                onChange={onField}
+              />
+            </div>
           </div>
-          <div className="field">
-            <label htmlFor="author">{t("Author")}</label>
-            <input
-              id="author"
-              name="author"
-              type="text"
-              dir="auto"
-              maxLength={120}
-              value={form.author}
-              onChange={onField}
-            />
-          </div>
+
+          {wishlist && (
+            <OtherLanguages translations={form.translations} onChange={(list) => set("translations", list)} />
+          )}
 
           {form.is_bundle && (
             <fieldset className="field bundle-items">
@@ -441,7 +459,7 @@ export default function ListingForm() {
                     disabled={form.bundle_items.length <= 2}
                     onClick={() => removeBundleItem(i)}
                   >
-                    ✕
+                    <Icon name="close" size={16} />
                   </button>
                 </div>
               ))}
@@ -451,8 +469,8 @@ export default function ListingForm() {
             </fieldset>
           )}
 
-          <div className="field-row">
-            {!wishlist && (
+          {!wishlist && (
+            <div className="field-row">
               <div className="field">
                 <label htmlFor="condition">{t("Condition")}</label>
                 <select id="condition" name="condition" value={form.condition} onChange={onField}>
@@ -464,19 +482,17 @@ export default function ListingForm() {
                   ))}
                 </select>
               </div>
-            )}
-            <div className="field">
-              <label htmlFor="language">{t("Language")}</label>
-              <select id="language" name="language" value={form.language} onChange={onField}>
-                <option value="">{t("Choose…")}</option>
-                {LANGUAGES.map(([v]) => (
-                  <option key={v} value={v}>
-                    {languageLabel(v)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {!wishlist && (
+              <div className="field">
+                <label htmlFor="language">{t("Language")}</label>
+                <select id="language" name="language" value={form.language} onChange={onField}>
+                  <option value="">{t("Choose…")}</option>
+                  {LANGUAGES.map(([v]) => (
+                    <option key={v} value={v}>
+                      {languageLabel(v)}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="field">
                 <label htmlFor="price">{t("Price (₪)")}</label>
                 <input
@@ -490,8 +506,8 @@ export default function ListingForm() {
                   onChange={onField}
                 />
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           <fieldset className="field">
             <legend>{t("Genres (choose at least one)")}</legend>
@@ -584,13 +600,13 @@ export default function ListingForm() {
                   onClick={() => removePhoto(i)}
                   disabled={busy}
                 >
-                  ✕
+                  <Icon name="close" size={16} />
                 </button>
               </figure>
             ))}
             {photoCount < MAX_PHOTOS && (
               <label className="photo-add">
-                <span aria-hidden="true">＋</span>
+                <Icon name="plus" size={26} />
                 {t("Add photos")}
                 <input type="file" accept="image/*" multiple onChange={addPhotos} hidden />
               </label>

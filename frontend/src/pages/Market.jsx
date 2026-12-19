@@ -1,9 +1,12 @@
+import Icon from "../components/Icon";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
+import BookStack from "../components/BookStack";
 import CityPicker from "../components/CityPicker";
 import EmptyState from "../components/EmptyState";
 import ListingCard from "../components/ListingCard";
+import WavingMascot from "../components/WavingMascot";
 import Pagination from "../components/Pagination";
 import Spinner from "../components/Spinner";
 import { CONDITIONS, LANGUAGES, conditionLabel, genreLabel, languageLabel, sortGenres } from "../lib/labels";
@@ -85,19 +88,43 @@ export default function Market() {
   return (
     <div className="page market">
       <div className="market-head">
-        <h1>{t("Book Market")}</h1>
-        <div className="market-search">
-          <label htmlFor="market-search" className="visually-hidden">
-            {t("Search by title, series or author")}
-          </label>
-          <input
-            id="market-search"
-            type="search"
-            placeholder={t("Search by title, series or author")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+        <div className="market-intro">
+          <h1>{t("Book Market")}</h1>
+          <p>
+            {t(
+              "Sell the books that sit and collect dust at home. Or even better, trade or buy a book that needs a new home.",
+            )}
+          </p>
+          <div className="market-search">
+            <label htmlFor="market-search" className="visually-hidden">
+              {t("Search by title, series or author")}
+            </label>
+            <Icon name="search" size={20} />
+            <input
+              id="market-search"
+              type="search"
+              placeholder={t("Search by title, series or author")}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
         </div>
+        <div className="market-art" aria-hidden="true">
+          <WavingMascot size={132} />
+          <BookStack rows={3} />
+        </div>
+      </div>
+
+      <div className="market-bar">
+        <p className="muted results-count" aria-live="polite">
+          {data && (
+            <>
+              {tn("{count} listing", "{count} listings", data.count)}
+              {params.get("search") && ` ${t("for “{search}”", { search: params.get("search") })}`}
+              {nearName && ` ${t("within {km} km of {city}", { km: radius, city: nearName })}`}
+            </>
+          )}
+        </p>
         <div className="market-tools">
           <button
             type="button"
@@ -106,6 +133,7 @@ export default function Market() {
             aria-controls="market-filters"
             onClick={() => setFiltersOpen(!filtersOpen)}
           >
+            <Icon name="filter" size={16} />
             {t("Filters")}
             {activeFilters > 0 && <span className="badge">{activeFilters}</span>}
           </button>
@@ -182,7 +210,7 @@ export default function Market() {
                     aria-label={t("Stop filtering near {city}", { city: nearName })}
                     onClick={() => change({ near: null, near_lat: null, near_lon: null, radius_km: null })}
                   >
-                    ✕
+                    <Icon name="close" size={14} />
                   </button>
                 </p>
                 <label htmlFor="near-radius" className="visually-hidden">
@@ -250,11 +278,6 @@ export default function Market() {
           {!data && !error && <Spinner />}
           {data && (
             <>
-              <p className="muted results-count">
-                {tn("{count} listing", "{count} listings", data.count)}
-                {params.get("search") && ` ${t("for “{search}”", { search: params.get("search") })}`}
-                {nearName && ` ${t("within {km} km of {city}", { km: radius, city: nearName })}`}
-              </p>
               {data.results.length === 0 ? (
                 <EmptyState title={t("No books here yet")}>
                   <p className="muted">{t("Try another search, or remove some filters.")}</p>

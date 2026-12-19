@@ -24,7 +24,9 @@ export default function Wordmark({ className = "", hiding = false, placement = "
   if (placement === "end") {
     return (
       <span className={classes} aria-label="BookBazz" role="img" dir="ltr">
-        <span aria-hidden="true">BookBazz</span>
+        <span aria-hidden="true">
+          Book<span className="wordmark-bazz">Bazz</span>
+        </span>
         <span className="wordmark-end-slot" aria-hidden="true">
           <img className="wordmark-mascot" src={MASCOT_SRC} alt="" draggable="false" />
         </span>
@@ -38,7 +40,9 @@ export default function Wordmark({ className = "", hiding = false, placement = "
         o
         <Poses />
       </span>
-      <span aria-hidden="true">okBazz</span>
+      <span aria-hidden="true">
+        ok<span className="wordmark-bazz">Bazz</span>
+      </span>
     </span>
   );
 }

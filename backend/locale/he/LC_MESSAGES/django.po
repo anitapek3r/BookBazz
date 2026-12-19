@@ -266,6 +266,9 @@ msgstr "ילדים"
 msgid "Classics"
 msgstr "קלאסיקות"
 
+msgid "Manga"
+msgstr "מנגה"
+
 msgid "Comics & Graphic Novels"
 msgstr "קומיקס ורומנים גרפיים"
 
@@ -431,3 +434,12 @@ msgstr "חשבון ההדגמה לא זמין."
 
 msgid "Send a list of alert ids."
 msgstr "יש לשלוח רשימה של מספרי התראות."
+
+msgid "Must be a JSON list of languages."
+msgstr "צריכה להיות רשימת שפות בפורמט JSON."
+
+msgid "Only wishlist books can have several languages."
+msgstr "רק לספר מרשימת המשאלות אפשר לבחור כמה שפות."
+
+msgid "Choose each language once."
+msgstr "אפשר לבחור כל שפה פעם אחת."

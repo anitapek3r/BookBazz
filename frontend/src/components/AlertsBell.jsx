@@ -1,9 +1,10 @@
+import Icon from "./Icon";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { useT } from "../i18n";
-import { formatDate, formatPrice } from "../lib/labels";
+import { formatDate, formatPrice, languageLabel } from "../lib/labels";
 import { useRealtime } from "../realtime/RealtimeContext";
 import BookCover from "./BookCover";
 
@@ -113,7 +114,7 @@ export default function AlertsBell() {
         title={t("Wishlist alerts")}
         onClick={toggle}
       >
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="1.25rem" height="1.25rem" aria-hidden="true">
           <path
             d="M12 3a6 6 0 0 0-6 6v3.6L4.3 16a1 1 0 0 0 .9 1.5h13.6a1 1 0 0 0 .9-1.5L18 12.6V9a6 6 0 0 0-6-6Zm-2.5 16a2.5 2.5 0 0 0 5 0"
             fill="none"
@@ -183,6 +184,8 @@ function AlertItem({ alert, t, onRemove }) {
               listing.owner.gender,
             )}
             {" · "}
+            {languageLabel(listing.language)}
+            {" · "}
             {formatDate(alert.created_at)}
           </span>
         </span>
@@ -195,7 +198,7 @@ function AlertItem({ alert, t, onRemove }) {
         aria-label={t("Delete alert: “{title}”", { title: alert.wish.title })}
         title={t("Delete alert")}
       >
-        <span aria-hidden="true">✕</span>
+        <Icon name="close" size={14} />
       </button>
     </li>
   );

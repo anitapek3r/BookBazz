@@ -1,16 +1,68 @@
+/* banner: title, search, and the mascot on its books */
 .market-head {
+  --art: 17rem;
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 1rem 1.5rem;
-  margin-bottom: 1.75rem;
+  grid-template-columns: minmax(0, 1fr) var(--art);
+  align-items: end;
+  gap: 3rem;
+  margin-bottom: 2rem;
+  padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+  border-radius: var(--radius);
+  background: var(--green);
+  color: var(--on-green);
+}
+.market-intro {
+  align-self: center;
+  padding-block: 2.5rem;
 }
 .market-head h1 {
-  margin: 0;
+  margin: 0 0 0.5rem;
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  color: var(--on-green);
+}
+.market-intro p {
+  margin-bottom: 1.5rem;
+  max-width: 34rem;
+  color: var(--on-green-muted);
+}
+.market-search {
+  position: relative;
+  max-width: 34rem;
+}
+.market-search .icon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 1rem;
+  translate: 0 -50%;
+  color: var(--green);
+  pointer-events: none;
 }
 .market-search input {
-  border-radius: var(--radius-sm);
-  padding-inline-start: 1.1rem;
+  min-height: 3.25rem;
+  border-color: transparent;
+  padding-inline-start: 2.9rem;
+  text-overflow: ellipsis;
+}
+.market-search input:focus-visible {
+  outline: 3px solid var(--gold);
+}
+.market-art {
+  display: grid;
+  justify-items: center;
+  padding-top: 1.25rem;
+}
+.market-art .waving-mascot {
+  z-index: 1;
+  margin-bottom: -0.35rem;
+}
+
+.market-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.25rem;
 }
 .market-tools {
   display: flex;
@@ -27,62 +79,69 @@
 
 .market-body {
   display: grid;
-  grid-template-columns: 14.5rem minmax(0, 1fr);
+  grid-template-columns: 16rem minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
 }
 .filters {
   position: sticky;
-  top: 5rem;
-  max-height: calc(100vh - 6rem);
+  top: calc(var(--topbar) + 1rem);
+  max-height: calc(100dvh - var(--topbar) - 2rem);
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 .filters fieldset {
   border: 0;
-  margin: 0 0 1.25rem;
-  padding: 0;
+  margin: 0 0 1rem;
+  padding: 0 0 1rem;
+  border-bottom: var(--line);
+}
+.filters fieldset:last-of-type {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.filters > .btn {
+  width: 100%;
+  margin-top: 1rem;
 }
 .filters legend {
-  font-family: var(--font-display);
-  font-size: var(--t-lg);
-  color: var(--forest);
+  padding: 0;
+  font-weight: 700;
+  color: var(--green);
   margin-bottom: 0.35rem;
 }
 .check {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  min-height: 32px;
+  min-height: 2.125rem;
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 .check input {
   width: 1.125rem;
   height: 1.125rem;
-  accent-color: var(--leaf);
+  accent-color: var(--green);
 }
 .genre-list {
   display: grid;
 }
 .results-count {
-  margin: 0 0 1.25rem;
+  margin: 0;
 }
 
 @media (max-width: 860px) {
   .market-head {
-    grid-template-columns: 1fr auto;
-  }
-  .market-head h1 {
-    font-size: var(--t-xl);
-  }
-  .market-search {
-    grid-column: 1 / -1;
-    grid-row: 2;
+    --art: 12rem;
+    gap: 1.5rem;
   }
   .filters-toggle {
     display: inline-flex;
   }
   .market-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
   }
   .filters {
     display: none;
@@ -97,13 +156,25 @@
   }
 }
 
-/* small phones: title, then search, then the Filters button + sort menu on their own row */
-@media (max-width: 480px) {
+/* phones: the banner is just the title and the search box; Filters + sort share one row */
+@media (max-width: 640px) {
   .market-head {
     grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 1.25rem;
+  }
+  .market-intro {
+    padding-block: 1.25rem;
+  }
+  .market-head h1 {
+    margin-bottom: 0.75rem;
+    font-size: 1.9rem;
+  }
+  .market-intro p,
+  .market-art {
+    display: none;
   }
   .market-tools {
-    grid-row: 3;
+    width: 100%;
   }
   .market-tools select {
     flex: 1;

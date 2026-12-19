@@ -9,7 +9,7 @@ import Pagination from "../components/Pagination";
 import { GenderSetting } from "../components/GenderSetting";
 import PickupCities from "../components/PickupCities";
 import Spinner from "../components/Spinner";
-import { conditionLabel, formatDate, formatPrice } from "../lib/labels";
+import { conditionLabel, formatDate, formatPrice, languageLabel } from "../lib/labels";
 import { LIBRARY_SORTS } from "./UserProfile";
 import profilePic from "../assets/profile-pic.png";
 import "../styles/profile.css";
@@ -75,7 +75,7 @@ export default function Profile() {
         <img src={profilePic} alt="" className="profile-pic" />
         <div className="profile-id">
           <h1 dir="auto">{user.display_name}</h1>
-          <Link to="/profile/stats" className="btn btn-small btn-green explore-btn">
+          <Link to="/profile/stats" className="btn btn-small explore-btn">
             {t("Explore My Stats")}
           </Link>
         </div>
@@ -213,6 +213,12 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
             <span className="tag tag-bundle">{t("Bundle of {count}", { count: listing.book_count })}</span>
           )}
           {listing.condition && <span className="tag">{conditionLabel(listing.condition)}</span>}
+          {listing.library === "BUY" &&
+            [listing, ...listing.translations].map((b) => (
+              <span key={b.language} className="tag">
+                {languageLabel(b.language)}
+              </span>
+            ))}
           {!active && (
             <span className="tag tag-closed">
               {t(listing.status === "SOLD" ? N_("Sold for {price} on {date}") : N_("Bought for {price} on {date}"), {
@@ -224,7 +230,7 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
         </span>
       </div>
       {listing.price != null ? (
-        <span className="sticker">{formatPrice(listing.price)}</span>
+        <span className="price">{formatPrice(listing.price)}</span>
       ) : (
         <span aria-hidden="true" />
       )}

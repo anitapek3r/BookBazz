@@ -12,6 +12,7 @@ from channels.layers import get_channel_layer
 from django.db import IntegrityError, transaction
 from django.utils.translation import gettext as _
 
+from books import wishes
 from books.models import Listing
 from books.text import search_key
 
@@ -50,21 +51,18 @@ def find_matches(buyer, seller) -> list[tuple[Listing, dict]]:
     The buyer's ACTIVE Selling-library listings that the seller wants (seller's ACTIVE Buying library / wishlist).
     Returns [(listing, details)], where details = {"in_bundle": bool, "matched_titles": [...]}.
 
-    How titles are compared (normalize_title: capitals, accents, spaces, symbols ignored):
-      single book  ↔ wished single book     same title
+    What counts as wanted is decided in books/wishes.py, the same as for wishlist alerts: the right title, author and
+    one of the languages the seller chose.
+      single book  ↔ wished single book
       bundle       ↔ wished bundle          same series name
-      bundle       ↔ wished single book     a book INSIDE the bundle has that title → "match found in bundle"
+      bundle       ↔ wished single book     that book is INSIDE the bundle → "match found in bundle"
                                             (the whole bundle is offered: bundles can't be split)
     """
-    wished = Listing.objects.filter(owner=seller, library=Listing.Library.BUY, status=Listing.Status.ACTIVE)
-    wanted_books = {}
-    wanted_series = set()
-    for title, is_bundle in wished.values_list("title", "is_bundle"):
-        if is_bundle:
-            wanted_series.add(normalize_title(title))
-        else:
-            wanted_books.setdefault(normalize_title(title), title.strip())
-
+    wished = list(
+        Listing.objects.filter(
+            owner=seller, library=Listing.Library.BUY, status=Listing.Status.ACTIVE
+        ).prefetch_related("translations")
+    )
     offered = (
         Listing.objects.filter(owner=buyer, library=Listing.Library.SELL, status=Listing.Status.ACTIVE)
         .prefetch_related("photos", "bundle_items")
@@ -72,19 +70,15 @@ def find_matches(buyer, seller) -> list[tuple[Listing, dict]]:
     )
     matches = []
     for listing in offered:
-        key = normalize_title(listing.title)
-        if not listing.is_bundle:
-            if key in wanted_books:
-                matches.append((listing, {"in_bundle": False, "matched_titles": [listing.title.strip()]}))
+        found = [answer for wish in wished if (answer := wishes.answers(wish, listing))]
+        if not found:
             continue
-        if key in wanted_series:
+        if any(not in_bundle for in_bundle, _title in found):
             matches.append((listing, {"in_bundle": False, "matched_titles": [listing.title.strip()]}))
             continue
-        inside = [
-            item.title.strip() for item in listing.bundle_items.all() if normalize_title(item.title) in wanted_books
-        ]
-        if inside:
-            matches.append((listing, {"in_bundle": True, "matched_titles": inside}))
+        wanted = {title for _in_bundle, title in found}
+        inside = [item.title.strip() for item in listing.bundle_items.all() if item.title in wanted]
+        matches.append((listing, {"in_bundle": True, "matched_titles": inside}))
     return matches
 
 

@@ -10,6 +10,7 @@ import NotFound from "./NotFound";
 import { formatDate } from "../lib/labels";
 import profilePic from "../assets/profile-pic.png";
 import "../styles/profile.css";
+import "../styles/bookshelf.css";
 import { translate as t, N_ } from "../i18n";
 
 export const LIBRARY_SORTS = [
@@ -100,7 +101,7 @@ export default function UserProfile() {
         </EmptyState>
       ) : (
         <>
-          <div className="book-grid">
+          <div className="book-grid on-shelves">
             {books.results.map((listing) => (
               <ListingCard key={listing.id} listing={listing} showPrice={library === "SELL"} />
             ))}

@@ -1,6 +1,6 @@
 // npm run i18n:check — every text the site shows (t("…"), tn("…", "…"), N_("…")) must have a Hebrew translation
 // in src/i18n/he.js, and every placeholder ({name}) must appear in both. Genre names come from the API and are
-// listed in GENRES below (they must match backend/books/migrations: the 23 seeded genres).
+// listed in GENRES below (they must match backend/books/migrations: the 24 seeded genres).
 // A Hebrew entry may be { m, f } (male / female form, see src/i18n/index.jsx); both are checked. Slash forms like
 // "בחר/י" are refused: the site knows the user's gender, so it writes the right form instead.
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -19,6 +19,7 @@ const GENRES = [
   "History",
   "Horror",
   "Humor",
+  "Manga",
   "Mystery & Thriller",
   "Non-fiction",
   "Other",

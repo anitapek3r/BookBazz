@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
@@ -180,7 +181,7 @@ export default function BookAgent() {
               <p>{t("Finds books for sale in the Market")}</p>
             </div>
             <button type="button" className="btn btn-ghost btn-small" onClick={close} aria-label={t("Close the chat")}>
-              ✕
+              <Icon name="close" size={18} />
             </button>
           </header>
 

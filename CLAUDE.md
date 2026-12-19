@@ -562,8 +562,13 @@ Market shows only `library=SELL, status=ACTIVE`.
   - `hiding` — `design/cover_face_mascot.jpg` (cut from its green background, ground shadow kept) →
     `src/assets/mascot-hiding.png`: empty pages (`EmptyState`: no results, page not found)
   - `agent` — `design/agent_mascot_wave.png` (waving, "find me a book" speech bubble) → `src/assets/agent-mascot.png`:
-    the button in the agent panel on Explore My Stats that opens Bazz the book agent; on hover/focus it swaps to
-    `design/agent_mascot_wave2.png` → `src/assets/agent-mascot-wave.png` (same frame, arm raised differently)
+    the button in the agent panel on Explore My Stats that opens Bazz the book agent; on hover/focus it waves with
+    `design/agent_mascot_wave2.png` → `src/assets/agent-mascot-wave.png` (same frame, arm raised differently),
+    taking turns so it keeps waving
+  - waving (`components/WavingMascot.jsx`, owner 2026-12-19): the reading mascot on the Market banner and the About page
+    waves while the mouse is over it. Only the raised arm is cut from `agent_mascot_wave.png` / `agent_mascot_wave2.png`
+    (`src/assets/mascot-arm-a.png`, `-b.png`), without the "find me a book" bubble, which belongs to Bazz.
+- **Top bar order** (owner, 2026-12-19): Market, Profile, Messages, alerts bell, language, Log out.
 - **Profile picture**: `design/profile_pic.jpeg` (round orange face in a green ring) → cut to a transparent circle,
   `src/assets/profile-pic.png` (240px): next to the name on my profile and on public profiles.
 - **Logo = `components/Wordmark.jsx`**: the word "BookBazz" (Lilita One) with the mascot **sitting on top of the first

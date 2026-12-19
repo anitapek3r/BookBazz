@@ -6,7 +6,7 @@ import BookStack from "../components/BookStack";
 import CityPicker from "../components/CityPicker";
 import EmptyState from "../components/EmptyState";
 import ListingCard from "../components/ListingCard";
-import Mascot from "../components/Mascot";
+import WavingMascot from "../components/WavingMascot";
 import Pagination from "../components/Pagination";
 import Spinner from "../components/Spinner";
 import { CONDITIONS, LANGUAGES, conditionLabel, genreLabel, languageLabel, sortGenres } from "../lib/labels";
@@ -110,7 +110,7 @@ export default function Market() {
           </div>
         </div>
         <div className="market-art" aria-hidden="true">
-          <Mascot size={132} />
+          <WavingMascot size={132} />
           <BookStack rows={3} />
         </div>
       </div>

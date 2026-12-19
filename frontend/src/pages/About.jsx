@@ -1,4 +1,4 @@
-import Mascot from "../components/Mascot";
+import WavingMascot from "../components/WavingMascot";
 import "../styles/about.css";
 import { translate as t, N_ } from "../i18n";
 
@@ -33,7 +33,7 @@ export default function About() {
     <div className="page about">
       <header className="about-head">
         <h1>{t("About the site")}</h1>
-        <Mascot size={120} />
+        <WavingMascot size={120} />
       </header>
 
       <section>

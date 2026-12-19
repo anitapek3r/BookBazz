@@ -24,6 +24,9 @@ export default function Layout() {
           </Link>
           <nav className="nav" aria-label={t("Main")}>
             <NavLink to="/market">{t("Market")}</NavLink>
+            <NavLink to="/profile" title={user?.display_name}>
+              {t("Profile")}
+            </NavLink>
             <NavLink to="/messages" title={t("Messages")}>
               <svg className="nav-icon" viewBox="0 0 24 24" width="1.25rem" height="1.25rem" aria-hidden="true">
                 <path
@@ -42,9 +45,6 @@ export default function Layout() {
               )}
             </NavLink>
             <AlertsBell />
-            <NavLink to="/profile" title={user?.display_name}>
-              {t("Profile")}
-            </NavLink>
             <LanguageSwitch />
             <button type="button" className="btn btn-ghost btn-small nav-logout" onClick={logout}>
               {t("Log out")}

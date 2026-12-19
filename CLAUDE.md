@@ -110,7 +110,8 @@ bookbazz/
 - **Two libraries**: **Selling Library** (books I sell) and **Buying Library** (my wishlist).
 - **Add Book**: user chooses the target library, then fills **required** fields:
   - **Selling library**: Title, Author, Condition, Language, Genre(s), Price, Photos (**min 1, max 10**); optional Details.
-  - **Wishlist**: only **cover, Title, Author, Genre(s), Language**. The cover is **chosen** from Open Library: typing the
+  - **Wishlist**: only **cover, Title, Author, Genre(s), Language(s)**. One or more languages (chips); each extra language
+    has its own optional Title + Author (`components/WishLanguages.jsx`; empty = the main ones). The cover is **chosen** from Open Library: typing the
     title (+ author) lists covers (`CoverPicker.jsx` → `GET /api/covers/search/`), click one; or upload your own photo.
     No price, condition, details, ISBN field or bundle option.
 - **ISBN barcode scanner**: scan with device camera → look up ISBN → pre-fill title/author (and genre if available).
@@ -182,7 +183,7 @@ bookbazz/
   them (`DELETE /api/alerts/`): only `dismissed_at` is set, so re-syncing the same pair doesn't bring it back; a new
   match later (e.g. sold, then listed again) is a new alert.
 - `WishlistAlert(user, wish, listing, in_bundle, matched_title, seen_at)`; `books/alerts.py`: `match()` uses the TRADE
-  rules on `Listing.title_key` (wished book ↔ same title or inside a bundle; wished bundle ↔ same series), never own
+  rules (`books/wishes.py`: title + author + one of the wanted languages; wished book ↔ same title or inside a bundle; wished bundle ↔ same series), never own
   books. `sync_listing()` runs after create/edit (views) and close/reopen (services) for either side, so a new wish
   also finds books already for sale; deletes stale ones; both books must be ACTIVE. `seed_demo` creates the demo's
   alerts (`rebuild_all`), and on an existing database fills them once if there are none.
@@ -241,6 +242,10 @@ WishlistAlert                         # books/models.py, logic in books/alerts.p
   user FK, wish FK Listing (BUY), listing FK Listing (SELL), in_bundle, matched_title, seen_at, dismissed_at, created_at
   UniqueConstraint (wish, listing)
 
+WishTranslation                       # a wishlist book's other languages; Listing.language/title/author = the first one
+  listing FK (related_name translations), language, title, author ("" = the listing's own), title_key
+  UniqueConstraint (listing, language)
+
 Conversation
   users          M2M User through Participant (exactly 2)
   listing        FK Listing, nullable (SET_NULL)  # the listing the chat started from; seller = its owner
@@ -286,6 +291,8 @@ State machine on `TradeRequest`:
    - **Yes** → match:
      **buyer's SELLING library (ACTIVE) ∩ seller's BUYING library (ACTIVE)**,
      matched on normalized **title** (`books/text.search_key`: capitals, accents, spaces, symbols ignored):
+       and (2026-12-19, `books/wishes.py`, shared with the alerts) on **author** (`text.same_author`: "J.R.R. Tolkien" =
+       "Tolkien", "J.K. Rowling" = "Joanne Rowling") and **language** (one of the seller's wanted languages):
        single ↔ wished single (same title); bundle ↔ wished bundle (same series name);
        **bundle ↔ wished single when a book INSIDE the bundle has that title** → "match found in a bundle",
        the whole bundle is offered (bundles can't be split). Details stored in `TradeRequest.match_details`.
@@ -431,6 +438,10 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-19: owner — **a wishlist book can be wanted in several languages**, each with its own title + author; alerts (and
+  TRADE, kept on the same rules) need title + author + language. Migration 0008 deletes old alerts in another language or by
+  another author. The alert says the book's language. Also: the Market keeps a **box per listing**; shelves are only on the
+  login page and readers' pages.
 - 2026-12-19: owner — **more professional look** on the branch `new-design` (section 9), so the original stays on `main`.
   Look only: same pages, features and texts. The Market search moved into a banner; the logged-in pages got a footer
   with links to existing pages.
@@ -579,7 +590,10 @@ Market shows only `library=SELL, status=ACTIVE`.
     **Rubik**, **Lilita One only in the wordmark** (the mascot's seat is measured from it). "Bazz" in the logo is gold.
   - Prices are plain bold figures (`.price`), in ₪ (`formatPrice` in `src/lib/labels.js`). No price stickers.
   - `components/Icon.jsx` = all small line icons (no emoji or ✕ ← → characters as icons);
-    `components/BookStack.jsx` = the drawn pile of books (Market banner, under the mascot, and the login page).
+    `components/BookStack.jsx` = the drawn pile of books (Market banner, under the mascot).
+  - **The shelf** (2026-12-19): `components/Bookshelf.jsx` (login page: a drawn row of books, edge to edge; books near the
+    mouse slide up; a low still shelf on phones) and readers' pages (`.book-grid.on-shelves`: a green shelf line under
+    every row of covers, no boxes). The **Market keeps a box around each listing** (owner). CSS: `styles/bookshelf.css`.
   - `components/Footer.jsx`: small green bar (owner): logo, links in 3 tight columns, "© <year> BookBazz™ by Nitush". The idea of
     the site and the sources (GitHub, Open Library, OpenStreetMap) are on `/about` (`pages/About.jsx`). Only true
     information: no invented contact details, policies or social links.

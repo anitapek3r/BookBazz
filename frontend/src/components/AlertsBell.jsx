@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { useT } from "../i18n";
-import { formatDate, formatPrice } from "../lib/labels";
+import { formatDate, formatPrice, languageLabel } from "../lib/labels";
 import { useRealtime } from "../realtime/RealtimeContext";
 import BookCover from "./BookCover";
 
@@ -183,6 +183,8 @@ function AlertItem({ alert, t, onRemove }) {
               { name: listing.owner.display_name, price: formatPrice(listing.price) },
               listing.owner.gender,
             )}
+            {" · "}
+            {languageLabel(listing.language)}
             {" · "}
             {formatDate(alert.created_at)}
           </span>

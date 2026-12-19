@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import GenderChoice from "../components/GenderChoice";
 import { useAuth } from "../auth/AuthContext";
-import BookStack from "../components/BookStack";
+import Bookshelf from "../components/Bookshelf";
 import LanguageSwitch from "../components/LanguageSwitch";
 import Wordmark from "../components/Wordmark";
 import "../styles/landing.css";
@@ -95,7 +95,7 @@ export default function Landing() {
             </li>
           </ul>
         </div>
-        <BookStack />
+        <Bookshelf />
       </section>
 
       <section className="landing-form-side">

@@ -106,8 +106,8 @@ export default function ListingDetail() {
             </div>
           )}
           <div>
-            <dt>{t("Language")}</dt>
-            <dd>{languageLabel(listing.language)}</dd>
+            <dt>{listing.translations.length ? t("Languages") : t("Language")}</dt>
+            <dd>{[listing, ...listing.translations].map((b) => languageLabel(b.language)).join(", ")}</dd>
           </div>
           <div>
             <dt>{t("Genres")}</dt>
@@ -120,6 +120,20 @@ export default function ListingDetail() {
             </div>
           )}
         </dl>
+
+        {listing.translations.some((b) => b.title) && (
+          <ul className="wish-titles">
+            {listing.translations
+              .filter((b) => b.title)
+              .map((b) => (
+                <li key={b.language}>
+                  <span className="muted">{t("Title ({language})", { language: languageLabel(b.language) })}</span>{" "}
+                  <bdi>{b.title}</bdi>
+                  {b.author && <span className="muted"> {t("by {author}", { author: b.author })}</span>}
+                </li>
+              ))}
+          </ul>
+        )}
 
         {listing.is_bundle && (
           <div className="bundle-contents">

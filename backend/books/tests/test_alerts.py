@@ -140,7 +140,7 @@ def test_api_create_and_edit_keep_alerts_up_to_date(noa, dan):
     genre = Genre.objects.get(name="Fantasy")
     res = api_for(noa).post(
         "/api/listings/",
-        {"library": "BUY", "title": "dune", "author": "Frank Herbert", "language": "EN", "genres": [genre.id]},
+        {"library": "BUY", "title": "dune", "author": "someone", "language": "EN", "genres": [genre.id]},
     )
     assert res.status_code == 201, res.data
     assert len(wished(noa)) == 1  # already for sale

@@ -1,0 +1,122 @@
+/* The shelf of books at the bottom of the login page's green side (components/Bookshelf.jsx) */
+.bookshelf {
+  font-size: clamp(0.6rem, 2.1vh, 1.35rem); /* every size below follows this */
+  border-bottom: 0.7em solid #0d2a23;
+}
+.bookshelf-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 12.6em; /* the tallest book + room to slide up */
+  overflow: hidden;
+}
+.spine {
+  --lift: 0;
+  --below: 1.6em; /* hidden behind the shelf, so a raised book has no gap under it */
+  height: calc(var(--tall) + var(--below));
+  margin-bottom: calc(var(--below) * -1);
+  position: relative;
+  flex: none;
+  border-radius: 0.2em 0.2em 0 0;
+  background: var(--colour);
+  box-shadow: inset -0.28em 0 0 rgba(11, 36, 30, 0.2); /* the rounded side of the spine */
+  transform: translateY(calc(var(--lift) * -1.4em));
+  transition: transform 0.3s var(--ease-out);
+  animation: spine-in 0.6s var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i), 24) * 18ms);
+}
+/* two bands and a title line, as on a cloth-bound book */
+.spine::before,
+.spine::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 0.75em;
+  border-block: 0.16em solid var(--band);
+}
+.spine::before {
+  top: 0.9em;
+}
+.spine::after {
+  bottom: calc(var(--below) + 1.1em);
+}
+.spine:nth-child(3n + 1)::after {
+  bottom: calc(var(--below) + 2em);
+}
+.spine:nth-child(4n)::after {
+  display: none;
+}
+.spine-leaning {
+  margin-inline: 1.45em 0.4em;
+  transform: translateY(calc(var(--lift) * -1.4em)) rotate(-9deg);
+  transform-origin: 0 calc(100% - var(--below));
+}
+[dir="rtl"] .spine-leaning {
+  transform: translateY(calc(var(--lift) * -1.4em)) rotate(9deg);
+  transform-origin: 100% calc(100% - var(--below));
+}
+@keyframes spine-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spine {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Another reader's page: their books stand on shelves (no boxes as in the Market). Each card draws its own piece of
+   the shelf, and the pieces meet in the middle of the gap. */
+.book-grid.on-shelves {
+  --shelf-gap: 1.75rem;
+  gap: 2.25rem var(--shelf-gap);
+  padding-inline: calc(var(--shelf-gap) / 2); /* the ends of the shelves line up with the page */
+}
+.on-shelves .book-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.on-shelves .book-card .cover {
+  margin-bottom: 0.4rem; /* the shelf */
+  background: none;
+  overflow: visible;
+}
+.on-shelves .book-card .cover::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  inset-inline: calc(var(--shelf-gap) / -2);
+  height: 0.4rem;
+  background: var(--green);
+}
+.on-shelves .book-card .cover > * {
+  transition: transform 0.25s var(--ease-out);
+}
+.on-shelves .book-card .cover img:not(.mascot) {
+  border-radius: var(--radius-cover) var(--radius-cover) 0 0;
+}
+.on-shelves .book-card .no-photo {
+  background: var(--mint);
+}
+@media (hover: hover) {
+  .on-shelves .book-card:hover {
+    box-shadow: none;
+  }
+  .on-shelves .book-card:hover .cover > *,
+  .on-shelves .book-card:hover .cover img:not(.mascot) {
+    transform: translateY(-0.4rem);
+  }
+  .on-shelves .book-card:hover .no-photo .mascot {
+    transform: none;
+  }
+}
+@media (max-width: 640px) {
+  .book-grid.on-shelves {
+    --shelf-gap: 1rem;
+    gap: 1.75rem var(--shelf-gap);
+  }
+}

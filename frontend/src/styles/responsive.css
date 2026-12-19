@@ -77,7 +77,7 @@
   .landing-hero {
     padding: 1.5rem;
   }
-  .landing-hero .book-stack {
+  .landing-hero .bookshelf {
     display: none;
   }
   .landing-title {
@@ -91,9 +91,6 @@
   }
   .landing-lang {
     color: var(--green);
-  }
-  .auth-card {
-    padding: 1rem 1.25rem;
   }
   .messages-list h1 {
     padding-block: 0.6rem;

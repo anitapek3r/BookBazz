@@ -82,7 +82,7 @@ class ListingViewSet(viewsets.ModelViewSet):
 
     def base_queryset(self):
         return Listing.objects.select_related("owner").prefetch_related(
-            "genres", "photos", "bundle_items", "owner__pickup_cities"
+            "genres", "photos", "bundle_items", "translations", "owner__pickup_cities"
         )
 
     def get_queryset(self):

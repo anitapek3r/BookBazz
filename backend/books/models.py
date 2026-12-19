@@ -153,10 +153,34 @@ class BundleItem(models.Model):
         Listing.objects.filter(pk=self.listing_id).update(search_text=self.listing.build_search_text())
 
 
+class WishTranslation(models.Model):
+    """
+    Another language a wishlist (BUY) book is wanted in, with its title and author in that language ("" = the same as
+    the listing's own). The listing's `language` / `title` / `author` are the first language. See books/wishes.py.
+    """
+
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="translations")
+    language = models.CharField(max_length=5, choices=Listing.Language.choices)
+    title = models.CharField(max_length=200, blank=True)
+    author = models.CharField(max_length=120, blank=True)
+    title_key = models.CharField(max_length=200, blank=True, db_index=True, editable=False)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [models.UniqueConstraint(fields=["listing", "language"], name="one_translation_per_language")]
+
+    def __str__(self):
+        return f"{self.title or self.listing.title} ({self.get_language_display()})"
+
+    def save(self, *args, **kwargs):
+        self.title_key = search_key(self.title)[:200]
+        super().save(*args, **kwargs)
+
+
 class WishlistAlert(models.Model):
     """
     "A book from your wishlist is for sale": `listing` (someone else's ACTIVE book or bundle for sale) matches `wish`
-    (an ACTIVE book in `user`'s Buying library) by title, like TRADE does (books/alerts.py). Kept in sync whenever
+    (an ACTIVE book in `user`'s Buying library) by title, author and language, like TRADE does (books/wishes.py). Kept in sync whenever
     either side is added, edited, closed or reopened; deleted with either listing.
     """
 

@@ -5,7 +5,17 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from .covers import COVER_HOST
-from .models import MAX_PHOTO_MB, MAX_PHOTOS, MIN_PHOTOS, BundleItem, Genre, Listing, ListingPhoto, WishlistAlert
+from .models import (
+    MAX_PHOTO_MB,
+    MAX_PHOTOS,
+    MIN_PHOTOS,
+    BundleItem,
+    Genre,
+    Listing,
+    ListingPhoto,
+    WishlistAlert,
+    WishTranslation,
+)
 
 
 class GenreSerializer(serializers.ModelSerializer):
@@ -61,6 +71,32 @@ class BundleItemsField(serializers.Field):
         return BundleItemSerializer(value.all(), many=True).data
 
 
+class WishTranslationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = WishTranslation
+        fields = ("language", "title", "author")
+
+
+class TranslationsField(serializers.Field):
+    """The other languages of a wishlist book, as a JSON list (or a JSON string in a multipart form):
+    [{"language": "HE", "title": "גאווה ודעה קדומה", "author": "ג'יין אוסטן"}, {"language": "RU"}]"""
+
+    def to_internal_value(self, data):
+        if isinstance(data, str):
+            try:
+                data = json.loads(data)
+            except json.JSONDecodeError:
+                raise serializers.ValidationError(_("Must be a JSON list of languages.")) from None
+        if not isinstance(data, list):
+            raise serializers.ValidationError(_("Must be a JSON list of languages."))
+        items = WishTranslationSerializer(data=data, many=True)
+        items.is_valid(raise_exception=True)
+        return items.validated_data
+
+    def to_representation(self, value):
+        return WishTranslationSerializer(value.all(), many=True).data
+
+
 def owner_summary(obj):
     """The seller as shown on listings: id, name and pickup city names (prefetch owner__pickup_cities)."""
     return {
@@ -84,6 +120,7 @@ class ListingSerializer(serializers.ModelSerializer):
         "(multipart field name: uploaded_photos)",
     )
     bundle_items = BundleItemsField(required=False)
+    translations = TranslationsField(required=False)
     book_count = serializers.IntegerField(read_only=True)
 
     class Meta:
@@ -97,6 +134,7 @@ class ListingSerializer(serializers.ModelSerializer):
             "author",
             "condition",
             "language",
+            "translations",
             "genres",
             "genre_names",
             "price",
@@ -207,7 +245,21 @@ class ListingSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"bundle_items": _("A bundle needs at least 2 books.")})
         elif items:
             raise serializers.ValidationError({"bundle_items": _("Only bundles can contain books.")})
+        self._validate_languages(attrs, library)
         return attrs
+
+    def _validate_languages(self, attrs, library):
+        translations = attrs.get("translations")
+        if translations and library == Listing.Library.SELL:
+            raise serializers.ValidationError({"translations": _("Only wishlist books can have several languages.")})
+        if translations is None:
+            saved = self.instance.translations.all() if self.instance else []
+            languages = [t.language for t in saved]
+        else:
+            languages = [t["language"] for t in translations]
+        languages.append(attrs.get("language", getattr(self.instance, "language", None)))
+        if len(languages) != len(set(languages)):
+            raise serializers.ValidationError({"translations": _("Choose each language once.")})
 
     # ------------------------------------------------------------------ save
 
@@ -215,6 +267,7 @@ class ListingSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         photos = validated_data.pop("uploaded_photos", [])
         items = validated_data.pop("bundle_items", None) or []
+        translations = validated_data.pop("translations", None) or []
         genres = validated_data.pop("genres")
         listing = Listing.objects.create(**validated_data)
         listing.genres.set(genres)
@@ -222,11 +275,14 @@ class ListingSerializer(serializers.ModelSerializer):
             ListingPhoto.objects.create(listing=listing, image=image, position=i)
         for i, item in enumerate(items):
             BundleItem.objects.create(listing=listing, position=i, **item)
+        for translation in translations:
+            WishTranslation.objects.create(listing=listing, **translation)
         return listing
 
     @transaction.atomic
     def update(self, instance, validated_data):
         items = validated_data.pop("bundle_items", None)
+        translations = validated_data.pop("translations", None)
         genres = validated_data.pop("genres", None)
         instance = super().update(instance, validated_data)
         if genres is not None:
@@ -236,6 +292,12 @@ class ListingSerializer(serializers.ModelSerializer):
             for i, item in enumerate(items):
                 BundleItem.objects.create(listing=instance, position=i, **item)
             instance.save(update_fields=["search_text"])  # books removed from the bundle are no longer found
+        if translations is not None:
+            instance.translations.all().delete()
+            for translation in translations:
+                WishTranslation.objects.create(listing=instance, **translation)
+        # forget what was prefetched before the edit: the alerts are worked out from the new books and languages
+        instance._prefetched_objects_cache = {}
         return instance
 
 

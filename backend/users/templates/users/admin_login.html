@@ -1,0 +1,15 @@
+{% extends "admin/login.html" %}
+{# Django's admin login plus one field: the code from the authenticator app (config/admin_site.py). #}
+{% block content %}
+{% for error in form.non_field_errors %}<p class="errornote">{{ error }}</p>{% endfor %}
+<div id="content-main">
+  <form action="{{ app_path }}" method="post" id="login-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="form-row">{{ form.username.errors }}{{ form.username.label_tag }} {{ form.username }}</div>
+    <div class="form-row">{{ form.password.errors }}{{ form.password.label_tag }} {{ form.password }}</div>
+    <div class="form-row">{{ form.code.errors }}{{ form.code.label_tag }} {{ form.code }}</div>
+    <div class="submit-row"><input type="submit" value="Log in"></div>
+  </form>
+</div>
+{% endblock %}

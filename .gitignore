@@ -13,6 +13,9 @@ backend/.env
 backend/db.sqlite3
 backend/media/
 backend/staticfiles/
+# copies of the database (manage.py backup_db): they hold everyone's data
+backend/backups/
+*.json.gz
 
 # Node / React
 node_modules/

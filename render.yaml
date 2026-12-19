@@ -63,6 +63,23 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+    # The Content Security Policy is inside index.html (frontend/vite.config.js): it needs the API's address.
+    headers:
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=2592000
+      - path: /*
+        name: X-Frame-Options # no other site may show BookBazz inside its own page
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy # the camera is for the barcode scanner
+        value: camera=(self), microphone=(), geolocation=(), payment=()
     envVars:
       - key: NODE_VERSION
         value: "24"

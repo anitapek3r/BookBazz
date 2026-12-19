@@ -54,8 +54,11 @@ jobs:
         run: echo "DATABASE_URL=postgresql://bookbazz:bookbazz@localhost:5432/bookbazz" >> .env
       - name: Migrations are up to date
         run: python manage.py makemigrations --check --dry-run
+      # (the tests also run Django's `check --deploy` with the real site's settings: config/tests/test_hardening.py)
       - name: Tests (pytest)
         run: python -m pytest
+      - name: Known security problems in our packages (pip-audit)
+        run: pip-audit -r requirements.txt
 
   frontend:
     name: Frontend
@@ -71,6 +74,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Known security problems in our packages (npm audit)
+        run: npm audit --audit-level=high
       - name: Lint (ESLint)
         run: npm run lint -- --max-warnings 0
       - name: Format check (Prettier)

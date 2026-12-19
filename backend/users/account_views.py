@@ -18,6 +18,7 @@ from config.throttling import AddressThrottle, PerUserThrottle, short_hash
 
 from . import accounts, login_guard, mail, tokens
 from .serializers import UserSerializer, available_email
+from .sessions import RefreshCookieMixin, drop_cookie, refresh_token_of
 
 
 class EmailLinkThrottle(AddressThrottle):
@@ -83,12 +84,14 @@ class PublicView(APIView):
 
 
 class LogoutView(PublicView):
-    """POST /api/auth/logout/ {refresh} — this device's refresh token stops working."""
+    """POST /api/auth/logout/ {refresh} (or the cookie) — this device's refresh token stops working."""
 
     def post(self, request):
         with suppress(TokenError):  # already expired or used: logged out either way
-            tokens.SessionRefreshToken(str(request.data.get("refresh", ""))).blacklist()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+            tokens.SessionRefreshToken(refresh_token_of(request)).blacklist()
+        response = Response(status=status.HTTP_204_NO_CONTENT)
+        drop_cookie(response)
+        return response
 
 
 class LogoutEverywhereView(APIView):
@@ -184,7 +187,7 @@ class ResetPasswordView(PublicView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class ChangePasswordView(APIView):
+class ChangePasswordView(RefreshCookieMixin, APIView):
     """POST /api/auth/password/change/ {current_password, password} -> new tokens; other devices are logged out."""
 
     def post(self, request):

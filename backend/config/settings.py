@@ -9,6 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from django.utils.csp import CSP
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -37,7 +38,7 @@ CSRF_TRUSTED_ORIGINS += env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
 INSTALLED_APPS = [
     "daphne",  # must be first: makes `runserver` serve ASGI (HTTP + WebSockets)
-    "django.contrib.admin",
+    "config.apps.BookBazzAdminConfig",  # the admin, with a second login step
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -49,6 +50,9 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",  # used refresh tokens can't be used again
     "corsheaders",
     "django_filters",
+    "django_otp",
+    "django_otp.plugins.otp_totp",  # codes from an authenticator app
+    "django_otp.plugins.otp_static",  # backup codes
     "channels",
     # BookBazz apps
     "users",
@@ -66,6 +70,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -74,6 +79,7 @@ if not DEBUG:
     # Production: WhiteNoise serves /static/ (the admin's CSS/JS) from STATIC_ROOT, filled by `collectstatic`.
     # (In development `runserver` serves static files itself.)
     MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    MIDDLEWARE.append("django.middleware.csp.ContentSecurityPolicyMiddleware")
 
 ROOT_URLCONF = "config.urls"
 
@@ -200,6 +206,7 @@ MODERATION_EMAIL = env("MODERATION_EMAIL", default="")
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CORS_ALLOWED_ORIGIN_REGEXES = env("CORS_ALLOWED_ORIGIN_REGEXES")
+CORS_ALLOW_CREDENTIALS = True  # the website may send and receive the refresh cookie (users/sessions.py)
 
 # --------------------------------------------------------------------------- demo site vs. real site
 # One code base, two sites: the class project's demo (DEMO_MODE=true: demo readers are added on start, the login
@@ -214,6 +221,16 @@ DEMO_LOGIN_EMAIL = env("DEMO_LOGIN_EMAIL", default=f"noa@{DEMO_EMAIL_DOMAIN}")
 # New accounts must confirm their email before they add books, chat or trade. On for the real site; off for the demo,
 # which has no email service.
 REQUIRE_CONFIRMED_EMAIL = env.bool("REQUIRE_CONFIRMED_EMAIL", default=not DEMO_MODE)
+# Keep the long-lived login token in an HTTP-only cookie instead of the page's storage (users/sessions.py).
+# Needs the website and the API under one domain, so it is off for the demo (two *.onrender.com names).
+REFRESH_COOKIE = env.bool("REFRESH_COOKIE", default=not DEMO_MODE)
+
+# --------------------------------------------------------------------------- the admin (config/admin_site.py)
+
+ADMIN_URL = env("ADMIN_URL", default="admin").strip("/") + "/"
+# Ask staff for a code from an authenticator app. Set it up first: `python manage.py admin_2fa <email>`.
+ADMIN_2FA = env.bool("ADMIN_2FA", default=not DEBUG and not DEMO_MODE)
+OTP_TOTP_ISSUER = "BookBazz admin"
 
 # --------------------------------------------------------------------------- outside APIs (all free, all optional)
 
@@ -257,11 +274,36 @@ STORAGES = {
 
 # --------------------------------------------------------------------------- production security
 # Render terminates HTTPS and forwards plain HTTP with X-Forwarded-Proto: trust it, and only send cookies over HTTPS.
+# The website's own headers are in render.yaml, and its Content Security Policy in frontend/vite.config.js.
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
+    SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]  # Render checks it from inside, over plain HTTP
+    # Browsers remember for this long to use HTTPS only. Raise to a year (31536000) once the real domain works.
+    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=30 * 24 * 3600)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SILENCED_SYSTEM_CHECKS = ["security.W021"]  # HSTS "preload" can hardly be undone: the owner's choice, later
+    # What the pages of this server (the admin) may load. JSON answers don't load anything.
+    SECURE_CSP = {
+        "default-src": [CSP.SELF],
+        "img-src": [CSP.SELF, "data:", "https://res.cloudinary.com"],
+        "style-src": [CSP.SELF, CSP.UNSAFE_INLINE],
+        "object-src": [CSP.NONE],
+        "base-uri": [CSP.NONE],
+        "form-action": [CSP.SELF],
+        "frame-ancestors": [CSP.NONE],
+    }
+
+# --------------------------------------------------------------------------- error reports
+
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    from config import monitoring
+
+    monitoring.start(SENTRY_DSN, environment="demo" if DEMO_MODE else "real-site")
 
 # --------------------------------------------------------------------------- logging
 # Everything to the console, so it shows up in Render's "Logs" tab (Django hides errors there by default).

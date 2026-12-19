@@ -1,0 +1,18 @@
+# Dependabot opens pull requests when a package we use has a new version or a security fix.
+# GitHub reads this file from the default branch (main) only, so it starts working once it is there.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    target-branch: real-site
+    schedule: { interval: weekly }
+    groups: { backend: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: real-site
+    schedule: { interval: weekly }
+    groups: { frontend: { patterns: ["*"] } }
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: real-site
+    schedule: { interval: monthly }

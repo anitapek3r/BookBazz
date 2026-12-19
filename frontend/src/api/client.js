@@ -5,6 +5,7 @@ export const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000")
 
 const ACCESS = "bookbazz.access";
 const REFRESH = "bookbazz.refresh";
+const IN_COOKIE = "cookie";
 
 // localStorage can be unavailable (private mode, some embedded browsers): fall back to memory.
 const memory = {};
@@ -39,9 +40,12 @@ export const tokens = {
   get refresh() {
     return store.get(REFRESH);
   },
-  save({ access, refresh }) {
+  // On the real site the server keeps the refresh token in an HTTP-only cookie that this code can't read;
+  // then we only remember that there is one.
+  save({ access, refresh, refresh_cookie }) {
     if (access) store.set(ACCESS, access);
-    if (refresh) store.set(REFRESH, refresh);
+    if (refresh_cookie) store.set(REFRESH, IN_COOKIE);
+    else if (refresh) store.set(REFRESH, refresh);
   },
   clear() {
     store.remove(ACCESS);
@@ -49,7 +53,11 @@ export const tokens = {
   },
 };
 
-const api = axios.create({ baseURL: `${API_URL}/api` });
+const api = axios.create({ baseURL: `${API_URL}/api`, withCredentials: true });
+
+/** POST /auth/refresh/ or /auth/logout/ with the refresh token: ours, or the cookie the browser adds by itself. */
+const postRefresh = (path, refresh) =>
+  axios.post(`${API_URL}/api/auth/${path}/`, refresh === IN_COOKIE ? {} : { refresh }, { withCredentials: true });
 
 // ---- "Waking up the server…"
 // Render's free plan puts the server to sleep after 15 minutes without visitors; the next request then takes up to
@@ -123,18 +131,18 @@ const oneTabAtATime = (fn) => (navigator.locks ? navigator.locks.request("bookba
 let refreshing = null;
 export function refreshAccessToken() {
   if (!refreshing) {
-    const before = tokens.refresh;
+    const before = tokens.access;
     refreshing = replacing
       .then(() =>
         oneTabAtATime(async () => {
-          if (tokens.refresh && tokens.refresh !== before) return tokens.access; // another tab was first
-          const res = await axios.post(`${API_URL}/api/auth/refresh/`, { refresh: before });
+          if (tokens.access && tokens.access !== before) return tokens.access; // another tab was first
+          const res = await postRefresh("refresh", tokens.refresh);
           tokens.save(res.data);
           return res.data.access;
         }),
       )
       .catch((error) => {
-        if (error.response?.status === 401 || !before) {
+        if (error.response?.status === 401 || !tokens.refresh) {
           tokens.clear();
           onLoggedOut();
         }
@@ -151,7 +159,7 @@ export function refreshAccessToken() {
 export function endSession() {
   const refresh = tokens.refresh;
   tokens.clear();
-  if (refresh) axios.post(`${API_URL}/api/auth/logout/`, { refresh }).catch(() => {});
+  if (refresh) postRefresh("logout", refresh).catch(() => {});
 }
 
 // 401 from these means "wrong password" or similar, not "the access token expired"

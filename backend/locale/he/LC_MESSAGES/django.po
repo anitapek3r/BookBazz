@@ -553,3 +553,6 @@ msgid "Too many wrong passwords. Try again in {n} minute, or reset your password
 msgid_plural "Too many wrong passwords. Try again in {n} minutes, or reset your password."
 msgstr[0] "יותר מדי סיסמאות שגויות. אפשר לנסות שוב בעוד דקה, או לאפס את הסיסמה."
 msgstr[1] "יותר מדי סיסמאות שגויות. אפשר לנסות שוב בעוד {n} דקות, או לאפס את הסיסמה."
+
+msgid "This request didn't come from the BookBazz website."
+msgstr "הבקשה לא הגיעה מהאתר של BookBazz."

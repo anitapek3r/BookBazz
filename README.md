@@ -134,9 +134,10 @@ Everything works without this; with it, the book agent and the listing details a
 
 ```powershell
 cd backend
-pytest                 # 315 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
+pytest                 # 376 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
 ruff check .           # lint
 black .                # format
+pip-audit -r requirements.txt   # known security problems in our packages (CI runs it; npm audit for the frontend)
 
 cd ..\frontend
 npm run lint           # every text has a Hebrew translation (npm run i18n:check), then ESLint
@@ -202,6 +203,18 @@ off unless set. A real site needs its **own** Neon database, `SECRET_KEY` and `C
 A real site also needs an email service (`EMAIL_HOST` and the settings next to it) and `FRONTEND_URL`, its own
 address for the links in emails. To try this on your computer, put `REQUIRE_CONFIRMED_EMAIL=true` in `backend\.env`
 and sign up: the email is printed in the `runserver` terminal, and you open the link from there.
+
+### Running a real site safely
+
+- **Domain**: the website and the API need the same domain, e.g. `bookbazz.com` and `api.bookbazz.com`. The long-lived
+  login token then sits in an HTTP-only cookie (`REFRESH_COOKIE`) that scripts on a page can't read.
+- **Admin**: `python manage.py createsuperuser`, then `python manage.py admin_2fa you@example.com` shows a QR code for
+  an authenticator app and ten backup codes. Put your own address in `ADMIN_URL`.
+- **Backups**: `python manage.py backup_db` saves the database to `backend\backups\` (run it with `DATABASE_URL` set
+  to the live database). `python manage.py restore_db <file>` loads it into a new, empty one after `migrate`. The file
+  holds everyone's data: keep it private. Photos are not in it; they are on Cloudinary.
+- **Errors**: with `SENTRY_DSN` set, errors are reported to Sentry without personal data.
+- **Is the site up?** Let an uptime service open `/api/health/`. It doesn't touch the database, so Neon can sleep.
 
 ## API
 

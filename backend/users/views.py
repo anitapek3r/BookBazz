@@ -19,6 +19,7 @@ from .serializers import (
     SessionRefreshSerializer,
     UserSerializer,
 )
+from .sessions import RefreshCookieMixin, refresh_token_of
 from .tokens import login_tokens
 
 
@@ -27,7 +28,7 @@ class RegisterThrottle(AddressThrottle):
     rate = "10/hour"
 
 
-class RegisterView(generics.CreateAPIView):
+class RegisterView(RefreshCookieMixin, generics.CreateAPIView):
     """POST /api/auth/register/ — create an account, email a link to confirm the address, and log the user in."""
 
     serializer_class = RegisterSerializer
@@ -43,17 +44,21 @@ class RegisterView(generics.CreateAPIView):
         return Response({"user": UserSerializer(user).data, **login_tokens(user)}, status=status.HTTP_201_CREATED)
 
 
-class LoginView(TokenObtainPairView):
+class LoginView(RefreshCookieMixin, TokenObtainPairView):
     """POST /api/auth/login/ — {email, password} -> {access, refresh, user}."""
 
     serializer_class = EmailTokenObtainPairSerializer
     permission_classes = [permissions.AllowAny]
 
 
-class RefreshView(TokenRefreshView):
-    """POST /api/auth/refresh/ — {refresh} -> {access, refresh}. The old refresh token stops working."""
+class RefreshView(RefreshCookieMixin, TokenRefreshView):
+    """POST /api/auth/refresh/ — {refresh} (or the cookie) -> {access, refresh}. The old one stops working."""
 
     serializer_class = SessionRefreshSerializer
+
+    def get_serializer(self, *args, **kwargs):
+        kwargs["data"] = {"refresh": refresh_token_of(self.request)}
+        return super().get_serializer(*args, **kwargs)
 
 
 class DemoLoginThrottle(AddressThrottle):
@@ -61,7 +66,7 @@ class DemoLoginThrottle(AddressThrottle):
     rate = "20/min"
 
 
-class DemoLoginView(generics.GenericAPIView):
+class DemoLoginView(RefreshCookieMixin, generics.GenericAPIView):
     """
     GET  /api/auth/demo/ -> {"available": bool}: is there a demo account to try? (The login page asks on load, which
                             also wakes the free server up.)

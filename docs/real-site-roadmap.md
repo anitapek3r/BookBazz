@@ -45,15 +45,21 @@ name on 2026-12-19; keep this file up to date as phases finish (tick the boxes).
 
 ## Phase 3: platform hardening
 
-- [ ] Refresh token in a secure, HTTP-only cookie instead of browser storage
-- [ ] On the real server: check that `CLIENT_IP_HEADER` gives the visitor's address and can't be faked
-- [ ] Security headers: HSTS, Content Security Policy, no framing, strict referrer policy
-- [ ] `python manage.py check --deploy` passes, and CI runs it
-- [ ] Dependency checks in CI: `pip-audit`, `npm audit`, Dependabot
-- [ ] Admin protection: non-default admin address, strong password, two-factor login for staff
-- [ ] Error monitoring (e.g. Sentry) and an uptime check
-- [ ] Backups: confirm the database restore window and test one restore
-- [ ] New `SECRET_KEY` and API keys for the real site
+- [x] Refresh token in a secure, HTTP-only cookie instead of browser storage (`REFRESH_COOKIE`; needs the domain)
+- [x] Security headers: HSTS, Content Security Policy, no framing, strict referrer policy
+- [x] `python manage.py check --deploy` passes with the real site's settings, and CI runs it (inside the tests)
+- [x] Dependency checks in CI: `pip-audit`, `npm audit`; Dependabot settings (GitHub uses them once they are on `main`)
+- [x] Admin protection: own address (`ADMIN_URL`), limited tries, a second code from an app (`admin_2fa`)
+- [x] Error reports without personal data (`SENTRY_DSN`)
+- [x] Backups: `backup_db` and `restore_db`; a restore is tested on every push
+
+On the real server, at deploy (Phase 5):
+
+- [ ] Check that `CLIENT_IP_HEADER` gives the visitor's address and can't be faked
+- [ ] New `SECRET_KEY` and API keys for the real site; choose `ADMIN_URL`; set up `admin_2fa`
+- [ ] A Sentry account (free) and an uptime check on `/api/health/`
+- [ ] Look up the database's own restore window, and restore one real backup
+- [ ] When the domain has worked for a while: `SECURE_HSTS_SECONDS=31536000`, also in `render.yaml`
 
 ## Phase 4: privacy and legal (alongside, any time)
 
@@ -82,4 +88,4 @@ Israel's Privacy Protection Law (Amendment 13 in force since 14 Aug 2025) applie
 - [ ] Two weeks after launch: review reports, errors and costs
 
 Order: Phase 0, then 1, 2, 3 in order; 4 and 5 alongside; 6 when every checklist is done.
-Phases 1 and 2 are built (2026-12-19). Next step: the Brevo account, then Phase 3.
+Phases 1, 2 and 3 are built (2026-12-19). Next step: Phase 4 (privacy policy, terms). Accounts to open: Brevo, Sentry.

@@ -97,6 +97,9 @@ In development the base URL is `http://127.0.0.1:8000`.
 - **Sessions**: the access token lives 15 minutes, the refresh token 14 days and works once. A password change or
   reset, a new email, "log out on all devices", a suspension or deletion ends every token at once and closes the
   live-chat socket (code 4001).
+- **Refresh cookie** (`REFRESH_COOKIE`, the real site): for requests from the website, answers have
+  `refresh_cookie: true` instead of `refresh`, and the token is in an HTTP-only, SameSite=Strict cookie for
+  `/api/auth/`. Send `refresh/` and `logout/` without a body, with credentials; another `Origin` gets `403`.
 - **Unconfirmed email** (`needs_email_confirmation: true`): reading works; adding books, chatting and trading give `403`.
 - **Blocking** works both ways: no books, profile visits by the blocked user, messages, trades or alerts between the
   two, and an open trade is cancelled. A public profile has `blocked_by_me`, a conversation has `can_message`.

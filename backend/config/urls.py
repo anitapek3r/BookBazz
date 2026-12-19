@@ -12,7 +12,7 @@ def health(request):
 
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),
     path("api/health/", health, name="health"),
     path("api/auth/", include("users.urls")),
     path("api/users/<int:pk>/", PublicProfileView.as_view(), name="public-profile"),

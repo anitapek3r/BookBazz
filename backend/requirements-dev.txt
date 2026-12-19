@@ -10,5 +10,8 @@ pytest-asyncio>=0.24
 ruff==0.17.7
 black==26.12.0
 
+# known security problems in the packages above (CI runs it)
+pip-audit==2.10.1
+
 # translations: compile locale/he/LC_MESSAGES/django.po (python scripts/compile_translations.py)
 polib==1.2.0

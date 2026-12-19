@@ -222,7 +222,15 @@ bookbazz/
   `/admin/` → Reports: hide the book (`HIDDEN`), suspend the account, dismiss. A report keeps a snapshot of what was
   reported. Photos: `config/images.py` re-encodes to JPEG without EXIF. Limits per user: `PerUserThrottle` subclasses.
   Ratings (optional) aren't built.
-- **Still the owner's to do**: Brevo account + SMTP login (entered in Render, never in the repo or a chat), then domain.
+- **Phase 3 (done) hardening**: `REFRESH_COOKIE` (default = not `DEMO_MODE`): `users/sessions.py` moves the refresh token
+  into an HTTP-only SameSite=Strict cookie and checks `Origin`; `client.js` then stores only `"cookie"` as a marker. Both
+  ways must keep working (the demo's two onrender.com names are different sites to a browser). Admin:
+  `config/admin_site.py` (`ADMIN_URL`, `ADMIN_2FA`, `manage.py admin_2fa <email>`). Website CSP is made in
+  `frontend/vite.config.js` (**a new outside image/API address must be added there**; only the built site has it),
+  its other headers in `render.yaml`, the API's in settings. `config/monitoring.py` (Sentry, scrubbed),
+  `backup_db` / `restore_db`, CI: `pip-audit`, `npm audit`. Tests: `config/tests/test_hardening.py`.
+- **Still the owner's to do**: Brevo account + SMTP login (entered in Render, never in the repo or a chat), Sentry
+  account, then domain.
 
 ### 4.7 ISBN → Details text (owner's addition)
 - After an ISBN lookup the form asks `/api/isbn/<isbn>/details/`: Gemini writes 2–3 spoiler-free sentences from the
@@ -478,6 +486,8 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-19: owner — **commits and pull requests don't mention Claude** (no Co-Authored-By, no "Generated with"); history
+  rewritten on GitHub to remove the old lines.
 - 2026-12-19: Phases 1 and 2 of the real site (4.10). Session version on the user instead of only a token blacklist, so a
   password change ends access tokens at once too. Blocked users aren't told. Deleting an account deletes the messages;
   the other side keeps their own half with "Deleted user". Blocking, reporting and the limits also work on the demo
@@ -786,7 +796,7 @@ npm run dev                       # http://localhost:5173
   (`WishlistAlert`, `books/alerts.py`, `/api/alerts/`, `AlertsBell.jsx`, WS `alert`), phone top bar. 286 tests.
   + delete alerts (✕ / Clear all, `dismissed_at`), 290 tests.
 - [ ] **Real site** (branch `real-site`, section 4.10): [x] Phase 0, [x] Phase 1 (accounts), [x] Phase 2 (safety;
-  ratings left out, optional). 358 tests. Next: Brevo account (owner), Phase 3 (hardening).
+  ratings left out, optional), [x] Phase 3 (hardening). 376 tests. Next: Phase 4 (privacy, terms).
 - [x] **Step 14** (owner's additions) — new design (section 9), About page + footer, wishlist books in several languages
   (`WishTranslation`, `books/wishes.py`), Manga genre, waving mascots; merged into `main`. 311 tests.
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at

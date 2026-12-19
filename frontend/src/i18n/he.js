@@ -372,6 +372,14 @@ export default {
   "A bundle needs at least 2 books. Enter their titles.":
     "בסדרת ספרים צריכים להיות לפחות 2 ספרים. יש להזין את שמותיהם.",
   "Choose the condition.": "יש לבחור את מצב הספר.",
+  "Choose at least one language.": "יש לבחור לפחות שפה אחת.",
+  "Languages you want (choose at least one)": "באילו שפות לחפש (לפחות אחת)",
+  "You only get alerts for books in these languages.": "התראות יגיעו רק על ספרים בשפות האלה.",
+  "Title ({language})": "שם הספר ({language})",
+  "Author ({language})": "שם הסופר ({language})",
+  "Write them as they appear on the book in that language. If you leave them empty, we use the ones above.":
+    "יש לכתוב אותם כמו שהם מופיעים על הספר בשפה הזו. אם משאירים ריק, נשתמש במה שכתוב למעלה.",
+  Languages: "שפות",
   "Choose the language.": "יש לבחור שפה.",
   "Choose at least one genre.": "יש לבחור לפחות ז׳אנר אחד.",
   "Enter a price (0 or more).": "יש להזין מחיר (0 ומעלה).",

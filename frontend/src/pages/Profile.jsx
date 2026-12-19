@@ -9,7 +9,7 @@ import Pagination from "../components/Pagination";
 import { GenderSetting } from "../components/GenderSetting";
 import PickupCities from "../components/PickupCities";
 import Spinner from "../components/Spinner";
-import { conditionLabel, formatDate, formatPrice } from "../lib/labels";
+import { conditionLabel, formatDate, formatPrice, languageLabel } from "../lib/labels";
 import { LIBRARY_SORTS } from "./UserProfile";
 import profilePic from "../assets/profile-pic.png";
 import "../styles/profile.css";
@@ -213,6 +213,12 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
             <span className="tag tag-bundle">{t("Bundle of {count}", { count: listing.book_count })}</span>
           )}
           {listing.condition && <span className="tag">{conditionLabel(listing.condition)}</span>}
+          {listing.library === "BUY" &&
+            [listing, ...listing.translations].map((b) => (
+              <span key={b.language} className="tag">
+                {languageLabel(b.language)}
+              </span>
+            ))}
           {!active && (
             <span className="tag tag-closed">
               {t(listing.status === "SOLD" ? N_("Sold for {price} on {date}") : N_("Bought for {price} on {date}"), {

@@ -85,7 +85,9 @@ In development the base URL is `http://127.0.0.1:8000`.
 `library` (SELL/BUY), `title`, `author`, `condition` (NEW, LIKE_NEW, VERY_GOOD, GOOD, ACCEPTABLE),
 `language` (EN, HE, RU, OTHER), `genres` (genre id, repeat for several), `price`,
 `uploaded_photos` (1–10 image files), optional `details`, `isbn`.
-**Wishlist books** need only `library=BUY`, `title`, `author`, `language`, `genres`, plus a `cover_url` chosen from
+**Wishlist books** need only `library=BUY`, `title`, `author`, `language`, `genres` (wanted in more languages: `translations` =
+JSON list such as `[{"language": "HE", "title": "...", "author": "..."}]`; an empty title/author = the main one; each language
+once; in a PATCH the list replaces the old one), plus a `cover_url` chosen from
 `GET /api/covers/search/?title=&author=` ([Open Library Covers API](https://openlibrary.org/dev/docs/api/covers))
 or an uploaded photo; without either, the best Open Library match is used.
 For a bundle: `is_bundle=true`, `title` = series name, and
@@ -131,8 +133,8 @@ In development (`DEBUG=True`) you can also log in at `/admin/` and browse the AP
 
 ## Wishlist alerts
 
-A book for sale (someone else's, ACTIVE) that answers a book on my wishlist (ACTIVE), matched by title like TRADE
-(capitals, accents, symbols ignored): a wished book ↔ a book with that title or a bundle with that book inside it;
+A book for sale (someone else's, ACTIVE) that answers a book on my wishlist (ACTIVE), matched like TRADE by
+**title + author + one of the wanted languages** (capitals, accents, symbols and initials ignored): a wished book ↔ a book with that title or a bundle with that book inside it;
 a wished bundle ↔ a bundle with that series name. Worked out when either book is added, edited, sold/bought or
 reopened (`books/alerts.py`); gone when either is sold, bought or deleted.
 

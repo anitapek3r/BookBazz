@@ -10,15 +10,18 @@
   display: grid;
   grid-template-rows: 1fr auto;
   gap: 2rem;
-  padding: 3rem clamp(1.5rem, 6vw, 5rem) 0;
+  --side: clamp(1.5rem, 6vw, 5rem);
+  padding: 3rem var(--side) 0;
   overflow: hidden;
 }
 .landing-hero-inner {
   align-self: center;
   max-width: 34rem;
 }
-.landing-hero .book-stack {
-  width: min(30rem, 100%);
+/* the shelf runs from edge to edge */
+.landing-hero .bookshelf {
+  min-width: 0;
+  margin-inline: calc(var(--side) * -1);
 }
 .landing-title {
   --logo-accent: var(--gold);
@@ -34,8 +37,8 @@
 .landing-lead {
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(1.4rem, 2vw, 1.75rem);
-  line-height: 1.35;
+  font-size: clamp(1.4rem, 2.3vw, 2.125rem);
+  line-height: 1.3;
   margin-bottom: 1.5rem;
   text-wrap: pretty;
 }
@@ -69,11 +72,6 @@
 .auth-card {
   width: 100%;
   max-width: 24rem;
-  border: var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 1.75rem;
-  box-shadow: var(--shadow-lg);
 }
 .auth-tabs {
   display: grid;
@@ -132,10 +130,10 @@
     grid-template-columns: 1fr;
   }
   .landing-hero {
-    padding-bottom: 2rem;
+    gap: 1.25rem;
   }
-  .landing-hero .book-stack {
-    display: none;
+  .landing-hero .bookshelf {
+    font-size: 0.4rem; /* a low shelf: the form stays close */
   }
   .landing-title {
     font-size: 3.25rem;

@@ -1,10 +1,7 @@
 """
 Wishlist alerts: tell users when a book from their wishlist is for sale in the Market.
 
-A book for sale matches a wish the same way TRADE matches (by title search key, books/text.py: capitals, accents,
-spaces and symbols ignored):
-  wished book   <-> a book for sale with that title, or a bundle for sale with a book of that title inside it
-  wished bundle <-> a bundle for sale with that series name
+What matches is decided in books/wishes.py (title + author + one of the wanted languages), the same for TRADE.
 Never your own books. Only ACTIVE listings on both sides: when either is sold / bought / deleted the alert goes away,
 when it is reopened or edited the alerts are worked out again (sync_listing). New alerts are pushed to the wisher's
 browser over the WebSocket, like chat messages. An alert the user deletes is only marked `dismissed_at`, so syncing
@@ -15,23 +12,14 @@ match is a new alert.
 from django.db import transaction
 from django.db.models import Q
 
+from . import wishes
 from .models import Listing, WishlistAlert
 from .text import search_key
 
 
 def match(wish: Listing, offer: Listing) -> tuple[bool, str] | None:
     """(in_bundle, matched title inside the bundle) if `offer` (for sale) is what `wish` asks for, else None."""
-    wanted = search_key(wish.title)
-    if not wanted or wish.owner_id == offer.owner_id:
-        return None
-    if wish.is_bundle:
-        return (False, "") if offer.is_bundle and offer.title_key == wanted else None
-    if not offer.is_bundle:
-        return (False, "") if offer.title_key == wanted else None
-    for item in offer.bundle_items.all():
-        if search_key(item.title) == wanted:
-            return True, item.title
-    return None
+    return None if wish.owner_id == offer.owner_id else wishes.answers(wish, offer)
 
 
 def _active(library):
@@ -43,19 +31,26 @@ def wishes_for(offer: Listing):
     keys = {offer.title_key}
     if offer.is_bundle:
         keys |= {search_key(item.title) for item in offer.bundle_items.all()}
-    candidates = _active(Listing.Library.BUY).filter(title_key__in=keys - {""}).exclude(owner_id=offer.owner_id)
+    keys -= {""}
+    candidates = (
+        _active(Listing.Library.BUY)
+        .filter(Q(title_key__in=keys) | Q(translations__title_key__in=keys))
+        .exclude(owner_id=offer.owner_id)
+        .distinct()
+        .prefetch_related("translations")
+    )
     return [(wish, found) for wish in candidates if (found := match(wish, offer))]
 
 
 def offers_for(wish: Listing):
     """ACTIVE books / bundles for sale (by others) that answer this wish: [(offer, (in_bundle, title)), ...]."""
-    key = search_key(wish.title)
-    if not key:
-        return []
     # title match, or a bundle whose search text has the key between separators (a book inside it; checked by match)
+    titles = Q(pk__in=[])
+    for key in wishes.title_keys(wish):
+        titles |= Q(title_key=key[:200]) | Q(is_bundle=True, search_text__contains=f"|{key}|")
     candidates = (
         _active(Listing.Library.SELL)
-        .filter(Q(title_key=key) | Q(is_bundle=True, search_text__contains=f"|{key}|"))
+        .filter(titles, language__in=wishes.languages_of(wish))
         .exclude(owner_id=wish.owner_id)
         .prefetch_related("bundle_items")
     )

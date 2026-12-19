@@ -179,3 +179,11 @@
   margin: 0.4rem 0 0;
   font-size: 0.75rem;
 }
+/* a wishlist book's titles in its other languages */
+.wish-titles {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}

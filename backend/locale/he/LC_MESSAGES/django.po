@@ -266,6 +266,9 @@ msgstr "ילדים"
 msgid "Classics"
 msgstr "קלאסיקות"
 
+msgid "Manga"
+msgstr "מנגה"
+
 msgid "Comics & Graphic Novels"
 msgstr "קומיקס ורומנים גרפיים"
 

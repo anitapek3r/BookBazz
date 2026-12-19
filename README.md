@@ -130,7 +130,7 @@ Everything works without this; with it, the book agent and the listing details a
 
 ```powershell
 cd backend
-pytest                 # 309 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
+pytest                 # 311 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
 ruff check .           # lint
 black .                # format
 

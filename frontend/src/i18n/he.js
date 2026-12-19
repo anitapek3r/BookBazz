@@ -73,6 +73,7 @@ export default {
   "Children's": "ילדים",
   Classics: "קלאסיקות",
   "Comics & Graphic Novels": "קומיקס ורומנים גרפיים",
+  Manga: "מנגה",
   Cooking: "בישול",
   Fantasy: "פנטזיה",
   "Historical Fiction": "סיפורת היסטורית",
@@ -353,8 +354,6 @@ export default {
   "Saving…": "שומרים…",
   "Save changes": "שמירת השינויים",
   "Put up for sale": "פרסום למכירה",
-  "Filled in from the barcode: “{title}”. Now choose its cover below.":
-    "מולא לפי הברקוד: “{title}”. עכשיו אפשר לבחור כריכה למטה.",
   "Filled in from the barcode: “{title}”. Check the details and add your own photos.":
     "מולא לפי הברקוד: “{title}”. כדאי לבדוק את הפרטים ולהוסיף תמונות משלך.",
   "Writing the details from the book's description…": "כותבים את הפרטים מתוך תיאור הספר…",

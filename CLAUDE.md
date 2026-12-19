@@ -114,7 +114,7 @@ bookbazz/
     has its own optional Title + Author (`components/WishLanguages.jsx`; empty = the main ones). The cover is **chosen** from Open Library: typing the
     title (+ author) lists covers (`CoverPicker.jsx` → `GET /api/covers/search/`), click one; or upload your own photo.
     No price, condition, details, ISBN field or bundle option.
-- **ISBN barcode scanner**: scan with device camera → look up ISBN → pre-fill title/author (and genre if available).
+- **ISBN barcode scanner** (only for books for sale; removed from the wishlist form, owner 2026-12-19): scan with device camera → look up ISBN → pre-fill title/author (and genre if available).
 - **Bundle upload**: several books listed as one set (e.g. a full series), **cannot be bought separately**.
   Choosing "Bundle" asks for **Series Name** + the list of individual titles in it.
 - **Library management**: open the full Selling or Buying library, sort **A–Z by Title or by Author**, delete listings.
@@ -668,7 +668,7 @@ npm run dev                       # http://localhost:5173
 
 - [x] **Step 1** — Check Git/Python/Node, create public GitHub repo, first push
 - [x] **Step 2** — Django project skeleton, custom User (email login), JWT auth endpoints (register/login/refresh/me), 8 tests, `.gitignore`, README
-- [x] **Step 3** — Books app: Genre (23 seeded via migration), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
+- [x] **Step 3** — Books app: Genre (24 seeded via migrations, Manga added in 0009), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
   photos (1–10, add/remove endpoints), bundles (`bundle_items` JSON, ≥2), libraries + A–Z sorting; 28 tests (36 total)
 - [x] **Step 4** — `books/services.py`: close (Sold/Bought + final price), reopen (undo), user stats;
   `POST /api/listings/{id}/close/`, `/reopen/`, `GET /api/profile/stats/`; closed listings can't be edited; 14 tests (50 total)

@@ -117,10 +117,6 @@ export default function ListingForm() {
       author: book.author || f.author,
       genres: book.genre_ids?.length ? book.genre_ids : f.genres,
     }));
-    if (wishlist) {
-      setNotice(t("Filled in from the barcode: “{title}”. Now choose its cover below.", { title: book.title }));
-      return; // the wishlist has no Details text
-    }
     setNotice(
       t("Filled in from the barcode: “{title}”. Check the details and add your own photos.", { title: book.title }),
     );
@@ -382,7 +378,7 @@ export default function ListingForm() {
         <section className="panel form-section">
           <div className="section-head">
             <h2>{form.is_bundle ? t("The series") : t("The book")}</h2>
-            {!form.is_bundle && (
+            {!form.is_bundle && !wishlist && (
               <button type="button" className="btn btn-small" onClick={() => setScannerOpen(true)}>
                 {t("Scan barcode")}
               </button>

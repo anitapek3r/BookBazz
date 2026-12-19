@@ -7,6 +7,7 @@ import BookCover, { coverOf } from "../components/BookCover";
 import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
 import { GenderSetting } from "../components/GenderSetting";
+import Icon from "../components/Icon";
 import PickupCities from "../components/PickupCities";
 import Spinner from "../components/Spinner";
 import { conditionLabel, formatDate, formatPrice, languageLabel } from "../lib/labels";
@@ -75,12 +76,19 @@ export default function Profile() {
         <img src={profilePic} alt="" className="profile-pic" />
         <div className="profile-id">
           <h1 dir="auto">{user.display_name}</h1>
-          <Link to="/profile/stats" className="btn btn-small explore-btn">
-            {t("Explore My Stats")}
-          </Link>{" "}
-          <Link to="/account" className="btn btn-small explore-btn">
-            {t("Account settings")}
-          </Link>
+          <div className="profile-actions">
+            <Link to="/profile/stats" className="btn btn-small explore-btn">
+              {t("Explore My Stats")}
+            </Link>
+            <Link
+              to="/account"
+              className="btn btn-small explore-btn settings-btn"
+              aria-label={t("Account settings")}
+              title={t("Account settings")}
+            >
+              <Icon name="settings" size={18} />
+            </Link>
+          </div>
         </div>
         <button type="button" className="btn btn-small profile-logout" onClick={logout}>
           {t("Log out")}

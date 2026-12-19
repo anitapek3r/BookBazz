@@ -1165,6 +1165,7 @@ textarea {
   font-size: 0.8125rem;
 }
 .footer li a,
+.footer .legal-links a,
 .footer button {
   display: inline-block;
   padding: 0.15rem 0;
@@ -1172,6 +1173,7 @@ textarea {
   text-decoration: none;
 }
 .footer li a:hover,
+.footer .legal-links a:hover,
 .footer button:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1201,4 +1203,8 @@ textarea {
   .footer li a {
     padding: 0.3rem 0;
   }
+}
+/* terms, privacy and contact, under the copyright line */
+.footer .legal-links {
+  display: flex;
 }

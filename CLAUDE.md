@@ -89,6 +89,7 @@ bookbazz/
     ├── scripts/i18n-check.mjs  # every t()/tn()/N_() text has Hebrew in src/i18n/he.js (part of npm run lint)
     ├── .env.example          # VITE_API_URL, VITE_WS_URL
     └── src/
+        ├── legal/            # privacy policy + terms of use (both languages), TERMS_VERSION, CONTACT_EMAIL
         ├── api/              # axios client + JWT refresh interceptor (sends Accept-Language)
         ├── i18n/             # index.jsx (language switch, t/tn/N_), he.js (Hebrew)
         ├── pages/            # Landing (login/signup), Profile, Market, Messages
@@ -229,7 +230,12 @@ bookbazz/
   `frontend/vite.config.js` (**a new outside image/API address must be added there**; only the built site has it),
   its other headers in `render.yaml`, the API's in settings. `config/monitoring.py` (Sentry, scrubbed),
   `backup_db` / `restore_db`, CI: `pip-audit`, `npm audit`. Tests: `config/tests/test_hardening.py`.
-- **Still the owner's to do**: Brevo account + SMTP login (entered in Render, never in the repo or a chat), Sentry
+- **Phase 4 (done) privacy and terms**: `/privacy`, `/terms`, `/contact` (open without an account: `PublicLayout`). Long texts
+  in `frontend/src/legal/` (en + he side by side, not in `he.js`; Hebrew there uses the plural "אתם"). **They describe what
+  the code does: a new outside service, or new data about a user, means changing the privacy policy in the same commit.**
+  `TERMS_VERSION` (settings + `legal/index.js`, a test compares them): a new date asks everyone again (`TermsQuestion.jsx`,
+  `User.needs_terms`; never for demo accounts). Sign-up needs `accept_terms`. Contact address = `VITE_CONTACT_EMAIL`.
+- **Still the owner's to do**: the contact email, a legal check of the texts, Brevo account + SMTP login (entered in Render, never in the repo or a chat), Sentry
   account, then domain.
 
 ### 4.7 ISBN → Details text (owner's addition)
@@ -244,6 +250,7 @@ bookbazz/
 ```
 User (custom, AbstractUser, USERNAME_FIELD = "email")
   email (unique), display_name, gender ("M" | "F" | "" not chosen yet), password (hashed), date_joined
+  terms_version, terms_accepted_at
   language (for emails), email_confirmed_at, session_version (raise = log out everywhere)
 
 Block                                 # safety/models.py: who blocked whom, unique pair
@@ -364,7 +371,7 @@ Full and current list, with accounts, blocks and reports: `docs/api.md`.
 
 Auth
 ```
-POST /api/auth/register/          {email, display_name, gender: M|F, password}
+POST /api/auth/register/          {email, display_name, gender: M|F, password, accept_terms: true}
 POST /api/auth/login/             {email, password} -> {access, refresh}
 POST /api/auth/refresh/           {refresh} -> {access, refresh}   (each refresh token works once)
 GET  /api/auth/me/                PATCH {display_name?, gender?}
@@ -486,6 +493,9 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-19: Phase 4. Name "Nitush" and age 18+ chosen by default (owner can change them; the contact email comes later). One
+  checkbox for age, terms and privacy. Google's free Gemini may use what it gets and isn't allowed for users in the EU,
+  Switzerland or the UK; so Bazz says what is sent, and the gender goes along only for Hebrew answers.
 - 2026-12-19: owner — **commits and pull requests don't mention Claude** (no Co-Authored-By, no "Generated with"); history
   rewritten on GitHub to remove the old lines.
 - 2026-12-19: Phases 1 and 2 of the real site (4.10). Session version on the user instead of only a token blacklist, so a
@@ -796,7 +806,7 @@ npm run dev                       # http://localhost:5173
   (`WishlistAlert`, `books/alerts.py`, `/api/alerts/`, `AlertsBell.jsx`, WS `alert`), phone top bar. 286 tests.
   + delete alerts (✕ / Clear all, `dismissed_at`), 290 tests.
 - [ ] **Real site** (branch `real-site`, section 4.10): [x] Phase 0, [x] Phase 1 (accounts), [x] Phase 2 (safety;
-  ratings left out, optional), [x] Phase 3 (hardening). 376 tests. Next: Phase 4 (privacy, terms).
+  ratings left out, optional), [x] Phase 3 (hardening), [x] Phase 4 (privacy, terms). 380 tests. Next: Phase 5 (hosting, domain, email).
 - [x] **Step 14** (owner's additions) — new design (section 9), About page + footer, wishlist books in several languages
   (`WishTranslation`, `books/wishes.py`), Manga genre, waving mascots; merged into `main`. 311 tests.
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at

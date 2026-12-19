@@ -46,6 +46,9 @@ class User(AbstractUser):
     # The site language at sign-up / last login: emails are written in it.
     language = models.CharField(max_length=2, default="en")
     email_confirmed_at = models.DateTimeField(null=True, blank=True)
+    # Which terms of use and privacy policy they agreed to (settings.TERMS_VERSION), and when. "" = never asked yet.
+    terms_version = models.CharField(max_length=10, blank=True)
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
     # Part of every login token; raising it logs the account out on every device (users/tokens.py).
     session_version = models.PositiveIntegerField(default=0, editable=False)
 
@@ -60,6 +63,11 @@ class User(AbstractUser):
     @property
     def needs_email_confirmation(self) -> bool:
         return settings.REQUIRE_CONFIRMED_EMAIL and self.email_confirmed_at is None
+
+    @property
+    def needs_terms(self) -> bool:
+        """An older account, or the terms changed since: the website asks once. Nobody agrees for a shared account."""
+        return not self.is_demo and self.terms_version != settings.TERMS_VERSION
 
     @property
     def is_demo(self) -> bool:

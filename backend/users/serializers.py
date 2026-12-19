@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
+from django.utils import timezone
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from rest_framework import serializers
@@ -20,6 +21,7 @@ User = get_user_model()
 class UserSerializer(serializers.ModelSerializer):
     email_confirmed = serializers.SerializerMethodField()
     needs_email_confirmation = serializers.BooleanField(read_only=True)
+    needs_terms = serializers.BooleanField(read_only=True)
     is_demo = serializers.BooleanField(read_only=True)
 
     class Meta:
@@ -32,6 +34,7 @@ class UserSerializer(serializers.ModelSerializer):
             "date_joined",
             "email_confirmed",
             "needs_email_confirmation",
+            "needs_terms",
             "is_demo",
         )
         read_only_fields = ("id", "email", "date_joined")
@@ -58,12 +61,25 @@ def available_email(value):
     return value
 
 
-class RegisterSerializer(serializers.ModelSerializer):
+class AcceptTermsSerializer(serializers.Serializer):
+    """The box "I'm 18 or older, and I accept the terms of use and the privacy policy"."""
+
+    accept_terms = serializers.BooleanField(write_only=True)
+
+    def validate_accept_terms(self, value):
+        if not value:
+            raise serializers.ValidationError(
+                _("To use BookBazz you need to be 18 or older and accept the terms of use and the privacy policy.")
+            )
+        return value
+
+
+class RegisterSerializer(AcceptTermsSerializer, serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
 
     class Meta:
         model = User
-        fields = ("id", "email", "display_name", "gender", "password")
+        fields = ("id", "email", "display_name", "gender", "password", "accept_terms")
         read_only_fields = ("id",)
         # validate_email checks uniqueness (case-insensitive) with a clear, translated message, instead of the
         # model's generic "User with this email address already exists."
@@ -86,7 +102,13 @@ class RegisterSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-        return User.objects.create_user(language=get_language() or "en", **validated_data)
+        validated_data.pop("accept_terms")
+        return User.objects.create_user(
+            language=get_language() or "en",
+            terms_version=settings.TERMS_VERSION,
+            terms_accepted_at=timezone.now(),
+            **validated_data,
+        )
 
 
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):

@@ -46,8 +46,8 @@ export function AuthProvider({ children }) {
   );
 
   const register = useCallback(
-    async (display_name, email, password, gender) => {
-      const res = await api.post("/auth/register/", { display_name, email, password, gender });
+    async (display_name, email, password, gender, accept_terms) => {
+      const res = await api.post("/auth/register/", { display_name, email, password, gender, accept_terms });
       tokens.save(res.data);
       setUser(res.data.user);
       return res.data.user;
@@ -73,6 +73,11 @@ export function AuthProvider({ children }) {
     [setUser],
   );
 
+  const acceptTerms = useCallback(async () => {
+    const res = await api.post("/auth/terms/", { accept_terms: true });
+    setUser(res.data);
+  }, [setUser]);
+
   /** Other devices are logged out; this one gets new tokens. */
   const changePassword = useCallback(
     async (current_password, password) => {
@@ -90,12 +95,13 @@ export function AuthProvider({ children }) {
       loginDemo,
       register,
       updateUser,
+      acceptTerms,
       refreshUser,
       changePassword,
       logout,
       forget,
     }),
-    [user, checking, login, loginDemo, register, updateUser, refreshUser, changePassword, logout, forget],
+    [user, checking, login, loginDemo, register, updateUser, acceptTerms, refreshUser, changePassword, logout, forget],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

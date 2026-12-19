@@ -2,6 +2,7 @@
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
@@ -35,6 +36,12 @@ def set_password(user, password) -> None:
     user.save(update_fields=["password"])
     end_sessions(user)
     mail.send_password_changed(user)
+
+
+def accept_terms(user) -> None:
+    user.terms_version = settings.TERMS_VERSION
+    user.terms_accepted_at = timezone.now()
+    user.save(update_fields=["terms_version", "terms_accepted_at"])
 
 
 def confirm_email(user) -> None:
@@ -87,6 +94,8 @@ def export_data(user) -> dict:
             "gender": user.gender,
             "language": user.language,
             "date_joined": user.date_joined,
+            "terms_version": user.terms_version,
+            "terms_accepted_at": user.terms_accepted_at,
         },
         "pickup_cities": list(user.pickup_cities.values("name", "full_name", "latitude", "longitude")),
         "listings": [

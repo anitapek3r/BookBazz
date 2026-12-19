@@ -33,7 +33,8 @@ In development the base URL is `http://127.0.0.1:8000`.
 | Method | URL | Auth | Description |
 |---|---|---|---|
 | GET | `/api/health/` | – | Health check |
-| POST | `/api/auth/register/` | – | `{email, display_name, gender: M\|F, password}` → user + tokens |
+| POST | `/api/auth/register/` | – | `{email, display_name, gender: M\|F, password, accept_terms: true}` → user + tokens |
+| POST | `/api/auth/terms/` | ✔ | `{accept_terms: true}` → user. For accounts with `needs_terms: true` (the terms changed, or an older account) |
 | POST | `/api/auth/login/` | – | `{email, password}` → `{access, refresh, user}` |
 | POST | `/api/auth/refresh/` | – | `{refresh}` → new `{access, refresh}`. Each refresh token works once |
 | POST | `/api/auth/logout/` | – | `{refresh}` → ends this session |

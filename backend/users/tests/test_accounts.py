@@ -157,7 +157,13 @@ def test_refresh_token_of_a_deleted_or_suspended_account(do, user):
 def test_signup_sends_a_link_that_confirms_the_address(do, settings):
     settings.REQUIRE_CONFIRMED_EMAIL = True
     settings.FRONTEND_URL = "https://books.example"
-    data = {"email": "new@example.com", "display_name": "Win-a-prize.com", "gender": "F", "password": PASSWORD}
+    data = {
+        "email": "new@example.com",
+        "display_name": "Win-a-prize.com",
+        "gender": "F",
+        "password": PASSWORD,
+        "accept_terms": True,
+    }
     res = do("register/", data)
     assert res.data["user"]["needs_email_confirmation"] is True
     message = mail.outbox[-1]
@@ -184,7 +190,7 @@ def test_unconfirmed_accounts_can_look_but_not_write(user, settings):
 
 
 def test_emails_are_in_the_readers_language(do):
-    data = {"email": "he@example.com", "display_name": "N", "gender": "F", "password": PASSWORD}
+    data = {"email": "he@example.com", "display_name": "N", "gender": "F", "password": PASSWORD, "accept_terms": True}
     do("register/", data, HTTP_ACCEPT_LANGUAGE="he")
     do("password/forgot/", {"email": "he@example.com"}, HTTP_ACCEPT_LANGUAGE="en")
     assert "סיסמה" in mail.outbox[-1].subject and 'dir="rtl"' in mail.outbox[-1].alternatives[0].content
@@ -323,3 +329,37 @@ def test_download_my_data_has_only_my_side(do, user, chat_with_omer):
     assert [x["title"] for x in data["listings"]] == ["Dune"] and data["pickup_cities"][0]["name"] == "Haifa"
     assert [m["text"] for m in data["messages_sent"]] == ["My phone is 050-0000000"]
     assert "omer@example.com" not in str(data) and "password" not in str(data).lower()
+
+
+# --------------------------------------------------------------------------- terms of use and privacy policy
+
+
+def test_signing_up_needs_the_terms(do, db, settings):
+    data = {"email": "new@example.com", "display_name": "Noa", "gender": "F", "password": PASSWORD}
+    for refused in ({}, {"accept_terms": False}):
+        res = do("register/", data | refused)
+        assert res.status_code == 400 and "accept_terms" in res.data
+    assert not User.objects.exists()
+    res = do("register/", data | {"accept_terms": True})
+    assert res.data["user"]["needs_terms"] is False
+    user = User.objects.get()
+    assert user.terms_version == settings.TERMS_VERSION and user.terms_accepted_at is not None
+
+
+def test_changed_terms_are_accepted_once_more(do, user, settings):
+    access = login(do).data["access"]  # an account from before the terms
+    assert do("me/", token=access, method="get").data["needs_terms"] is True
+    assert do("terms/", {"accept_terms": False}, access).status_code == 400
+    assert do("terms/", {"accept_terms": True}, access).data["needs_terms"] is False
+    settings.TERMS_VERSION = "2030-01-01"
+    assert do("me/", token=access, method="get").data["needs_terms"] is True
+    assert do("terms/", {"accept_terms": True}).status_code == 401
+
+
+def test_nobody_is_asked_for_the_shared_demo_account(db, settings):
+    assert User(email=f"noa@{settings.DEMO_EMAIL_DOMAIN}").needs_terms is False
+
+
+def test_the_website_shows_the_same_version(settings):
+    page = settings.BASE_DIR.parent / "frontend" / "src" / "legal" / "index.js"
+    assert f'TERMS_VERSION = "{settings.TERMS_VERSION}"' in page.read_text(encoding="utf-8")

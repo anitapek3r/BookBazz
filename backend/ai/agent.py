@@ -248,11 +248,12 @@ def gemini_suggest(user, mode: str, language: str, profile: dict, exclude=(), ge
         "mode": mode,
         "language": LANGUAGE_NAMES[language],
         "reply_language": "Hebrew" if (translation.get_language() or "").startswith("he") else "English",
-        # grammar only (Hebrew "you" differs for a man and a woman); never the name or email
-        "reader_gender": {"M": "male", "F": "female"}.get(user.gender, "unknown"),
         "reader": public_profile(profile),
         "available_genres": list(genres) or list(Genre.objects.order_by("name").values_list("name", flat=True)),
     }
+    if request["reply_language"] == "Hebrew":
+        # grammar only (Hebrew "you" differs for a man and a woman); never the name or email
+        request["reader_gender"] = {"M": "male", "F": "female"}.get(user.gender, "unknown")
     if genres:
         request["chosen_genres"] = list(genres)
     contents = [{"role": "user", "parts": [{"text": "Find me a book.\n" + json.dumps(request, ensure_ascii=False)}]}]

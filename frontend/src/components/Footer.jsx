@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
+import LegalLinks from "./LegalLinks";
 import Wordmark from "./Wordmark";
 import { translate as t, N_ } from "../i18n";
 
@@ -38,6 +39,7 @@ export default function Footer() {
             brand: "BookBazz™",
             name: "Nitush",
           })}
+          <LegalLinks />
         </p>
         <button type="button" onClick={toTop}>
           {t("Back to top")} <Icon name="up" size={16} />

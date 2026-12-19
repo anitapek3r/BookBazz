@@ -23,9 +23,11 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         ("Profile", {"fields": ("display_name", "gender", "language", "email_confirmed_at")}),
+        ("Terms of use", {"fields": ("terms_version", "terms_accepted_at")}),
         ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
         ("Dates", {"fields": ("last_login", "date_joined")}),
     )
+    readonly_fields = ("terms_version", "terms_accepted_at")  # their agreement, not ours to edit
     add_fieldsets = ((None, {"classes": ("wide",), "fields": ("email", "display_name", "password1", "password2")}),)
 
     def save_model(self, request, obj, form, change):

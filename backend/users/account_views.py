@@ -17,7 +17,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from config.throttling import AddressThrottle, PerUserThrottle, short_hash
 
 from . import accounts, login_guard, mail, tokens
-from .serializers import UserSerializer, available_email
+from .serializers import AcceptTermsSerializer, UserSerializer, available_email
 from .sessions import RefreshCookieMixin, drop_cookie, refresh_token_of
 
 
@@ -45,6 +45,16 @@ class SendEmailThrottle(PerUserThrottle):
 class ExportThrottle(PerUserThrottle):
     scope = "export"
     rate = "5/hour"
+
+
+class AcceptTermsView(APIView):
+    """POST /api/auth/terms/ {accept_terms: true}: accounts from before the terms, or after they changed."""
+
+    def post(self, request):
+        AcceptTermsSerializer(data=request.data).is_valid(raise_exception=True)
+        if request.user.needs_terms:
+            accounts.accept_terms(request.user)
+        return Response(UserSerializer(request.user).data)
 
 
 def need_email_service():

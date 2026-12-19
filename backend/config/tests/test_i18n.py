@@ -55,7 +55,7 @@ def test_django_and_drf_messages_in_hebrew(noa):
     # Django's password rules run only when every field is valid
     weak = client(None, "he").post(
         "/api/auth/register/",
-        {"email": "new@example.com", "display_name": "New", "gender": "F", "password": "123"},
+        {"email": "new@example.com", "display_name": "New", "gender": "F", "password": "123", "accept_terms": True},
         format="json",
     )
     assert "הסיסמה קצרה מדי. היא צריכה להכיל לפחות 8 תווים." in weak.data["non_field_errors"]  # added to Django's
@@ -111,7 +111,7 @@ def test_gemini_is_asked_to_reply_in_the_site_language(settings, noa, sam):
             client(noa, language).post("/api/agent/suggest/", {"mode": "like", "language": "EN"}, format="json")
         request = json.loads(fake.requests[0]["contents"][0]["parts"][0]["text"].split("\n", 1)[1])
         assert request["reply_language"] == expected
-        assert request["reader_gender"] == "female"
+        assert request.get("reader_gender") == ("female" if language == "he" else None)  # only when it is needed
         assert "Noa" not in json.dumps(request) and noa.email not in json.dumps(request)
         assert request["language"] == "English"  # the book language is always told to the model in English
 

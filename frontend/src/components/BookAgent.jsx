@@ -185,6 +185,10 @@ export default function BookAgent() {
             </button>
           </header>
 
+          <p className="agent-privacy">
+            {t("Bazz may send the books on your lists to Google's AI, never your name or email.")}{" "}
+            <Link to="/privacy">{t("Privacy policy")}</Link>
+          </p>
           <div className="agent-log" ref={log} aria-live="polite">
             {messages.map((m, i) => (
               <AgentMessage key={i} message={m} onRetry={() => chooseLanguage(m.retry.language, m.retry.label)} />

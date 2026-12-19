@@ -24,7 +24,8 @@ def user(db):
 @pytest.mark.django_db
 def test_register_creates_user_and_returns_tokens(client):
     res = client.post(
-        REGISTER, {"email": "New@Example.com", "display_name": "Noa", "gender": "F", "password": PASSWORD}
+        REGISTER,
+        {"email": "New@Example.com", "display_name": "Noa", "gender": "F", "password": PASSWORD, "accept_terms": True},
     )
     assert res.status_code == 201
     assert res.data["user"]["gender"] == "F"
@@ -36,14 +37,20 @@ def test_register_creates_user_and_returns_tokens(client):
 
 
 def test_register_rejects_duplicate_email(client, user):
-    res = client.post(REGISTER, {"email": "DANA@example.com", "display_name": "X", "gender": "F", "password": PASSWORD})
+    res = client.post(
+        REGISTER,
+        {"email": "DANA@example.com", "display_name": "X", "gender": "F", "password": PASSWORD, "accept_terms": True},
+    )
     assert res.status_code == 400
     assert "email" in res.data
 
 
 @pytest.mark.django_db
 def test_register_rejects_weak_password(client):
-    res = client.post(REGISTER, {"email": "a@example.com", "display_name": "A", "gender": "M", "password": "123"})
+    res = client.post(
+        REGISTER,
+        {"email": "a@example.com", "display_name": "A", "gender": "M", "password": "123", "accept_terms": True},
+    )
     assert res.status_code == 400
 
 
@@ -87,7 +94,7 @@ def test_me_update_display_name(client, user):
 @pytest.mark.django_db
 def test_register_requires_gender(client):
     """Gender is asked at sign up, only so Hebrew can address the user correctly (אתה / את)."""
-    base = {"email": "g@example.com", "display_name": "G", "password": PASSWORD}
+    base = {"email": "g@example.com", "display_name": "G", "password": PASSWORD, "accept_terms": True}
     assert client.post(REGISTER, base).data["gender"] == ["This field is required."]
     assert "gender" in client.post(REGISTER, {**base, "gender": "X"}).data
     assert "gender" in client.post(REGISTER, {**base, "gender": ""}).data
@@ -166,6 +173,8 @@ def test_no_demo_login_on_the_real_site(client, settings):
 @pytest.mark.parametrize("email", ["noa@demo.bookbazz.app", "Someone@DEMO.bookbazz.app"])
 def test_nobody_can_sign_up_with_the_demo_address(client, email):
     """Otherwise a stranger could own the demo account that "Try the demo" logs visitors into."""
-    res = client.post(REGISTER, {"email": email, "display_name": "X", "gender": "F", "password": PASSWORD})
+    res = client.post(
+        REGISTER, {"email": email, "display_name": "X", "gender": "F", "password": PASSWORD, "accept_terms": True}
+    )
     assert res.status_code == 400 and "email" in res.data
     assert not User.objects.filter(email__iexact=email).exists()

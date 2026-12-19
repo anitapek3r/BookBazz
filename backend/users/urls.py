@@ -11,6 +11,7 @@ urlpatterns = [
     path("logout-all/", account.LogoutEverywhereView.as_view(), name="logout-all"),
     path("me/", MeView.as_view(), name="me"),
     path("demo/", DemoLoginView.as_view(), name="demo-login"),
+    path("terms/", account.AcceptTermsView.as_view(), name="accept-terms"),
     path("email/confirm/", account.ConfirmEmailView.as_view(), name="email-confirm"),
     path("email/resend/", account.ResendConfirmationView.as_view(), name="email-resend"),
     path("email/change/", account.ChangeEmailView.as_view(), name="email-change"),

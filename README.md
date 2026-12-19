@@ -134,7 +134,7 @@ Everything works without this; with it, the book agent and the listing details a
 
 ```powershell
 cd backend
-pytest                 # 376 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
+pytest                 # 380 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
 ruff check .           # lint
 black .                # format
 pip-audit -r requirements.txt   # known security problems in our packages (CI runs it; npm audit for the frontend)
@@ -213,6 +213,8 @@ and sign up: the email is printed in the `runserver` terminal, and you open the 
 - **Backups**: `python manage.py backup_db` saves the database to `backend\backups\` (run it with `DATABASE_URL` set
   to the live database). `python manage.py restore_db <file>` loads it into a new, empty one after `migrate`. The file
   holds everyone's data: keep it private. Photos are not in it; they are on Cloudinary.
+- **Contact**: build the website with `VITE_CONTACT_EMAIL` set, or the contact page has no address. The privacy policy and
+  terms are in `frontend/src/legal/`; have someone who knows the law read them first.
 - **Errors**: with `SENTRY_DSN` set, errors are reported to Sentry without personal data.
 - **Is the site up?** Let an uptime service open `/api/health/`. It doesn't touch the database, so Neon can sleep.
 

@@ -516,6 +516,35 @@ export default {
     "הכריכות של ספרים ברשימת המשאלות והפרטים שנמצאים לפי ברקוד.",
   "Finds pickup cities and books for sale near a city.": "מציאת ערי איסוף וספרים למכירה ליד עיר.",
 
+  // privacy policy, terms of use, contact (the long texts are in src/legal/)
+  "Privacy policy": "מדיניות פרטיות",
+  "Terms of use": "תנאי שימוש",
+  Contact: "יצירת קשר",
+  "Last updated: {date}": "עודכן לאחרונה: {date}",
+  "Our terms and privacy policy": "תנאי השימוש ומדיניות הפרטיות",
+  "Please read them before you go on:": "כדאי לקרוא אותם לפני שממשיכים:",
+  "By pressing “I accept” you confirm that you are 18 or older and accept both.":
+    "לחיצה על „מקובל עליי” מאשרת שמלאו לך 18 ושתנאי השימוש ומדיניות הפרטיות מקובלים עליך.",
+  "I accept": "מקובל עליי",
+  "Don't want to accept?": "לא מתאים לך?",
+  "Download your information or delete your account": "הורדת המידע או מחיקת החשבון",
+  "I'm 18 or older, and I accept the terms of use and the privacy policy.":
+    "מלאו לי 18, ותנאי השימוש ומדיניות הפרטיות מקובלים עליי.",
+  "Tick the box to accept the terms of use and the privacy policy.":
+    "יש לסמן את התיבה כדי לאשר את תנאי השימוש ואת מדיניות הפרטיות.",
+  "Write to us": "כתבו לנו",
+  "The contact email will be added here before the site opens to everyone.":
+    "כתובת האימייל ליצירת קשר תתווסף כאן לפני שהאתר ייפתח לכולם.",
+  "A problem with a book, a message or a user": "בעיה עם ספר, הודעה או משתמש",
+  "Use “Report” next to it. That way we see exactly what you mean. The other side isn't told.":
+    "יש ללחוץ על „דיווח” לידם. כך נראה בדיוק במה מדובר. הצד השני לא יקבל על כך הודעה.",
+  "Your account and your information": "החשבון והמידע שלך",
+  "You can change your email and password, download your information or delete your account yourself.":
+    "אפשר לשנות אימייל וסיסמה, להוריד את המידע או למחוק את החשבון באופן עצמאי.",
+  "Can't log in?": "אי אפשר להתחבר?",
+  "Bazz may send the books on your lists to Google's AI, never your name or email.":
+    "ייתכן שבאז ישלח את הספרים שברשימות שלך לבינה המלאכותית של Google, אבל אף פעם לא את השם או האימייל.",
+
   // accounts and safety
   "Account settings": "הגדרות חשבון",
   "Go to the Market": "לשוק הספרים",

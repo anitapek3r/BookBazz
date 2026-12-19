@@ -3,10 +3,12 @@ import { useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
 import RequireAuth from "./components/RequireAuth";
 import Spinner from "./components/Spinner";
+import PublicLayout from "./components/PublicLayout";
 import About from "./pages/About";
 import Account from "./pages/Account";
 import { ConfirmEmail, ForgotPassword, ResetPassword } from "./pages/AuthLinks";
 import Landing from "./pages/Landing";
+import { Contact, Privacy, Terms } from "./pages/Legal";
 import ListingDetail from "./pages/ListingDetail";
 import Market from "./pages/Market";
 import NotFound from "./pages/NotFound";
@@ -26,6 +28,11 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/confirm-email" element={<ConfirmEmail />} />
+      <Route element={user ? <Layout /> : <PublicLayout />}>
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/contact" element={<Contact />} />
+      </Route>
       <Route
         element={
           <RequireAuth>

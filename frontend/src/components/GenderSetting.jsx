@@ -63,7 +63,7 @@ export function GenderQuestion() {
 
   return (
     <Modal
-      open={Boolean(user && !user.gender && !closed)}
+      open={Boolean(user && !user.gender && !user.needs_terms && !closed)}
       onClose={() => setClosed(true)}
       title={t("One quick question")}
     >

@@ -65,13 +65,22 @@ On the real server, at deploy (Phase 5):
 
 Israel's Privacy Protection Law (Amendment 13 in force since 14 Aug 2025) applies. Checklist, not legal advice.
 
-- [ ] Privacy policy (Hebrew + English): what is collected, why, which services process it (Render, Neon, Cloudinary,
-      the email service, Google Gemini), how long, how to get or delete it
-- [ ] Terms of use
-- [ ] Agreement checkbox at sign-up, with the date each user agreed
-- [ ] Minimum age 18 (Gemini API terms), or Bazz off for those who don't confirm
-- [ ] Gemini data: the free tier may use what is sent; keep sending no personal data and say so, or use the paid tier
-- [ ] Contact page; no tracking without consent
+- [x] Privacy policy (Hebrew + English), `/privacy`: what is collected, why, which services process it, how long, how to
+      get or delete it (`frontend/src/legal/`)
+- [x] Terms of use, `/terms`
+- [x] Agreement checkbox at sign-up; the version and date are saved. Everyone is asked again when `TERMS_VERSION` changes
+- [x] Minimum age 18 (Gemini API terms), confirmed with the same checkbox
+- [x] Gemini data: Bazz says what is sent before you use it; the gender is sent only for Hebrew answers
+- [x] Contact page, `/contact`; no tracking, so no cookie notice
+
+Left for the owner, before the site opens:
+
+- [ ] The contact email: `VITE_CONTACT_EMAIL` when building the website
+- [ ] Is "Nitush" enough as the name of who runs the site, or should it be a full name?
+- [ ] Someone who knows Israeli law reads both texts (also: is a database registration or a privacy officer needed?)
+- [ ] Google allows the free Gemini only outside the EU, Switzerland and the UK. Open the site for Israel only, use the
+      paid tier, or turn the AI off (Bazz then uses its built-in matcher)
+- [ ] The company list in the policy matches the services really used at launch (Brevo and Sentry aren't connected yet)
 
 ## Phase 5: hosting, domain, email and costs (alongside)
 
@@ -88,4 +97,4 @@ Israel's Privacy Protection Law (Amendment 13 in force since 14 Aug 2025) applie
 - [ ] Two weeks after launch: review reports, errors and costs
 
 Order: Phase 0, then 1, 2, 3 in order; 4 and 5 alongside; 6 when every checklist is done.
-Phases 1, 2 and 3 are built (2026-12-19). Next step: Phase 4 (privacy policy, terms). Accounts to open: Brevo, Sentry.
+Phases 1 to 4 are built (2026-12-19). Next step: Phase 5 (hosting, domain, email). Accounts to open: Brevo, Sentry.

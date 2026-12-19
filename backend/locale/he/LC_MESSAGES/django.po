@@ -556,3 +556,6 @@ msgstr[1] "יותר מדי סיסמאות שגויות. אפשר לנסות שו
 
 msgid "This request didn't come from the BookBazz website."
 msgstr "הבקשה לא הגיעה מהאתר של BookBazz."
+
+msgid "To use BookBazz you need to be 18 or older and accept the terms of use and the privacy policy."
+msgstr "כדי להשתמש ב־BookBazz צריך להיות בגיל 18 ומעלה ולאשר את תנאי השימוש ואת מדיניות הפרטיות."

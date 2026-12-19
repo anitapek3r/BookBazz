@@ -6,6 +6,7 @@ import ConfirmEmailBanner from "./ConfirmEmailBanner";
 import Footer from "./Footer";
 import { GenderQuestion } from "./GenderSetting";
 import LanguageSwitch from "./LanguageSwitch";
+import TermsQuestion from "./TermsQuestion";
 import Wordmark from "./Wordmark";
 import { translate as t } from "../i18n";
 
@@ -58,6 +59,7 @@ export default function Layout() {
         <Outlet />
       </main>
       {!inChat && <Footer />}
+      <TermsQuestion />
       <GenderQuestion />
     </div>
   );

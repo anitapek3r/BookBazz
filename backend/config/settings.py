@@ -225,6 +225,11 @@ REQUIRE_CONFIRMED_EMAIL = env.bool("REQUIRE_CONFIRMED_EMAIL", default=not DEMO_M
 # Needs the website and the API under one domain, so it is off for the demo (two *.onrender.com names).
 REFRESH_COOKIE = env.bool("REFRESH_COOKIE", default=not DEMO_MODE)
 
+# --------------------------------------------------------------------------- terms of use and privacy policy
+# The date of the current texts (frontend/src/legal/, which shows the same date). Sign-up saves which version was
+# agreed to. After a change that matters, set the new date in both places: everyone is asked again.
+TERMS_VERSION = "2026-12-19"
+
 # --------------------------------------------------------------------------- the admin (config/admin_site.py)
 
 ADMIN_URL = env("ADMIN_URL", default="admin").strip("/") + "/"

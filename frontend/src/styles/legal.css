@@ -1,0 +1,17 @@
+/* Privacy policy, terms of use and contact: one readable column */
+.legal {
+  max-width: 46rem;
+}
+.legal section {
+  margin-top: 2rem;
+}
+.legal h2 {
+  margin-bottom: 0.5rem;
+  font-size: var(--t-lg);
+}
+.legal ul {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.25rem;
+}

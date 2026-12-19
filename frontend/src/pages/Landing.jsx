@@ -5,6 +5,7 @@ import GenderChoice from "../components/GenderChoice";
 import { useAuth } from "../auth/AuthContext";
 import Bookshelf from "../components/Bookshelf";
 import LanguageSwitch from "../components/LanguageSwitch";
+import LegalLinks from "../components/LegalLinks";
 import Wordmark from "../components/Wordmark";
 import "../styles/account.css";
 import "../styles/landing.css";
@@ -13,6 +14,7 @@ import { translate as t } from "../i18n";
 export default function Landing() {
   const [mode, setMode] = useState("login"); // "login" | "signup"
   const [form, setForm] = useState({ display_name: "", email: "", password: "", gender: "" });
+  const [accepted, setAccepted] = useState(false); // 18 or older + the terms and the privacy policy
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   // The mascot hides its face while the password box is focused (typing) or under the mouse.
@@ -59,7 +61,10 @@ export default function Landing() {
       else if (!form.gender) {
         setError(t("Choose male or female."));
         return;
-      } else await register(form.display_name, form.email, form.password, form.gender);
+      } else if (!accepted) {
+        setError(t("Tick the box to accept the terms of use and the privacy policy."));
+        return;
+      } else await register(form.display_name, form.email, form.password, form.gender, accepted);
       navigate(location.state?.from || "/market", { replace: true });
     } catch (err) {
       setError(
@@ -193,6 +198,16 @@ export default function Landing() {
             {signingUp && <span className="hint">{t("At least 8 characters, not only numbers.")}</span>}
           </div>
 
+          {signingUp && (
+            <div className="field terms-check">
+              <label>
+                <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+                <span>{t("I'm 18 or older, and I accept the terms of use and the privacy policy.")}</span>
+              </label>
+              <LegalLinks newTab contact={false} />
+            </div>
+          )}
+
           <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
             {busy ? t("One moment…") : signingUp ? t("Create account") : t("Log in")}
           </button>
@@ -213,6 +228,12 @@ export default function Landing() {
                 {t("Look around as a demo reader with books, chats and trades. No sign-up needed.")}
               </span>
             </div>
+          )}
+
+          {!signingUp && (
+            <p className="auth-legal">
+              <LegalLinks />
+            </p>
           )}
         </form>
       </section>

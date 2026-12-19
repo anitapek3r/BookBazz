@@ -438,11 +438,13 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-19: owner — **the new design replaced the original**: `new-design` merged into `main` (pull request 1), so it is
+  the live site. The original is saved in the branch `original-design`.
 - 2026-12-19: owner — **a wishlist book can be wanted in several languages**, each with its own title + author; alerts (and
   TRADE, kept on the same rules) need title + author + language. Migration 0008 deletes old alerts in another language or by
   another author. The alert says the book's language. Also: the Market keeps a **box per listing**; shelves are only on the
   login page and readers' pages.
-- 2026-12-19: owner — **more professional look** on the branch `new-design` (section 9), so the original stays on `main`.
+- 2026-12-19: owner — **more professional look** (section 9), made on the branch `new-design` and merged later.
   Look only: same pages, features and texts. The Market search moved into a banner; the logged-in pages got a footer
   with links to existing pages.
 - 2026-12-17: owner — **every screen size**: rem layout widths + bigger base text on big monitors (zoom-like, rather
@@ -585,7 +587,7 @@ Market shows only `library=SELL, status=ACTIVE`.
   It is a **commercial font** — only use it if the owner has a license file. Fallback for headings:
   a free Google Font with a similar feel (e.g. *Lilita One* or *Luckiest Guy*); body text: a readable sans (e.g. *Nunito*).
   Use the display font for logo/headings only.
-- **Calm bookshop look (owner, 2026-12-19, branch `new-design`; `main` keeps the earlier cartoon look)** — after
+- **Calm bookshop look (owner, 2026-12-19; on `main` and live, the earlier cartoon look is kept in the branch `original-design`)** — after
   `design/desgin_idea2.jpg`, look only, no features changed. Tokens in `frontend/src/styles/global.css`:
   - Green `#14382f` (headings, main buttons, top bar, stats strip, Market banner, footer, login side), hover `#23594a`, mint `#eaf3ee`
     (quiet surfaces), page `#fdfcf9`, white cards, gold `#eeb044` (the accent: TRADE, badges, active tab/page line).
@@ -635,7 +637,8 @@ Market shows only `library=SELL, status=ACTIVE`.
 - **Lint/format before pushing** (CI fails otherwise): backend `ruff check .` + `black .`; frontend `npm run lint`
   + `npm run format`. Line length 120 everywhere. `react-hooks/set-state-in-effect` is off (our data-loading
   effects reset loading/error state on purpose).
-- Commits: small, descriptive, present tense ("Add listing photo validation"). Push to `main` after each step.
+- Commits: small, descriptive, present tense ("Add listing photo validation"). Every push to `main` goes live
+  (Render deploys it), so do bigger changes on a branch first.
 - Never commit: `.env`, `db.sqlite3`, `media/`, `node_modules/`, `venv/`, `__pycache__/`, `dist/`.
 - Owner is on **Windows** (PowerShell) — give Windows commands (`py`, `.\venv\Scripts\activate`).
 
@@ -734,6 +737,8 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 13** (owner's additions) — Try the demo (`/api/auth/demo/`), `ServerWaking`, wishlist alerts
   (`WishlistAlert`, `books/alerts.py`, `/api/alerts/`, `AlertsBell.jsx`, WS `alert`), phone top bar. 286 tests.
   + delete alerts (✕ / Clear all, `dismissed_at`), 290 tests.
+- [x] **Step 14** (owner's additions) — new design (section 9), About page + footer, wishlist books in several languages
+  (`WishTranslation`, `books/wishes.py`), Manga genre, waving mascots; merged into `main`. 311 tests.
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at
   https://bookbazz.onrender.com (API https://bookbazz-api.onrender.com). First deploy failed: CLOUDINARY_URL still had
   Cloudinary's `<your_api_key>` placeholders → seed_demo's photo upload was refused; fixed in Render's Environment tab.

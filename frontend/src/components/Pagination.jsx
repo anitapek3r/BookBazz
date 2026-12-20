@@ -24,7 +24,7 @@ export function pageItems(page, pages, windowSize = 5) {
  * ← Previous · page numbers · Next →. Shown whenever there is something to page through (even a single page,
  * with the arrows disabled), so people always see where the next page would be.
  */
-export default function Pagination({ page, count, pageSize = 30, onChange }) {
+export default function Pagination({ page, count, pageSize = 28, onChange }) {
   const pages = Math.max(1, Math.ceil(count / pageSize));
   if (!count) return null;
   return (

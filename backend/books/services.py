@@ -1,15 +1,22 @@
-"""Business logic for listings: closing (Sold/Bought) and profile statistics."""
+"""Business logic for listings: closing (Sold/Bought), photos (cover, rotate) and profile statistics."""
 
+import io
+import posixpath
 from collections import Counter
 from decimal import Decimal
 
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Count
+from django.db.models.fields.files import FieldFile
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from PIL import Image, ImageOps
+
+from config.files import delete_file_after_commit
 
 from . import alerts
-from .models import Listing
+from .models import Listing, ListingPhoto
 
 
 class ListingStateError(Exception):
@@ -19,6 +26,31 @@ class ListingStateError(Exception):
 def _refuse_hidden(listing: Listing) -> None:
     if listing.status == Listing.Status.HIDDEN:
         raise ListingStateError(_("A moderator removed this listing. You can only delete it."))
+
+
+@transaction.atomic
+def make_cover(photo: ListingPhoto) -> list[ListingPhoto]:
+    """Move a photo to the front (the first photo is the cover). The others keep their order."""
+    photos = [photo, *photo.listing.photos.exclude(pk=photo.pk)]
+    for position, p in enumerate(photos):
+        p.position = position
+    ListingPhoto.objects.bulk_update(photos, ["position"])
+    return photos
+
+
+def rotate_photo(photo: ListingPhoto) -> ListingPhoto:
+    """Turn a photo a quarter to the right. Saved as a new file, so no browser keeps showing the old one."""
+    old_name = photo.image.name
+    with photo.image.open("rb") as file, Image.open(file) as original:
+        image_format = original.format if original.format in ("JPEG", "PNG", "WEBP") else "PNG"
+        turned = ImageOps.exif_transpose(original).rotate(-90, expand=True)
+    buffer = io.BytesIO()
+    turned.save(buffer, image_format, quality=92)
+    root, _extension = posixpath.splitext(posixpath.basename(old_name))
+    extension = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[image_format]
+    photo.image.save(f"{root[:60]}.{extension}", ContentFile(buffer.getvalue()))
+    delete_file_after_commit(FieldFile(photo, photo.image.field, old_name))
+    return photo
 
 
 @transaction.atomic

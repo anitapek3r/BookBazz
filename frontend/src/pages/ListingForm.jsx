@@ -9,6 +9,7 @@ import NotFound from "./NotFound";
 import { CONDITIONS, LANGUAGES, conditionLabel, genreLabel, languageLabel, sortGenres } from "../lib/labels";
 import "../styles/form.css";
 import { N_, translate as t } from "../i18n";
+import { rotatePhoto } from "../lib/rotatePhoto";
 
 // The barcode library is big (~370 KB): only download it when someone opens the scanner.
 const IsbnScanner = lazy(() => import("../components/IsbnScanner"));
@@ -34,6 +35,12 @@ const EMPTY = {
   ],
 };
 
+let lastPhotoId = 0;
+/** A photo picked on this device, not uploaded yet. */
+function newPhoto(file) {
+  return { id: ++lastPhotoId, original: file, degrees: 0, file, url: URL.createObjectURL(file) };
+}
+
 /**
  * Add a book or bundle (/profile/add?library=SELL|BUY) or edit one of mine (/listings/:id/edit).
  * Library and single/bundle are chosen once, when adding (the API doesn't allow changing them later).
@@ -46,7 +53,7 @@ export default function ListingForm() {
 
   const [form, setForm] = useState(() => ({ ...EMPTY, library: params.get("library") === "BUY" ? "BUY" : "SELL" }));
   const [genres, setGenres] = useState([]);
-  const [newPhotos, setNewPhotos] = useState([]); // [{file, url}] — adding
+  const [newPhotos, setNewPhotos] = useState([]); // [{id, original, degrees, file, url}] — adding
   const [savedPhotos, setSavedPhotos] = useState([]); // [{id, image}] — editing
   const [loading, setLoading] = useState(editing);
   const [missing, setMissing] = useState(false);
@@ -95,8 +102,12 @@ export default function ListingForm() {
       .finally(() => setLoading(false));
   }, [editing, id]);
 
-  // free preview URLs when they're no longer needed
-  useEffect(() => () => newPhotos.forEach((p) => URL.revokeObjectURL(p.url)), [newPhotos]);
+  // free the preview URLs when leaving the page (a removed or turned photo frees its own)
+  const previews = useRef(newPhotos);
+  useEffect(() => {
+    previews.current = newPhotos;
+  }, [newPhotos]);
+  useEffect(() => () => previews.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const onField = (e) => set(e.target.name, e.target.value);
@@ -174,7 +185,7 @@ export default function ListingForm() {
     if (problem) return setError(problem);
     setError("");
     if (!editing) {
-      setNewPhotos((p) => [...p, ...files.map((file) => ({ file, url: URL.createObjectURL(file) }))]);
+      setNewPhotos((p) => [...p, ...files.map((file) => newPhoto(file))]);
       return;
     }
     // editing: upload right away
@@ -195,6 +206,7 @@ export default function ListingForm() {
 
   async function removePhoto(index) {
     if (!editing) {
+      URL.revokeObjectURL(newPhotos[index].url);
       setNewPhotos((p) => p.filter((_, i) => i !== index));
       return;
     }
@@ -206,6 +218,47 @@ export default function ListingForm() {
       setSavedPhotos((p) => p.filter((_, i) => i !== index));
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** The first photo is the cover: move this one to the front. */
+  async function makeCover(index) {
+    if (!editing) {
+      setNewPhotos((p) => [p[index], ...p.filter((_, i) => i !== index)]);
+      return;
+    }
+    setError("");
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/listings/${id}/photos/${savedPhotos[index].id}/cover/`);
+      setSavedPhotos(data);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Turn a photo a quarter to the right: in the browser before it's uploaded, on the server once it's saved. */
+  async function rotate(index) {
+    setError("");
+    setBusy(true);
+    try {
+      if (editing) {
+        const { data } = await api.post(`/listings/${id}/photos/${savedPhotos[index].id}/rotate/`);
+        setSavedPhotos((p) => p.map((photo) => (photo.id === data.id ? data : photo)));
+      } else {
+        const photo = newPhotos[index];
+        const degrees = (photo.degrees + 90) % 360;
+        const file = await rotatePhoto(photo.original, degrees);
+        const turned = { ...photo, degrees, file, url: URL.createObjectURL(file) };
+        setNewPhotos((p) => p.map((other) => (other.id === photo.id ? turned : other)));
+        URL.revokeObjectURL(photo.url);
+      }
+    } catch (err) {
+      setError(errorMessage(err, t("Couldn't rotate this photo.")));
     } finally {
       setBusy(false);
     }
@@ -307,7 +360,7 @@ export default function ListingForm() {
 
   const photos = editing
     ? savedPhotos.map((p) => ({ key: p.id, url: mediaUrl(p.image) }))
-    : newPhotos.map((p, i) => ({ key: p.url + i, url: p.url }));
+    : newPhotos.map((p) => ({ key: p.id, url: p.url }));
 
   return (
     <div className="page form-page">
@@ -583,7 +636,7 @@ export default function ListingForm() {
           <p className="hint">
             {wishlist
               ? t("Optional, if none of the covers above fit. Max {mb} MB.", { mb: MAX_MB })
-              : t("At least 1, up to {max}. The first photo is the cover. Max {mb} MB each.", {
+              : t("At least 1, up to {max}. Choose which photo is the cover. Max {mb} MB each.", {
                   max: MAX_PHOTOS,
                   mb: MAX_MB,
                 })}
@@ -592,10 +645,32 @@ export default function ListingForm() {
             {photos.map((p, i) => (
               <figure key={p.key} className="photo-tile">
                 <img src={p.url} alt={t("Photo {n}", { n: i + 1 })} />
-                {i === 0 && <figcaption className="tag">{t("Cover")}</figcaption>}
+                {i === 0 ? (
+                  <figcaption className="tag">{t("Cover")}</figcaption>
+                ) : (
+                  <button
+                    type="button"
+                    className="photo-cover"
+                    aria-label={t("Make photo {n} the cover", { n: i + 1 })}
+                    onClick={() => makeCover(i)}
+                    disabled={busy}
+                  >
+                    {t("Set as cover")}
+                  </button>
+                )}
                 <button
                   type="button"
-                  className="photo-remove"
+                  className="photo-tool photo-rotate"
+                  aria-label={t("Rotate photo {n}", { n: i + 1 })}
+                  title={t("Rotate")}
+                  onClick={() => rotate(i)}
+                  disabled={busy}
+                >
+                  <Icon name="rotate" size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="photo-tool photo-remove"
                   aria-label={t("Remove photo {n}", { n: i + 1 })}
                   onClick={() => removePhoto(i)}
                   disabled={busy}

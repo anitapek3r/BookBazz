@@ -2,11 +2,10 @@
 python manage.py seed_demo           add demo readers, books, bundles, wishlists, chats and trades (safe to run twice)
 python manage.py seed_demo --reset   delete the demo readers (and everything they own) first
 
-All demo accounts use the password in DEMO_PASSWORD. Covers are generated patterns, not real book covers.
+All demo accounts use the password in DEMO_PASSWORD. The books for sale are real ones with real photos
+(books/demo_books.py + books/demo_photos/); wishlist and history books show their Open Library cover.
 """
 
-import io
-import random
 from datetime import timedelta
 from decimal import Decimal
 
@@ -16,10 +15,10 @@ from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
-from PIL import Image, ImageDraw
 
 from books import alerts
-from books.models import BundleItem, Genre, Listing, ListingPhoto, WishlistAlert
+from books.demo_books import BOOKS_FOR_SALE, PHOTOS_DIR
+from books.models import BundleItem, Genre, Listing, ListingPhoto, WishlistAlert, WishTranslation
 from users.models import PickupCity
 
 DEMO_PASSWORD = "bookbazz-demo"
@@ -30,66 +29,34 @@ READERS = [
     ("daniel", "Daniel", "M"),
     ("maya", "Maya", "F"),
     ("alex", "Alex", "M"),
+    ("tamar", "Tamar", "F"),
+    ("yoav", "Yoav", "M"),
+    ("shira", "Shira", "F"),
+    ("omer", "Omer", "M"),
 ]
 
-COVER_COLORS = ["#2F8A43", "#1E5E34", "#F5A04A", "#F7C51E", "#7A4E9C", "#2D6CA2", "#B3261E", "#3E7C7A"]
+# What the first version of the demo wrote on its books with drawn covers: a site that still has them is rebuilt once.
+OLD_DEMO_DETAILS = "Demo listing — generated cover."
 
-# (owner, library, title, author, genres, price, condition, language, bundle items)
-BOOKS = [
-    ("noa", "SELL", "The Hobbit", "J.R.R. Tolkien", ["Fantasy", "Classics"], 35, "GOOD", "EN", None),
-    ("noa", "SELL", "Dune", "Frank Herbert", ["Science Fiction"], 45, "VERY_GOOD", "EN", None),
-    ("noa", "SELL", "Pride and Prejudice", "Jane Austen", ["Classics", "Romance"], 25, "ACCEPTABLE", "EN", None),
-    (
-        "noa",
-        "SELL",
-        "Harry Potter",
-        "J.K. Rowling",
-        ["Fantasy", "Young Adult"],
-        180,
-        "GOOD",
-        "EN",
-        [
-            "Harry Potter and the Philosopher's Stone",
-            "Harry Potter and the Chamber of Secrets",
-            "Harry Potter and the Prisoner of Azkaban",
-            "Harry Potter and the Goblet of Fire",
-            "Harry Potter and the Order of the Phoenix",
-            "Harry Potter and the Half-Blood Prince",
-            "Harry Potter and the Deathly Hallows",
-        ],
-    ),
-    ("noa", "BUY", "Sapiens", "Yuval Noah Harari", ["History", "Non-fiction"], 50, "GOOD", "EN", None),
-    ("noa", "BUY", "The Little Prince", "Antoine de Saint-Exupéry", ["Children's", "Classics"], 30, "GOOD", "EN", None),
-    ("daniel", "SELL", "Sapiens", "Yuval Noah Harari", ["History", "Non-fiction"], 55, "LIKE_NEW", "EN", None),
-    ("daniel", "SELL", "הנסיך הקטן", "אנטואן דה סנט-אכזופרי", ["Children's", "Classics"], 28, "VERY_GOOD", "HE", None),
-    ("daniel", "SELL", "Война и мир", "Лев Толстой", ["Classics", "Historical Fiction"], 60, "GOOD", "RU", None),
+# (owner, title, author, genres, the same book in another language: (language, title, author))
+WISHES = [
+    ("noa", "The Song of Achilles", "Madeline Miller", ["Fantasy", "Historical Fiction"], None),
+    ("noa", "The Housemaid", "Freida McFadden", ["Mystery & Thriller"], None),
+    ("noa", "The Little Prince", "Antoine de Saint-Exupéry", ["Children's", "Classics"], None),
     (
         "daniel",
-        "SELL",
-        "The Lord of the Rings",
-        "J.R.R. Tolkien",
-        ["Fantasy", "Adventure"],
-        120,
-        "GOOD",
-        "EN",
-        [
-            "The Fellowship of the Ring",
-            "The Two Towers",
-            "The Return of the King",
-        ],
+        "Sapiens",
+        "Yuval Noah Harari",
+        ["History", "Non-fiction"],
+        ("HE", "קיצור תולדות האנושות", "יובל נח הררי"),
     ),
-    ("daniel", "SELL", "Gone Girl", "Gillian Flynn", ["Mystery & Thriller"], 32, "LIKE_NEW", "EN", None),
-    ("daniel", "BUY", "Dune", "Frank Herbert", ["Science Fiction"], 40, "GOOD", "EN", None),
-    ("maya", "SELL", "Matilda", "Roald Dahl", ["Children's", "Humor"], 22, "GOOD", "EN", None),
-    ("maya", "SELL", "Atomic Habits", "James Clear", ["Self-help"], 48, "NEW", "EN", None),
-    ("maya", "SELL", "1984", "George Orwell", ["Classics", "Science Fiction"], 30, "VERY_GOOD", "EN", None),
-    ("maya", "SELL", "Salt, Fat, Acid, Heat", "Samin Nosrat", ["Cooking"], 70, "LIKE_NEW", "EN", None),
-    ("maya", "BUY", "The Two Towers", "J.R.R. Tolkien", ["Fantasy"], 40, "GOOD", "EN", None),
-    ("maya", "BUY", "Gone Girl", "Gillian Flynn", ["Mystery & Thriller"], 30, "GOOD", "EN", None),
-    ("alex", "SELL", "Brave New World", "Aldous Huxley", ["Classics", "Science Fiction"], 27, "ACCEPTABLE", "EN", None),
-    ("alex", "SELL", "The Name of the Wind", "Patrick Rothfuss", ["Fantasy"], 38, "VERY_GOOD", "EN", None),
-    ("alex", "SELL", "Steve Jobs", "Walter Isaacson", ["Biography & Memoir"], 42, "GOOD", "EN", None),
-    ("alex", "BUY", "Matilda", "Roald Dahl", ["Children's"], 25, "GOOD", "EN", None),
+    ("maya", "Crown of Midnight", "Sarah J. Maas", ["Fantasy", "Young Adult"], None),
+    ("maya", "Circe", "Madeline Miller", ["Fantasy"], None),
+    ("alex", "Pride and Prejudice", "Jane Austen", ["Classics", "Romance"], None),
+    ("tamar", "Bride", "Ali Hazelwood", ["Romance", "Fantasy"], None),
+    ("yoav", "The Odyssey", "Homer", ["Classics", "Poetry"], None),
+    ("shira", "Throne of Glass", "Sarah J. Maas", ["Fantasy", "Young Adult"], None),
+    ("omer", "The Queen of Nothing", "Holly Black", ["Fantasy", "Young Adult"], None),
 ]
 
 # Noa's history, so Explore My Stats has charts to show: (library, title, author, genres, final price, months ago, bundle)
@@ -120,26 +87,34 @@ HISTORY = [
     ),
 ]
 
-# ISBNs of the wishlist books: their covers come from the Open Library Covers API, like a real user's wishlist.
+# Wishlist and history books: their covers come from the Open Library Covers API, like a real user's wishlist.
 # (A real save looks up the cover id with books/covers.py; the seed links covers by ISBN so it works offline.)
-WISHLIST_ISBN = {
-    "Sapiens": "9780062316097",
+ISBN = {
+    "The Song of Achilles": "9781408821985",
+    "The Housemaid": "9781538742570",
     "The Little Prince": "9780156012195",
-    "Dune": "9780441172719",
-    "The Two Towers": "9780547928203",
-    "Gone Girl": "9780307588371",
-    "Matilda": "9780142410370",
+    "Sapiens": "9780062316097",
+    "Crown of Midnight": "9781619630642",
+    "Circe": "9780316556347",
+    "Pride and Prejudice": "9780141439518",
+    "Bride": "9780593550403",
+    "The Odyssey": "9780140268867",
+    "Throne of Glass": "9781619630345",
+    "The Queen of Nothing": "9780316310420",
     "The Name of the Rose": "9780156001311",
     "Mistborn": "9780765311788",
     "Educated": "9780399590504",
     "The Night Circus": "9780307744432",
     "Sapiens: A Graphic History": "9780063051331",
+    "Twilight": "9780316015844",
+    "The Da Vinci Code": "9780307474278",
+    "Percy Jackson": "9780786838653",
 }
 OPEN_LIBRARY_COVER = "https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false"
 
 
-def wishlist_cover(title: str) -> dict:
-    isbn = WISHLIST_ISBN.get(title, "")
+def library_cover(title: str) -> dict:
+    isbn = ISBN.get(title, "")
     return {"isbn": isbn, "cover_url": OPEN_LIBRARY_COVER.format(isbn=isbn) if isbn else ""}
 
 
@@ -155,38 +130,24 @@ CITIES = {
         ("Kiryat Tivon", "Kiryat Tivon, Haifa District, Israel", 32.7166, 35.1263),
     ],
     "alex": [("Be'er Sheva", "Be'er Sheva, Southern District, Israel", 31.2520, 34.7915)],
+    "tamar": [("Ramat Gan", "Ramat Gan, Tel Aviv District, Israel", 32.0684, 34.8248)],
+    "yoav": [("Jerusalem", "Jerusalem, Jerusalem District, Israel", 31.7683, 35.2137)],
+    "shira": [("Rishon LeZion", "Rishon LeZion, Central District, Israel", 31.9730, 34.7925)],
+    "omer": [("Netanya", "Netanya, Central District, Israel", 32.3215, 34.8532)],
 }
 
 
-def make_cover(seed: int, color: str) -> ContentFile:
-    """
-    A generated, text-free cover (titles are shown by the site under each cover, in any language):
-    a coloured board with a spine shadow and one of a few simple patterns.
-    """
-    rng = random.Random(seed)
-    w, h = 600, 800
-    ink, paper = "#1A1A1A", "#FFFDF4"
-    img = Image.new("RGB", (w, h), color)
-    draw = ImageDraw.Draw(img)
-    pattern = seed % 4
-    if pattern == 0:  # stripes
-        for y in range(120, h, 90):
-            draw.rectangle([60, y, w, y + 28], fill=paper)
-    elif pattern == 1:  # big circle
-        r = rng.randint(170, 230)
-        cx, cy = w // 2 + 20, h // 2
-        draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=paper, outline=ink, width=8)
-    elif pattern == 2:  # framed panel
-        draw.rounded_rectangle([90, 150, w - 60, h - 150], radius=30, outline=paper, width=14)
-        draw.rounded_rectangle([140, 220, w - 110, 300], radius=12, fill=paper)
-    else:  # dots
-        for y in range(80, h, 110):
-            for x in range(110, w, 110):
-                draw.ellipse([x - 18, y - 18, x + 18, y + 18], fill=paper)
-    draw.rectangle([0, 0, 40, h], fill=ink)  # spine shadow
-    buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=85)
-    return ContentFile(buf.getvalue(), name="cover.jpg")
+def demo_photo(name: str) -> ContentFile:
+    return ContentFile((PHOTOS_DIR / name).read_bytes(), name=name)
+
+
+def newest_last(books: list[dict]) -> list[dict]:
+    """Everyone's 1st book, then everyone's 2nd… backwards, so the Market's first page shows a mix of sellers."""
+    seen, order = {}, []
+    for i, book in enumerate(books):
+        seen[book["owner"]] = seen.get(book["owner"], 0) + 1
+        order.append((seen[book["owner"]], i, book))
+    return [book for _round, _i, book in sorted(order, key=lambda row: row[:2], reverse=True)]
 
 
 class Command(BaseCommand):
@@ -207,7 +168,8 @@ class Command(BaseCommand):
             return
         User = get_user_model()
         demo_users = User.objects.filter(email__endswith=f"@{DEMO_DOMAIN}")
-        if reset:
+        outdated = Listing.objects.filter(owner__in=demo_users, details=OLD_DEMO_DETAILS).exists()
+        if reset or outdated:
             count = demo_users.count()
             demo_users.delete()
             self.stdout.write(f"Deleted {count} demo readers.")
@@ -221,7 +183,6 @@ class Command(BaseCommand):
             self.stdout.write("Demo data already exists (use --reset to recreate it).")
             return
 
-        rng = random.Random(42)
         users = {}
         for key, name, gender in READERS:
             users[key] = User.objects.create_user(
@@ -229,32 +190,36 @@ class Command(BaseCommand):
             )
 
         genres = {g.name: g for g in Genre.objects.all()}
-        for n, (owner, library, title, author, genre_names, price, condition, language, items) in enumerate(BOOKS):
+        for book in newest_last(BOOKS_FOR_SALE):
+            items = book.get("bundle", [])
             listing = Listing.objects.create(
-                owner=users[owner],
-                library=library,
-                title=title,
-                author=author,
-                language=language,
+                owner=users[book["owner"]],
+                library="SELL",
                 is_bundle=bool(items),
-                # the wishlist form has no price or condition (only cover, title, author, genres, language)
-                price=Decimal(price) if library == "SELL" else None,
-                condition=condition if library == "SELL" else "",
-                details="Demo listing — generated cover." if library == "SELL" else "",
-                **(wishlist_cover(title) if library == "BUY" else {}),
+                price=Decimal(book["price"]),
+                **{key: book[key] for key in ("title", "author", "language", "condition", "details")},
             )
-            listing.genres.set([genres[n] for n in genre_names if n in genres])
-            if library == "SELL":  # sellers photograph their copy; wishlist books get an Open Library cover
-                ListingPhoto.objects.create(listing=listing, image=make_cover(n, rng.choice(COVER_COLORS)))
-            for i, item in enumerate(items or []):
-                BundleItem.objects.create(listing=listing, title=item, author=author, position=i)
+            listing.genres.set([genres[name] for name in book["genres"]])
+            for i, name in enumerate(book["photos"]):
+                ListingPhoto.objects.create(listing=listing, image=demo_photo(name), position=i)
+            for i, item in enumerate(items):
+                BundleItem.objects.create(listing=listing, title=item, author=book["author"], position=i)
+
+        for owner, title, author, genre_names, other in WISHES:
+            wish = Listing.objects.create(
+                owner=users[owner], library="BUY", title=title, author=author, language="EN", **library_cover(title)
+            )
+            wish.genres.set([genres[name] for name in genre_names])
+            if other:
+                language, other_title, other_author = other
+                WishTranslation.objects.create(listing=wish, language=language, title=other_title, author=other_author)
 
         for key, cities in CITIES.items():
             for name, full_name, lat, lon in cities:
                 PickupCity.objects.create(user=users[key], name=name, full_name=full_name, latitude=lat, longitude=lon)
 
         now = timezone.now()
-        for n, (library, title, author, genre_names, price, months_ago, items) in enumerate(HISTORY):
+        for library, title, author, genre_names, price, months_ago, items in HISTORY:
             listing = Listing.objects.create(
                 owner=users["noa"],
                 library=library,
@@ -267,11 +232,9 @@ class Command(BaseCommand):
                 status="SOLD" if library == "SELL" else "BOUGHT",
                 final_price=Decimal(price),
                 closed_at=now - timedelta(days=30 * months_ago + 3),
-                **(wishlist_cover(title) if library == "BUY" else {}),
+                **library_cover(title),
             )
             listing.genres.set([genres[g] for g in genre_names if g in genres])
-            if library == "SELL":
-                ListingPhoto.objects.create(listing=listing, image=make_cover(100 + n, rng.choice(COVER_COLORS)))
             for i, item in enumerate(items or []):
                 BundleItem.objects.create(listing=listing, title=item, author=author, position=i)
 
@@ -280,7 +243,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Created {len(READERS)} demo readers, {len(BOOKS)} listings, {len(HISTORY)} sold/bought books"
+                f"Created {len(READERS)} demo readers, {len(BOOKS_FOR_SALE)} books for sale, {len(WISHES)} wishes, {len(HISTORY)} sold/bought books"
                 f", {chats} chats and {alert_count} wishlist alerts. "
                 f"Log in as e.g. noa@{DEMO_DOMAIN} / {DEMO_PASSWORD}"
             )
@@ -289,10 +252,10 @@ class Command(BaseCommand):
     def seed_chats(self, users) -> int:
         """
         Demo chats, each stopped at a different TRADE step so a visitor can carry it on:
-          1. Noa -> Daniel (Sapiens): Daniel chose Dune      -> Noa must Approve / Reject
-          2. Daniel -> Maya (Atomic Habits): matches found   -> Maya must choose (one is inside a bundle)
-          3. Alex -> Maya (Matilda): trade requested         -> Maya must answer Yes / No
-          4. Maya -> Noa (The Hobbit): plain chat with a photo, unread for Noa
+          1. Noa -> Daniel (A Little Life): Daniel chose קיצור תולדות האנושות -> Noa must Approve / Reject
+          2. Daniel -> Maya (Rock Paper Scissors): match found inside a bundle  -> Maya must choose
+          3. Alex -> Maya (Pride and Prejudice): trade requested                -> Maya must answer Yes / No
+          4. Maya -> Noa (אשתו של הנוסע בזמן): plain chat with a photo, unread for Noa
         Everything goes through the same services the API uses, then timestamps are spread over the last days.
         """
         from chat import services as chat
@@ -302,30 +265,30 @@ class Command(BaseCommand):
         def listing(owner, title):
             return Listing.objects.get(owner=users[owner], library="SELL", title=title)
 
-        conv1, _ = chat.start_conversation(users["noa"], listing("daniel", "Sapiens"))
-        chat.post_message(conv1, users["noa"], text="Hi! Is Sapiens still available?")
-        chat.post_message(conv1, users["daniel"], text="Yes, it's like new. Only read it once.")
+        conv1, _ = chat.start_conversation(users["noa"], listing("daniel", "A Little Life"))
+        chat.post_message(conv1, users["noa"], text="Hi! Is A Little Life still available?")
+        chat.post_message(conv1, users["daniel"], text="Yes. There are light marks on the cover, the pages are clean.")
         chat.post_message(conv1, users["noa"], text="Would you trade it for a book instead of money?")
         t1 = trades.start_trade(conv1, users["noa"])
         t1 = trades.respond(t1, users["daniel"], accept=True)
-        t1 = trades.select_book(t1, users["daniel"], listing("noa", "Dune").id)
+        t1 = trades.select_book(t1, users["daniel"], listing("noa", "קיצור תולדות האנושות").id)
 
-        conv2, _ = chat.start_conversation(users["daniel"], listing("maya", "Atomic Habits"))
-        chat.post_message(conv2, users["daniel"], text="Hey Maya, I saw you're looking for The Two Towers.")
+        conv2, _ = chat.start_conversation(users["daniel"], listing("maya", "Rock Paper Scissors"))
+        chat.post_message(conv2, users["daniel"], text="Hey Maya, I saw you're looking for Crown of Midnight.")
         chat.post_message(conv2, users["maya"], text="I am! Do you have it?")
-        chat.post_message(conv2, users["daniel"], text="It's in my Lord of the Rings set. Let's see what TRADE finds.")
+        chat.post_message(conv2, users["daniel"], text="It's in my Throne of Glass box. Let's see what TRADE finds.")
         t2 = trades.start_trade(conv2, users["daniel"])
         trades.respond(t2, users["maya"], accept=True)
 
-        conv3, _ = chat.start_conversation(users["alex"], listing("maya", "Matilda"))
-        chat.post_message(conv3, users["alex"], text="Matilda is on my wishlist. Can we trade?")
+        conv3, _ = chat.start_conversation(users["alex"], listing("maya", "Pride and Prejudice"))
+        chat.post_message(conv3, users["alex"], text="Pride and Prejudice is on my wishlist. Can we trade?")
         trades.start_trade(conv3, users["alex"])
 
-        conv4, _ = chat.start_conversation(users["maya"], listing("noa", "The Hobbit"))
-        chat.post_message(conv4, users["maya"], text="Hi Noa, what edition is The Hobbit?")
-        chat.post_message(conv4, users["noa"], text="Paperback, 2012. Here's the cover:")
-        chat.post_message(conv4, users["noa"], kind=Message.Kind.IMAGE, image=make_cover(99, "#2D6CA2"))
-        chat.post_message(conv4, users["maya"], text="Looks great. Could you do 30₪?")
+        conv4, _ = chat.start_conversation(users["maya"], listing("noa", "אשתו של הנוסע בזמן"))
+        chat.post_message(conv4, users["maya"], text="Hi Noa, can you send me a photo of the spine?")
+        chat.post_message(conv4, users["noa"], text="Sure, here it is:")
+        chat.post_message(conv4, users["noa"], kind=Message.Kind.IMAGE, image=demo_photo("person1_book4_2.jpg"))
+        chat.post_message(conv4, users["maya"], text="Thanks. Could you do 15₪?")
 
         # spread the history over the last days, then mark each user as having read up to their own last message
         now = timezone.now()

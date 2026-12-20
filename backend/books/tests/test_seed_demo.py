@@ -4,6 +4,8 @@ import tempfile
 import pytest
 from django.core.management import call_command
 
+from books.demo_books import BOOKS_FOR_SALE, PHOTOS_DIR
+from books.management.commands.seed_demo import OLD_DEMO_DETAILS
 from books.models import Listing
 from chat import trades
 from users.models import User
@@ -20,23 +22,29 @@ def temp_media(settings):
 @pytest.mark.django_db
 def test_seed_demo_creates_readers_and_listings_once():
     call_command("seed_demo")
-    assert User.objects.filter(email__endswith="@demo.bookbazz.app").count() == 4
+    assert User.objects.filter(email__endswith="@demo.bookbazz.app").count() == 8
     count = Listing.objects.count()
-    assert count == 22 + 8  # market/wishlist books + Noa's sold/bought history
-    # books for sale have their photo; wishlist books use an Open Library cover instead
-    assert all(listing.photos.count() == 1 for listing in Listing.objects.filter(library="SELL"))
+    assert count == 62 + 11 + 8  # for sale + wishlists + Noa's sold/bought history
+    # books for sale have real photos; wishlist and history books use an Open Library cover
+    on_sale = Listing.objects.filter(library="SELL", status="ACTIVE")
+    assert all(listing.photos.exists() and not listing.cover_url for listing in on_sale)
     assert all(
         listing.photos.count() == 0 and listing.cover_url.startswith("https://covers.openlibrary.org/")
-        for listing in Listing.objects.filter(library="BUY")
+        for listing in Listing.objects.exclude(id__in=on_sale)
     )
+    assert len({listing.owner_id for listing in on_sale.order_by("-id")[:8]}) == 8  # the Market opens with a mix
     from users.models import PickupCity
 
-    assert PickupCity.objects.count() == 6
+    assert PickupCity.objects.count() == 10
     assert dict(User.objects.values_list("display_name", "gender")) == {
         "Noa": "F",
         "Daniel": "M",
         "Maya": "F",
         "Alex": "M",
+        "Tamar": "F",
+        "Yoav": "M",
+        "Shira": "F",
+        "Omer": "M",
     }
     User.objects.update(gender="")  # demo readers created before genders existed (the live site)
     call_command("seed_demo")  # second run adds nothing, only fills in missing genders
@@ -47,14 +55,35 @@ def test_seed_demo_creates_readers_and_listings_once():
 
 
 @pytest.mark.django_db
+def test_old_demo_with_drawn_covers_is_rebuilt_once():
+    noa = User.objects.create_user(email="noa@demo.bookbazz.app", password="x-Strong-pass-1", display_name="Noa")
+    reader = User.objects.create_user(email="dana@example.com", password="x-Strong-pass-1", display_name="Dana")
+    book = {"library": "SELL", "language": "EN", "condition": "GOOD", "price": 35}
+    Listing.objects.create(owner=noa, title="The Hobbit", author="Tolkien", details=OLD_DEMO_DETAILS, **book)
+    real = Listing.objects.create(owner=reader, title="Emma", author="Jane Austen", **book)
+    call_command("seed_demo")
+    assert not Listing.objects.filter(details=OLD_DEMO_DETAILS).exists()
+    assert Listing.objects.filter(pk=real.pk).exists()  # other people's books are never touched
+    ids = set(Listing.objects.values_list("id", flat=True))
+    call_command("seed_demo")  # the next start leaves the new demo as it is
+    assert set(Listing.objects.values_list("id", flat=True)) == ids
+
+
+def test_every_demo_photo_is_used_and_exists():
+    named = [name for book in BOOKS_FOR_SALE for name in book["photos"]]
+    assert len(named) == len(set(named))
+    assert set(named) == {path.name for path in PHOTOS_DIR.iterdir()}
+
+
+@pytest.mark.django_db
 def test_demo_data_has_trade_matches():
     call_command("seed_demo")
     noa = User.objects.get(email="noa@demo.bookbazz.app")
     daniel = User.objects.get(email="daniel@demo.bookbazz.app")
     maya = User.objects.get(email="maya@demo.bookbazz.app")
-    # Daniel sells Sapiens, which is on Noa's wishlist (the README's TRADE example)
-    assert [m.title for m, _ in trades.find_matches(daniel, noa)] == ["Sapiens"]
-    # Daniel's Lord of the Rings bundle contains The Two Towers, on Maya's wishlist
+    # Noa sells the Hebrew edition of Sapiens, which Daniel wants in English or Hebrew (the README's TRADE example)
+    assert [m.title for m, _ in trades.find_matches(noa, daniel)] == ["קיצור תולדות האנושות"]
+    # Daniel's Throne of Glass box contains Crown of Midnight, on Maya's wishlist
     matches = trades.find_matches(daniel, maya)
     assert any(d["in_bundle"] for _, d in matches)
 
@@ -68,7 +97,7 @@ def test_demo_chats_wait_at_different_trade_steps():
     states = {(t.buyer.display_name, t.seller.display_name): t for t in TradeRequest.objects.all()}
     noa_daniel = states[("Noa", "Daniel")]
     assert noa_daniel.status == TradeRequest.Status.AWAITING_BUYER
-    assert noa_daniel.selected_listing.title == "Dune"
+    assert noa_daniel.selected_listing.title == "קיצור תולדות האנושות"
     assert states[("Daniel", "Maya")].status == TradeRequest.Status.MATCHING
     assert states[("Alex", "Maya")].status == TradeRequest.Status.PENDING
     # a demo trade can be finished by a visitor: Noa approves
@@ -100,4 +129,4 @@ def test_auto_seed_only_on_the_demo_site(settings):
     assert not User.objects.exists() and not Listing.objects.exists()
     settings.DEMO_MODE = True
     call_command("seed_demo", "--auto")
-    assert User.objects.filter(email__endswith="@demo.bookbazz.app").count() == 4
+    assert User.objects.filter(email__endswith="@demo.bookbazz.app").count() == 8

@@ -1,5 +1,5 @@
 /**
- * Finds the four straight sides of a book in a photo. No browser needed.
+ * Finds the four straight sides of a book, or of every book, in a photo. No browser needed.
  *
  * The model in worker.js picks what catches the eye, which can be a drawing on the cover instead of the book. So we look
  * for long straight lines (a Hough transform), try every four of them that make a book-like shape around what the model
@@ -8,7 +8,6 @@
 const DEGREES = 180;
 const cos = Float64Array.from({ length: DEGREES }, (_, t) => Math.cos((t * Math.PI) / DEGREES));
 const sin = Float64Array.from({ length: DEGREES }, (_, t) => Math.sin((t * Math.PI) / DEGREES));
-const LINES = 22; // in each direction
 const STEPS = 48; // points checked along each side
 const MIN_SIDE = 0.65; // the part of every side that must lie on an edge
 
@@ -19,21 +18,14 @@ const MIN_SIDE = 0.65; // the part of every side that must lie on an edge
  */
 export function findCover({ pixels, w, h, likely, size }) {
   const edges = findEdges(pixels, w, h);
-  const lines = strongLines(edges, w, h);
+  const lines = strongLines(edges, w, h, { most: 22, votes: 0.1 });
   const pairs = facingPairs(lines, w, h);
   const picked = [];
   for (let y = 0; y < size; y += 11)
     for (let x = 0; x < size; x += 11)
       if (likely[y * size + x] > 0.5) picked.push([((x + 0.5) / size) * w, ((y + 0.5) / size) * h]);
 
-  // many shapes share a side, so each one is measured once: the line and the two lines that cut it
-  const measured = new Map();
-  const measure = (line, cut1, cut2, from, to) => {
-    const key = (line.id * lines.length + Math.min(cut1.id, cut2.id)) * lines.length + Math.max(cut1.id, cut2.id);
-    if (!measured.has(key)) measured.set(key, checkSide(edges, w, h, from, to));
-    return measured.get(key);
-  };
-
+  const measure = sideMeasurer(edges, w, h, lines);
   let best = null;
   for (let i = 0; i < pairs.length; i++)
     for (let j = i + 1; j < pairs.length; j++) {
@@ -45,13 +37,7 @@ export function findCover({ pixels, w, h, likely, size }) {
       if (corners.some(([x, y]) => x < -3 || y < -3 || x > w + 3 || y > h + 3)) continue;
       const area = areaOf(corners) / (w * h);
       if (area < 0.06 || area > 0.97) continue;
-      const [ac, ad, bd, bc] = corners;
-      const sides = [
-        measure(a, c, d, ac, ad),
-        measure(d, a, b, ad, bd),
-        measure(b, c, d, bd, bc),
-        measure(c, a, b, bc, ac),
-      ];
+      const sides = fourSides(measure, a, b, c, d, corners);
       if (sides.some((side) => side.follows < MIN_SIDE)) continue;
       const covers = picked.length ? picked.filter((p) => isInside(corners, p)).length / picked.length : 1;
       if (covers < 0.9) continue;
@@ -69,6 +55,114 @@ export function findCover({ pixels, w, h, likely, size }) {
     }
   return best && sharpen(edges, w, h, best.corners).map(([x, y]) => [x / w, y / h]);
 }
+
+/**
+ * The same for a photo of several books next to each other: the four corners of each one, so what lies between them isn't
+ * cut out with them. null when the books found aren't (almost) everything the model sees.
+ */
+export function findBooks({ pixels, w, h, likely, size }) {
+  const edges = findEdges(pixels, w, h);
+  const lines = strongLines(edges, w, h, { most: 44, votes: 0.06 });
+  const pairs = facingPairs(lines, w, h);
+  const measure = sideMeasurer(edges, w, h, lines);
+  let shapes = [];
+  for (let i = 0; i < pairs.length; i++)
+    for (let j = i + 1; j < pairs.length; j++) {
+      const [a, b, turn1] = pairs[i];
+      const [c, d, turn2] = pairs[j];
+      const angle = Math.abs(turn1 - turn2) % DEGREES;
+      if (Math.min(angle, DEGREES - angle) < 72) continue;
+      const corners = [crossing(a, c), crossing(a, d), crossing(b, d), crossing(b, c)];
+      if (corners.some(([x, y]) => x < -3 || y < -3 || x > w + 3 || y > h + 3)) continue;
+      const area = areaOf(corners) / (w * h);
+      if (area < 0.03 || area > 0.6) continue;
+      const long = (k) => Math.hypot(...[0, 1].map((n) => corners[k][n] - corners[(k + 1) % 4][n]));
+      const ratio = (long(0) + long(2)) / (long(1) + long(3));
+      if (Math.max(ratio, 1 / ratio) < 1.15 || Math.max(ratio, 1 / ratio) > 1.95) continue; // not the shape of a book
+      const sides = fourSides(measure, a, b, c, d, corners);
+      const weakest = Math.min(...sides.map((side) => side.follows));
+      if (weakest < 0.7) continue;
+      const mean = (name) => sides.reduce((sum, side) => sum + side[name], 0) / 4;
+      const score =
+        0.8 * mean("follows") + 0.5 * weakest + 0.5 * mean("strength") - mean("goesOn") + 0.6 * Math.sqrt(area);
+      shapes.push({ corners, area, weakest, score });
+    }
+  shapes = shapes.sort((x, y) => y.score - x.score).slice(0, 6000);
+
+  // a grid of points over the photo, to see which shapes overlap and how much they cover
+  const grid = [];
+  for (let y = 3; y < h; y += 6)
+    for (let x = 3; x < w; x += 6)
+      grid.push({ x, y, seen: likely[Math.floor((y / h) * size) * size + Math.floor((x / w) * size)] > 0.5 });
+
+  let books = pickApart(shapes, grid, { most: 12, overlap: 0.12 });
+  // A row of books side by side also has four straight sides: take the books in it instead, when they fill it.
+  if (books.length > 1)
+    books = books.flatMap((row) => {
+      const smaller = shapes.filter((s) => s.area < 0.65 * row.area && s.area > 0.2 * row.area && s.weakest >= 0.75);
+      const inRow = pickApart(smaller, grid, { most: 5, overlap: 0.08, within: new Set(row.points) });
+      const filled = new Set(inRow.flatMap((s) => s.points));
+      return inRow.length > 1 && row.points.filter((p) => filled.has(p)).length > 0.9 * row.points.length
+        ? inRow
+        : [row];
+    });
+
+  const covered = new Set(books.flatMap((s) => s.points));
+  const seen = grid.map((point, i) => (point.seen ? i : -1)).filter((i) => i >= 0);
+  if (!books.length || seen.filter((i) => covered.has(i)).length < 0.93 * seen.length) return null;
+  return books.map((s) => sharpen(edges, w, h, s.corners).map(([x, y]) => [x / w, y / h]));
+}
+
+/** The best shapes that don't lie on each other (and lie in `within`, if given). */
+function pickApart(shapes, grid, { most, overlap, within }) {
+  const taken = new Uint8Array(grid.length);
+  const picked = [];
+  for (const shape of shapes) {
+    // quick first look: most shapes lie on one that was picked already
+    const middle = [0, 1].map((n) => shape.corners.reduce((sum, c) => sum + c[n], 0) / 4);
+    if (picked.some((other) => isInside(other.corners, middle, 0))) continue;
+    if (!shape.points) {
+      shape.points = pointsIn(shape.corners, grid);
+      shape.seen = shape.points.filter((i) => grid[i].seen).length;
+    }
+    const all = shape.points.length;
+    if (!all || shape.seen < 0.6 * all) continue;
+    if (shape.points.filter((i) => taken[i]).length > overlap * all) continue;
+    if (within && shape.points.filter((i) => within.has(i)).length < 0.85 * all) continue;
+    for (const i of shape.points) taken[i] = 1;
+    picked.push(shape);
+    if (picked.length === most) break;
+  }
+  return picked;
+}
+
+function pointsIn(corners, grid) {
+  const [xs, ys] = [0, 1].map((n) => corners.map((c) => c[n]));
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const found = [];
+  grid.forEach((p, i) => {
+    if (p.x < left || p.x > right || p.y < top || p.y > bottom) return;
+    if (isInside(corners, [p.x, p.y], 0)) found.push(i);
+  });
+  return found;
+}
+
+/** Many shapes share a side, so each one is measured once: the line and the two lines that cut it. */
+function sideMeasurer(edges, w, h, lines) {
+  const measured = new Map();
+  return (line, cut1, cut2, from, to) => {
+    const key = (line.id * lines.length + Math.min(cut1.id, cut2.id)) * lines.length + Math.max(cut1.id, cut2.id);
+    if (!measured.has(key)) measured.set(key, checkSide(edges, w, h, from, to));
+    return measured.get(key);
+  };
+}
+
+const fourSides = (measure, a, b, c, d, [ac, ad, bd, bc]) => [
+  measure(a, c, d, ac, ad),
+  measure(d, a, b, ad, bd),
+  measure(b, c, d, bd, bc),
+  measure(c, a, b, bc, ac),
+];
 
 /** How fast the colour changes at every point, and in which direction (Sobel, the strongest of the three colours). */
 function findEdges(pixels, w, h) {
@@ -98,8 +192,11 @@ function findEdges(pixels, w, h) {
   return { gx, gy, size, strong: Math.max(60, sorted[Math.floor(sorted.length * 0.97)]) };
 }
 
-/** Every edge point votes for the lines through it: the lines with the most votes, { t: direction, r: distance }. */
-function strongLines({ gx, gy, size, strong }, w, h) {
+/**
+ * Every edge point votes for the lines through it -> the lines with the most votes, { t: direction, r: distance }.
+ * most: how many in each direction; votes: how many a line needs, as a part of the short side of the photo.
+ */
+function strongLines({ gx, gy, size, strong }, w, h, { most, votes: needed }) {
   const far = Math.ceil(Math.hypot(w, h));
   const votes = new Float32Array(DEGREES * 2 * far);
   for (let y = 1; y < h - 1; y++)
@@ -115,15 +212,15 @@ function strongLines({ gx, gy, size, strong }, w, h) {
     }
 
   const order = [];
-  for (let i = 0; i < votes.length; i++) if (votes[i] > 0.1 * Math.min(w, h)) order.push(i);
+  for (let i = 0; i < votes.length; i++) if (votes[i] > needed * Math.min(w, h)) order.push(i);
   order.sort((a, b) => votes[b] - votes[a]);
   const lines = [];
   const counts = [0, 0];
   for (const i of order) {
     const line = { t: Math.floor(i / (2 * far)), r: (i % (2 * far)) - far };
     const flat = line.t > 45 && line.t < 135 ? 1 : 0;
-    if (counts[flat] >= LINES) {
-      if (counts[1 - flat] >= LINES) break;
+    if (counts[flat] >= most) {
+      if (counts[1 - flat] >= most) break;
       continue;
     }
     if (lines.some((other) => apart(other, line).angle <= 5 && gapBetween(other, line, w, h) < 5)) continue;
@@ -254,14 +351,14 @@ function areaOf(corners) {
   return Math.abs(sum) / 2;
 }
 
-/** Inside the shape, or at most 4 points outside it. */
-function isInside(corners, [x, y]) {
+/** Inside the shape, or at most `near` points outside it. */
+function isInside(corners, [x, y], near = 4) {
   let [left, right] = [false, false];
   corners.forEach(([ax, ay], i) => {
     const [bx, by] = corners[(i + 1) % 4];
     const side = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / (Math.hypot(bx - ax, by - ay) || 1);
-    if (side > 4) left = true;
-    if (side < -4) right = true;
+    if (side > near) left = true;
+    if (side < -near) right = true;
   });
   return !(left && right);
 }

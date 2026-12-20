@@ -9,21 +9,42 @@ export const boxCorners = ({ left, top, right, bottom }) => [
   [left, bottom],
 ];
 
-/** The book is what lies between these four corners (parts 0-1 of the photo). */
-export function cutCorners(corners) {
-  const [cx, cy] = [0, 1].map((k) => corners.reduce((sum, c) => sum + c[k], 0) / 4);
-  const around = [...corners].sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
-  const outline = shrink(around, 0.002);
-  const [xs, ys] = [0, 1].map((k) => outline.map((c) => c[k]));
+/** The model's guess with more points: from x from numbers -> to x to, smooth in between. */
+export function enlarge(likely, from, to) {
+  const place = (i) => Math.min(from - 1, Math.max(0, ((i + 0.5) * from) / to - 0.5));
+  const result = new Float32Array(to * to);
+  for (let y = 0; y < to; y++) {
+    const top = Math.floor(place(y));
+    const below = Math.min(from - 1, top + 1);
+    const down = place(y) - top;
+    for (let x = 0; x < to; x++) {
+      const left = Math.floor(place(x));
+      const right = Math.min(from - 1, left + 1);
+      const across = place(x) - left;
+      const row = (r) => likely[r * from + left] * (1 - across) + likely[r * from + right] * across;
+      result[y * to + x] = row(top) * (1 - down) + row(below) * down;
+    }
+  }
+  return result;
+}
+
+/** Every book is what lies between its four corners (parts 0-1 of the photo). */
+export function cutCorners(books) {
+  const outlines = books.map((corners) => {
+    const [cx, cy] = [0, 1].map((k) => corners.reduce((sum, c) => sum + c[k], 0) / 4);
+    const around = [...corners].sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+    return shrink(around, 0.002);
+  });
+  const [xs, ys] = [0, 1].map((k) => outlines.flat().map((c) => c[k]));
   const box = { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
-  return { box, outline };
+  return { box, outlines };
 }
 
 /**
- * -> { box, outline, corners? } for a closed book: its outline is convex, so a convex outline gives straight, clean edges
+ * -> { box, outlines, corners? } for a closed book: its outline is convex, so a convex outline gives straight, clean edges
  *    { box, alpha }   for other shapes (an open book, several books): how solid each point is
  *    { problem: "unclear" | "fills" }
- * box and outline are parts (0-1) of the searched area.
+ * box and outlines are parts (0-1) of the searched area.
  */
 export function cutOut(likely) {
   const on = new Uint8Array(SIZE * SIZE);
@@ -70,7 +91,11 @@ export function cutOut(likely) {
     const ys = outline.map((p) => p[1]);
     const [left, top] = part([Math.min(...xs), Math.min(...ys)]);
     const [right, bottom] = part([Math.max(...xs), Math.max(...ys)]);
-    return { box: { left, top, right, bottom }, outline: shrink(outline, 0.6).map(part), corners: corners?.map(part) };
+    return {
+      box: { left, top, right, bottom },
+      outlines: [shrink(outline, 0.6).map(part)],
+      corners: corners?.map(part),
+    };
   }
   const alpha = new Float32Array(on.length);
   for (let i = 0; i < on.length; i++) {

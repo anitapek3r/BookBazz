@@ -15,6 +15,10 @@ import { rotatePhoto } from "../lib/rotatePhoto";
 const IsbnScanner = lazy(() => import("../components/IsbnScanner"));
 const BackgroundPicker = lazy(() => import("../components/BackgroundPicker"));
 
+/** Start on the photos already, so the background window opens with the book cut out. Nothing to say if it fails. */
+const getBackgroundsReady = (photos) =>
+  import("../background").then((background) => background.getReady(photos)).catch(() => {});
+
 const MAX_PHOTOS = 10;
 const MAX_MB = 5;
 const EMPTY = {
@@ -99,6 +103,7 @@ export default function ListingForm() {
           owner: l.owner,
         });
         setSavedPhotos(l.photos);
+        if (l.library === "SELL") getBackgroundsReady([]);
       })
       .catch(() => setMissing(true))
       .finally(() => setLoading(false));
@@ -188,6 +193,7 @@ export default function ListingForm() {
     setError("");
     if (!editing) {
       setNewPhotos((p) => [...p, ...files.map((file) => newPhoto(file))]);
+      if (!wishlist) getBackgroundsReady(files);
       return;
     }
     // editing: upload right away
@@ -258,6 +264,7 @@ export default function ListingForm() {
         const turned = { ...photo, degrees, file, source: null, url: URL.createObjectURL(file) };
         setNewPhotos((p) => p.map((other) => (other.id === photo.id ? turned : other)));
         URL.revokeObjectURL(photo.url);
+        if (!wishlist) getBackgroundsReady([file]);
       }
     } catch (err) {
       setError(errorMessage(err, t("Couldn't rotate this photo.")));

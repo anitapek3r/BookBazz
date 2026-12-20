@@ -381,8 +381,7 @@ export default {
   "My own photo": "התמונה שלי",
   "How the photo will look": "איך התמונה תיראה",
   "Cutting out the book…": "גוזרים את הספר…",
-  "Cutting out the book can take about 10 seconds, and a little longer the first time.":
-    "גזירת הספר יכולה לקחת כ־10 שניות, ובפעם הראשונה קצת יותר.",
+  "This takes a few seconds, and a little longer the first time.": "זה לוקח כמה שניות, ובפעם הראשונה קצת יותר.",
   "Check that the whole book is there. Buyers should see its real condition.":
     "כדאי לוודא שרואים את הספר כולו. קונים צריכים לראות את המצב האמיתי שלו.",
   "Use this photo": "שימוש בתמונה הזו",
@@ -394,6 +393,10 @@ export default {
   "Mark the corners": "סימון הפינות",
   "Cut it wrong? Fix the corners": "הגזירה לא טובה? תיקון הפינות",
   "Drag each circle to a corner of the book.": "יש לגרור כל עיגול לפינה של הספר.",
+  "Drag each circle to a corner of the book. Press another book to move its corners.":
+    "יש לגרור כל עיגול לפינה של הספר. לחיצה על ספר אחר מאפשרת להזיז את הפינות שלו.",
+  "Choose book {n}": "בחירת ספר {n}",
+  "Remove this book": "הסרת הספר הזה",
   "Corner {n} of the book: drag it or use the arrow keys": "פינה {n} של הספר: אפשר לגרור או להזיז עם מקשי החיצים",
   "Cut out the book": "גזירת הספר",
   "Your photo": "התמונה שלך",

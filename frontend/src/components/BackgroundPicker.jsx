@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BACKGROUNDS, findBook, putOn, setCorners } from "../background";
+import { BACKGROUNDS, findBooks, putOn, setBooks } from "../background";
 import { N_, translate as t } from "../i18n";
 import CornerEditor from "./CornerEditor";
 import Modal from "./Modal";
@@ -23,10 +23,10 @@ export default function BackgroundPicker({ load, onUse, onClose }) {
   const [own, setOwn] = useState(""); // address of the seller's photo
   const [made, setMade] = useState({}); // background id -> { blob, url }
   const [chosen, setChosen] = useState("white");
-  const [ready, setReady] = useState(false);
+  const [cut, setCut] = useState(0); // how many times the books were cut out; 0 = not yet
   const [problem, setProblem] = useState("");
-  const [corners, setFound] = useState(null); // of the book in the photo, parts 0-1
-  const [marking, setMarking] = useState(null); // the corners while the seller moves them
+  const [books, setFound] = useState(null); // the four corners of each book in the photo, parts 0-1
+  const [marking, setMarking] = useState(null); // the same while the seller moves them
   const [saving, setSaving] = useState(false);
   const job = useRef(null); // { source, urls }
 
@@ -39,11 +39,11 @@ export default function BackgroundPicker({ load, onUse, onClose }) {
       if (!alive) return;
       current.urls.push(URL.createObjectURL(current.source));
       setOwn(current.urls[0]);
-      const result = await findBook(current.source);
+      const result = await findBooks(current.source);
       if (!alive) return;
-      setFound(result.corners);
+      setFound(result.books);
       if (result.problem) setProblem(result.problem);
-      else setReady(true);
+      else setCut(1);
     })().catch(() => alive && setProblem("failed"));
     return () => {
       alive = false;
@@ -53,32 +53,45 @@ export default function BackgroundPicker({ load, onUse, onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // make the picture for the chosen background, the first time it's chosen
-  const missing = ready && chosen !== ORIGINAL && !made[chosen];
-  useEffect(() => {
-    if (!missing) return;
+  /** Makes the picture for a background. -> a function that stops waiting for it */
+  function make(id, { later, onProblem }) {
     const current = job.current;
     let alive = true;
-    putOn(BACKGROUNDS.find((b) => b.id === chosen)).then((result) => {
+    const background = BACKGROUNDS.find((b) => b.id === id);
+    putOn(current.source, background, { later }).then((result) => {
       if (!alive || job.current !== current) return;
-      if (result.problem) return setProblem(result.problem);
+      if (result.problem) return onProblem?.(result.problem);
       const url = URL.createObjectURL(result.photo);
       current.urls.push(url);
-      setMade((m) => ({ ...m, [chosen]: { blob: result.photo, url } }));
+      setMade((m) => (m[id] ? m : { ...m, [id]: { blob: result.photo, url } }));
     });
     return () => {
       alive = false;
     };
-  }, [missing, chosen]);
+  }
+
+  // the chosen background first
+  const missing = cut > 0 && chosen !== ORIGINAL && !made[chosen];
+  useEffect(() => {
+    if (!missing) return;
+    return make(chosen, { onProblem: setProblem });
+  }, [missing, chosen, cut]);
+
+  // and the others after it, so choosing another one shows it at once
+  useEffect(() => {
+    if (!cut) return;
+    const stops = BACKGROUNDS.filter((b) => b.id !== "white").map((b) => make(b.id, { later: true }));
+    return () => stops.forEach((stop) => stop());
+  }, [cut]);
 
   async function cutAgain() {
-    const result = await setCorners(marking);
+    const result = await setBooks(job.current.source, marking);
     if (result.problem) return setProblem(result.problem);
     setFound(marking);
     setMarking(null);
     setMade({});
     setProblem("");
-    setReady(true);
+    setCut((n) => n + 1);
     if (chosen === ORIGINAL) setChosen("white");
   }
 
@@ -92,8 +105,7 @@ export default function BackgroundPicker({ load, onUse, onClose }) {
   if (marking)
     return (
       <Modal open wide onClose={onClose} title={t("Mark the corners of the book")}>
-        <p className="hint corner-hint">{t("Drag each circle to a corner of the book.")}</p>
-        <CornerEditor photo={own} corners={marking} onChange={setMarking} />
+        <CornerEditor photo={own} books={marking} onChange={setMarking} />
         <div className="form-actions">
           <button type="button" className="btn" onClick={() => setMarking(null)}>
             {t("Back")}
@@ -148,13 +160,13 @@ export default function BackgroundPicker({ load, onUse, onClose }) {
           )}
           {!problem && (
             <p className="hint" role="status">
-              {ready
+              {cut
                 ? t("Check that the whole book is there. Buyers should see its real condition.")
-                : t("Cutting out the book can take about 10 seconds, and a little longer the first time.")}
+                : t("This takes a few seconds, and a little longer the first time.")}
             </p>
           )}
-          {corners && (
-            <button type="button" className="btn btn-small" onClick={() => setMarking(corners)} disabled={saving}>
+          {books && (
+            <button type="button" className="btn btn-small" onClick={() => setMarking(books)} disabled={saving}>
               {problem ? t("Mark the corners") : t("Cut it wrong? Fix the corners")}
             </button>
           )}

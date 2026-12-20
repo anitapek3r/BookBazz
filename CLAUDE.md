@@ -116,9 +116,12 @@ bookbazz/
     the book out and puts it on white or one of the owner's four pictures (wood, marble, blue linen, stone), with a
     preview; "My own photo" keeps it as it is. Runs in the browser (`src/background/`: U²-Net "u2netp" model with
     `onnxruntime-web` in a Web Worker, about 8 MB on first use), so it's free and no outside service gets the photo.
+    Fast because: the model gets a 192px copy (3x faster than 320, same cuts on all demo photos; 320 only when its own
+    shape is used), the work starts when a photo is added (`getReady`), and all backgrounds are made in advance.
     The model alone picked drawings on a cover instead of the book, so `edges.js` looks for the book's four straight
-    sides around what the model saw (Hough lines); `shape.js` uses the model's shape only when there are none (open book,
-    several books). Wrong cut → "Fix the corners" (`CornerEditor.jsx`): the seller drags the four corners.
+    sides around what the model saw (Hough lines; `findBooks` finds each book in a photo of several); `shape.js` uses the model's shape only when there are none (e.g. an
+    open book). Wrong cut → "Fix the corners" (`CornerEditor.jsx`): the seller drags the four corners of each book, adds
+    or removes one.
   - **Wishlist**: only **cover, Title, Author, Genre(s), Language(s)**. One or more languages (chips); each extra language
     has its own optional Title + Author (`components/WishLanguages.jsx`; empty = the main ones). The cover is **chosen** from Open Library: typing the
     title (+ author) lists covers (`CoverPicker.jsx` → `GET /api/covers/search/`), click one; or upload your own photo.

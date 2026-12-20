@@ -367,6 +367,39 @@ export default {
   "Taken from the book's description. Edit it as you like.": "נלקח מתיאור הספר. אפשר לערוך כרצונך.",
   "“{name}” is bigger than {mb} MB.": "“{name}” גדול מ־{mb} MB.",
   "A listing can have at most {max} photos.": "אפשר להעלות עד {max} תמונות למודעה.",
+  Background: "רקע",
+  "Change the background": "החלפת הרקע",
+  "Change the background of photo {n}": "החלפת הרקע של תמונה {n}",
+  "Press Background to put the book on white, wood, marble, linen or stone.":
+    "בלחיצה על ״רקע״ אפשר להניח את הספר על לבן, עץ, שיש, בד או אבן.",
+  "Put the book on": "הנחת הספר על",
+  White: "לבן",
+  Wood: "עץ",
+  Marble: "שיש",
+  "Blue linen": "בד כחול",
+  Stone: "אבן",
+  "My own photo": "התמונה שלי",
+  "How the photo will look": "איך התמונה תיראה",
+  "Cutting out the book…": "גוזרים את הספר…",
+  "Cutting out the book can take about 10 seconds, and a little longer the first time.":
+    "גזירת הספר יכולה לקחת כ־10 שניות, ובפעם הראשונה קצת יותר.",
+  "Check that the whole book is there. Buyers should see its real condition.":
+    "כדאי לוודא שרואים את הספר כולו. קונים צריכים לראות את המצב האמיתי שלו.",
+  "Use this photo": "שימוש בתמונה הזו",
+  "The book fills the whole photo, so there is no background to change. If that's wrong, mark the corners of the book yourself.":
+    "הספר ממלא את כל התמונה, ולכן אין רקע להחליף. אם זו טעות, אפשר לסמן לבד את הפינות של הספר.",
+  "We couldn't tell the book from the background. You can mark the corners of the book yourself.":
+    "לא הצלחנו להבדיל בין הספר לרקע. אפשר לסמן לבד את הפינות של הספר.",
+  "Mark the corners of the book": "סימון הפינות של הספר",
+  "Mark the corners": "סימון הפינות",
+  "Cut it wrong? Fix the corners": "הגזירה לא טובה? תיקון הפינות",
+  "Drag each circle to a corner of the book.": "יש לגרור כל עיגול לפינה של הספר.",
+  "Corner {n} of the book: drag it or use the arrow keys": "פינה {n} של הספר: אפשר לגרור או להזיז עם מקשי החיצים",
+  "Cut out the book": "גזירת הספר",
+  "Your photo": "התמונה שלך",
+  Back: "חזרה",
+  "Couldn't change the background of this photo. Your photo hasn't changed.":
+    "לא הצלחנו להחליף את הרקע של התמונה הזו. התמונה שלך לא השתנתה.",
   "Couldn't upload the photo.": "לא הצלחנו להעלות את התמונה.",
   "A book for sale needs at least one photo. Add another before removing this one.":
     "לספר למכירה צריכה להיות לפחות תמונה אחת. יש להוסיף תמונה אחרת לפני שמסירים את זו.",

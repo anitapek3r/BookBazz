@@ -13,6 +13,7 @@ import { rotatePhoto } from "../lib/rotatePhoto";
 
 // The barcode library is big (~370 KB): only download it when someone opens the scanner.
 const IsbnScanner = lazy(() => import("../components/IsbnScanner"));
+const BackgroundPicker = lazy(() => import("../components/BackgroundPicker"));
 
 const MAX_PHOTOS = 10;
 const MAX_MB = 5;
@@ -55,6 +56,7 @@ export default function ListingForm() {
   const [genres, setGenres] = useState([]);
   const [newPhotos, setNewPhotos] = useState([]); // [{id, original, degrees, file, url}] — adding
   const [savedPhotos, setSavedPhotos] = useState([]); // [{id, image}] — editing
+  const [backgroundOf, setBackgroundOf] = useState(null); // index of the photo in the background window
   const [loading, setLoading] = useState(editing);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState("");
@@ -233,7 +235,7 @@ export default function ListingForm() {
     setBusy(true);
     try {
       const { data } = await api.post(`/listings/${id}/photos/${savedPhotos[index].id}/cover/`);
-      setSavedPhotos(data);
+      setSavedPhotos((p) => data.map((photo) => ({ source: p.find((o) => o.id === photo.id)?.source, ...photo })));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -250,10 +252,10 @@ export default function ListingForm() {
         const { data } = await api.post(`/listings/${id}/photos/${savedPhotos[index].id}/rotate/`);
         setSavedPhotos((p) => p.map((photo) => (photo.id === data.id ? data : photo)));
       } else {
-        const photo = newPhotos[index];
+        const photo = newPhotos[index]; // turned: the photo from before the new background no longer fits it
         const degrees = (photo.degrees + 90) % 360;
         const file = await rotatePhoto(photo.original, degrees);
-        const turned = { ...photo, degrees, file, url: URL.createObjectURL(file) };
+        const turned = { ...photo, degrees, file, source: null, url: URL.createObjectURL(file) };
         setNewPhotos((p) => p.map((other) => (other.id === photo.id ? turned : other)));
         URL.revokeObjectURL(photo.url);
       }
@@ -262,6 +264,37 @@ export default function ListingForm() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** The photo for the background window: the one from before an earlier change, so nothing is cut out twice. */
+  async function photoForBackground(index) {
+    const photo = editing ? savedPhotos[index] : newPhotos[index];
+    if (photo.source) return photo.source;
+    if (!editing) return photo.file;
+    // not from the browser's cache: that copy may lack the permission to be read by a script
+    const res = await fetch(mediaUrl(photo.image), { cache: "reload" });
+    if (!res.ok) throw new Error(`photo ${res.status}`);
+    return res.blob();
+  }
+
+  async function replacePhoto(index, blob, source) {
+    const file = new File([blob], "book.jpg", { type: blob.type });
+    const swap = (changes) => (photos) => photos.map((p, i) => (i === index ? { ...p, ...changes } : p));
+    setError("");
+    try {
+      if (editing) {
+        const data = new FormData();
+        data.append("image", file);
+        const res = await api.patch(`/listings/${id}/photos/${savedPhotos[index].id}/`, data);
+        setSavedPhotos(swap({ ...res.data, source }));
+      } else {
+        URL.revokeObjectURL(newPhotos[index].url);
+        setNewPhotos(swap({ file, original: file, degrees: 0, source, url: URL.createObjectURL(file) }));
+      }
+    } catch (err) {
+      setError(errorMessage(err, t("Couldn't upload the photo.")));
+    }
+    setBackgroundOf(null);
   }
 
   // ---------------------------------------------------------------- submit
@@ -640,44 +673,58 @@ export default function ListingForm() {
                   max: MAX_PHOTOS,
                   mb: MAX_MB,
                 })}
+            {!wishlist && ` ${t("Press Background to put the book on white, wood, marble, linen or stone.")}`}
           </p>
           <div className="photo-grid">
             {photos.map((p, i) => (
-              <figure key={p.key} className="photo-tile">
-                <img src={p.url} alt={t("Photo {n}", { n: i + 1 })} />
-                {i === 0 ? (
-                  <figcaption className="tag">{t("Cover")}</figcaption>
-                ) : (
+              <div key={p.key} className="photo-item">
+                <figure className="photo-tile">
+                  <img src={p.url} alt={t("Photo {n}", { n: i + 1 })} />
+                  {i === 0 ? (
+                    <figcaption className="tag">{t("Cover")}</figcaption>
+                  ) : (
+                    <button
+                      type="button"
+                      className="photo-cover"
+                      aria-label={t("Make photo {n} the cover", { n: i + 1 })}
+                      onClick={() => makeCover(i)}
+                      disabled={busy}
+                    >
+                      {t("Set as cover")}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="photo-cover"
-                    aria-label={t("Make photo {n} the cover", { n: i + 1 })}
-                    onClick={() => makeCover(i)}
+                    className="photo-tool photo-rotate"
+                    aria-label={t("Rotate photo {n}", { n: i + 1 })}
+                    title={t("Rotate")}
+                    onClick={() => rotate(i)}
                     disabled={busy}
                   >
-                    {t("Set as cover")}
+                    <Icon name="rotate" size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="photo-tool photo-remove"
+                    aria-label={t("Remove photo {n}", { n: i + 1 })}
+                    onClick={() => removePhoto(i)}
+                    disabled={busy}
+                  >
+                    <Icon name="close" size={16} />
+                  </button>
+                </figure>
+                {!wishlist && (
+                  <button
+                    type="button"
+                    className="btn btn-small photo-background"
+                    aria-label={t("Change the background of photo {n}", { n: i + 1 })}
+                    onClick={() => setBackgroundOf(i)}
+                    disabled={busy}
+                  >
+                    {t("Background")}
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="photo-tool photo-rotate"
-                  aria-label={t("Rotate photo {n}", { n: i + 1 })}
-                  title={t("Rotate")}
-                  onClick={() => rotate(i)}
-                  disabled={busy}
-                >
-                  <Icon name="rotate" size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="photo-tool photo-remove"
-                  aria-label={t("Remove photo {n}", { n: i + 1 })}
-                  onClick={() => removePhoto(i)}
-                  disabled={busy}
-                >
-                  <Icon name="close" size={16} />
-                </button>
-              </figure>
+              </div>
             ))}
             {photoCount < MAX_PHOTOS && (
               <label className="photo-add">
@@ -698,6 +745,16 @@ export default function ListingForm() {
           </button>
         </div>
       </form>
+
+      {backgroundOf !== null && (
+        <Suspense fallback={null}>
+          <BackgroundPicker
+            load={() => photoForBackground(backgroundOf)}
+            onUse={(blob, source) => replacePhoto(backgroundOf, blob, source)}
+            onClose={() => setBackgroundOf(null)}
+          />
+        </Suspense>
+      )}
 
       {scannerOpen && (
         <Suspense fallback={null}>

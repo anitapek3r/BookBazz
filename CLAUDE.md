@@ -112,6 +112,13 @@ bookbazz/
   - **Selling library**: Title, Author, Condition, Language, Genre(s), Price, Photos (**min 1, max 10**); optional Details.
   - **Photo buttons** (add + edit): *Set as cover* and *Rotate* (a quarter to the right each press). New photos are
     turned in the browser (`lib/rotatePhoto.js`, always from the original), saved ones on the server.
+  - **Background** button under each photo of a book for sale (optional, not for the wishlist): `BackgroundPicker.jsx` cuts
+    the book out and puts it on white or one of the owner's four pictures (wood, marble, blue linen, stone), with a
+    preview; "My own photo" keeps it as it is. Runs in the browser (`src/background/`: U²-Net "u2netp" model with
+    `onnxruntime-web` in a Web Worker, about 8 MB on first use), so it's free and no outside service gets the photo.
+    The model alone picked drawings on a cover instead of the book, so `edges.js` looks for the book's four straight
+    sides around what the model saw (Hough lines); `shape.js` uses the model's shape only when there are none (open book,
+    several books). Wrong cut → "Fix the corners" (`CornerEditor.jsx`): the seller drags the four corners.
   - **Wishlist**: only **cover, Title, Author, Genre(s), Language(s)**. One or more languages (chips); each extra language
     has its own optional Title + Author (`components/WishLanguages.jsx`; empty = the main ones). The cover is **chosen** from Open Library: typing the
     title (+ author) lists covers (`CoverPicker.jsx` → `GET /api/covers/search/`), click one; or upload your own photo.
@@ -332,6 +339,7 @@ GET    /api/listings/?library=SELL|BUY&status=&ordering=title|-title|author|-aut
 POST   /api/listings/                            multipart (fields + uploaded_photos[] + bundle_items JSON string)
 POST   /api/listings/{id}/photos/                {image}  (max 10)
 DELETE /api/listings/{id}/photos/{photo_id}/     (min 1 must remain)
+PATCH  /api/listings/{id}/photos/{photo_id}/     {image}  another picture in the same place (new background) -> the photo
 POST   /api/listings/{id}/photos/{photo_id}/cover/    make it the first photo (= cover) -> all photos in order
 POST   /api/listings/{id}/photos/{photo_id}/rotate/   a quarter to the right, saved as a new file -> the photo
 GET    /api/listings/{id}/
@@ -442,6 +450,8 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-20: owner — **change the background of a sale photo**: white or the owner's four pictures
+  (`design/books background/`, small copies in `frontend/src/background/pictures/`).
 - 2026-12-20: owner — **the demo sells 62 real books with the owner's photos** (`books/demo_books.py`, photos resized into
   `books/demo_photos/`, named person<n>_book<n>_<n>.jpg = which of the 8 demo readers sells it). The old demo books with
   drawn covers are gone: `seed_demo` rebuilds the demo readers once on a database that still has them (other people's

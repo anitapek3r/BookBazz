@@ -45,6 +45,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 | GET | `/api/listings/<id>/` | Bearer | One listing (mine, or anyone's active listing) |
 | PATCH / DELETE | `/api/listings/<id>/` | Owner | Edit / delete my listing |
 | POST | `/api/listings/<id>/photos/` | Owner | Add a photo (field `image`, max 10 per listing) |
+| PATCH | `/api/listings/<id>/photos/<photo_id>/` | Owner | Put another picture in its place (field `image`, e.g. a new background) → the photo |
 | DELETE | `/api/listings/<id>/photos/<photo_id>/` | Owner | Remove a photo (min 1 must stay) |
 | POST | `/api/listings/<id>/photos/<photo_id>/cover/` | Owner | Make it the cover → all photos in their new order |
 | POST | `/api/listings/<id>/photos/<photo_id>/rotate/` | Owner | Turn it a quarter to the right → the photo (new `image` address) |

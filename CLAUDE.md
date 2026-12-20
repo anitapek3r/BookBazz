@@ -437,9 +437,10 @@ Market shows only `library=SELL, status=ACTIVE`.
 - **Sold / Bought is manual only.** Nothing (not a confirmed trade, not a chat) changes a listing's status
   automatically — the deal may still be cancelled. Only the listing's owner presses **Sold** / **Bought**
   on their own listing and enters the final price.
-- Market pagination: `PageNumberPagination`, `page_size = 28`. Frontend `Pagination.jsx`: ← Previous, page numbers
-  (first, last, and a window of 5 that follows the current page, "…" for gaps: `1 2 3 4 5 … 10`, `1 … 4 5 6 7 8 … 10`),
-  Next →; shown whenever a list has items.
+- Market pagination: `PageNumberPagination`, `page_size = 28`. Frontend `Pagination.jsx` (owner, 2026-12-20): plain
+  numbers in a row, ‹ › arrows at the ends, page numbers between (first, last, and the pages next to the current one, "…" for gaps,
+  always 7 places: `1 2 3 4 5 … 10`, `1 … 5 6 7 … 10`), the current page green; shown whenever a list
+  has items.
 - Gender: only for Hebrew grammar (section 4.8); never a slash form like "את/ה".
 - Hebrew text: render user content with `dir="auto"` so Hebrew titles display right-to-left (translated texts — UI,
   trade notes written from an event, Bazz — follow the page direction instead; see 4.8).
@@ -693,7 +694,7 @@ npm run dev                       # http://localhost:5173
 
 - [x] **Step 1** — Check Git/Python/Node, create public GitHub repo, first push
 - [x] **Step 2** — Django project skeleton, custom User (email login), JWT auth endpoints (register/login/refresh/me), 8 tests, `.gitignore`, README
-- [x] **Step 3** — Books app: Genre (24 seeded via migrations, Manga added in 0009), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
+- [x] **Step 3** — Books app: Genre (24 seeded via migrations, Manga added in 0009, Fiction in 0010), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
   photos (1–10, add/remove endpoints), bundles (`bundle_items` JSON, ≥2), libraries + A–Z sorting; 28 tests (36 total)
 - [x] **Step 4** — `books/services.py`: close (Sold/Bought + final price), reopen (undo), user stats;
   `POST /api/listings/{id}/close/`, `/reopen/`, `GET /api/profile/stats/`; closed listings can't be edited; 14 tests (50 total)

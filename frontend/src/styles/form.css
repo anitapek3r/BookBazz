@@ -128,6 +128,96 @@ fieldset.field legend {
   font-size: var(--t-base);
 }
 
+/* genre tags (components/GenreTags.jsx): the chosen ones in the box on top, the others in the panel below */
+.genre-tags {
+  display: grid;
+  gap: 0.6rem;
+}
+.tags-chosen,
+.tags-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.tags-chosen {
+  min-height: 3.25rem;
+  border: var(--line-control);
+}
+.tags-choices {
+  gap: 0.45rem;
+  padding: 0.55rem;
+  box-shadow: var(--shadow);
+}
+.tags-empty {
+  padding-inline: 0.5rem;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--mint);
+  color: var(--green);
+  font: 500 var(--t-sm) / 1.2 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+button.tag:hover {
+  border-color: var(--mint-line);
+  background: #dcebe3;
+}
+.tag-chosen {
+  padding-block: 0.2rem;
+  padding-inline: 0.8rem 0.2rem;
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--on-green);
+  box-shadow: 0 2px 6px -2px rgba(20, 56, 47, 0.45);
+  cursor: default;
+}
+.tag-chosen button {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--on-green-muted);
+  cursor: pointer;
+}
+.tag-chosen button:hover {
+  background: var(--green-mid);
+  color: var(--on-green);
+}
+.genre-tags :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .tag {
+    min-height: 2.75rem;
+  }
+  .tag-chosen button {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
 /* bundle books */
 .bundle-row {
   display: grid;

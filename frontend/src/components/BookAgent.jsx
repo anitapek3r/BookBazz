@@ -1,4 +1,5 @@
 import Icon from "./Icon";
+import MorphSelect from "./MorphSelect";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
@@ -231,24 +232,16 @@ export default function BookAgent() {
             {step === "genre" && (
               <>
                 <button type="button" className="btn btn-small" onClick={() => chooseGenre(null)}>
-                  Any genre
+                  {t("Any genre")}
                 </button>
-                <select
+                <MorphSelect
                   className="agent-genre-select"
-                  aria-label={t("Choose a genre")}
+                  label={t("Choose a genre")}
                   value=""
-                  onChange={(e) => {
-                    const chosen = genres.find((g) => String(g.id) === e.target.value);
-                    if (chosen) chooseGenre(chosen);
-                  }}
-                >
-                  <option value="">{t("Choose a genre…")}</option>
-                  {sortGenres(genres).map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {genreLabel(g.name)}
-                    </option>
-                  ))}
-                </select>
+                  placeholder={t("Choose a genre…")}
+                  options={sortGenres(genres).map((g) => [g.id, genreLabel(g.name)])}
+                  onChange={(id) => chooseGenre(genres.find((g) => g.id === id))}
+                />
               </>
             )}
             {step === "language" &&

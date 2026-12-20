@@ -7,6 +7,7 @@ import { useT } from "../i18n";
 import { formatDate, formatPrice, languageLabel } from "../lib/labels";
 import { useRealtime } from "../realtime/RealtimeContext";
 import BookCover from "./BookCover";
+import { fillFrom } from "../lib/originFill";
 
 /**
  * Wishlist alerts in the top bar: a bell with the number of new alerts. Opening it lists the books from my wishlist
@@ -108,7 +109,9 @@ export default function AlertsBell() {
       <button
         ref={buttonRef}
         type="button"
-        className="alerts-bell"
+        className="alerts-bell origin-fill"
+        onPointerEnter={fillFrom}
+        onPointerDown={fillFrom}
         aria-expanded={open}
         aria-controls={panelId}
         title={t("Wishlist alerts")}

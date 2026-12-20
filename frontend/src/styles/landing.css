@@ -13,6 +13,8 @@
   --side: clamp(1.5rem, 6vw, 5rem);
   padding: 3rem var(--side) 0;
   overflow: hidden;
+  position: relative;
+  isolation: isolate;
 }
 .landing-hero-inner {
   align-self: center;

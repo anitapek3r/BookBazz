@@ -106,6 +106,9 @@ def match_genres(subjects: list[str], limit: int = MAX_SUGGESTED_GENRES) -> list
             hits.add("Science Fiction")
             text = text.replace("science fiction", "")
         hits.update(name for name, words in GENRE_KEYWORDS.items() if any(w in text for w in words))
+        # Almost every novel has subjects like "Fantasy fiction": Fiction only when nothing more exact is said there.
+        if not hits and "fiction" in text and "non-fiction" not in text and "nonfiction" not in text:
+            hits.add("Fiction")
         for name in hits:
             scores[name] = scores.get(name, 0) + 1
     best = sorted(scores, key=lambda name: (-scores[name], name))[:limit]

@@ -74,6 +74,7 @@ export default {
   Classics: "קלאסיקות",
   "Comics & Graphic Novels": "קומיקס ורומנים גרפיים",
   Manga: "מנגה",
+  Fiction: "סיפורת",
   Cooking: "בישול",
   Fantasy: "פנטזיה",
   "Historical Fiction": "סיפורת היסטורית",
@@ -249,6 +250,8 @@ export default {
   // pickup cities
   "Pickup cities": "ערי איסוף",
   "Remove {city}": "הסרת {city}",
+  "Remove {genre}": "הסרת {genre}",
+  "Choose from the list below": "יש לבחור מהרשימה שלמטה",
   "Add city": "הוספת עיר",
   "Add where buyers can pick up your books, so they find you with “Near a city” in the Market.":
     "כדאי להוסיף איפה אפשר לאסוף ממך ספרים, כדי שימצאו אותך עם “ליד עיר” בשוק.",

@@ -3,10 +3,12 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { errorMessage, mediaUrl } from "../api/client";
 import CoverPicker from "../components/CoverPicker";
+import GenreTags from "../components/GenreTags";
+import MorphSelect from "../components/MorphSelect";
 import Spinner from "../components/Spinner";
 import { chosenLanguages, LanguageChips, OtherLanguages, toggleLanguage } from "../components/WishLanguages";
 import NotFound from "./NotFound";
-import { CONDITIONS, LANGUAGES, conditionLabel, genreLabel, languageLabel, sortGenres } from "../lib/labels";
+import { CONDITIONS, LANGUAGES, conditionLabel, languageLabel } from "../lib/labels";
 import "../styles/form.css";
 import { N_, translate as t } from "../i18n";
 import { rotatePhoto } from "../lib/rotatePhoto";
@@ -566,25 +568,23 @@ export default function ListingForm() {
             <div className="field-row">
               <div className="field">
                 <label htmlFor="condition">{t("Condition")}</label>
-                <select id="condition" name="condition" value={form.condition} onChange={onField}>
-                  <option value="">{t("Choose…")}</option>
-                  {CONDITIONS.map(([v]) => (
-                    <option key={v} value={v}>
-                      {conditionLabel(v)}
-                    </option>
-                  ))}
-                </select>
+                <MorphSelect
+                  id="condition"
+                  value={form.condition}
+                  placeholder={t("Choose…")}
+                  options={CONDITIONS.map(([v]) => [v, conditionLabel(v)])}
+                  onChange={(v) => set("condition", v)}
+                />
               </div>
               <div className="field">
                 <label htmlFor="language">{t("Language")}</label>
-                <select id="language" name="language" value={form.language} onChange={onField}>
-                  <option value="">{t("Choose…")}</option>
-                  {LANGUAGES.map(([v]) => (
-                    <option key={v} value={v}>
-                      {languageLabel(v)}
-                    </option>
-                  ))}
-                </select>
+                <MorphSelect
+                  id="language"
+                  value={form.language}
+                  placeholder={t("Choose…")}
+                  options={LANGUAGES.map(([v]) => [v, languageLabel(v)])}
+                  onChange={(v) => set("language", v)}
+                />
               </div>
               <div className="field">
                 <label htmlFor="price">{t("Price (₪)")}</label>
@@ -604,14 +604,7 @@ export default function ListingForm() {
 
           <fieldset className="field">
             <legend>{t("Genres (choose at least one)")}</legend>
-            <div className="genre-chips">
-              {sortGenres(genres).map((g) => (
-                <label key={g.id} className={`chip ${genreSet.has(g.id) ? "on" : ""}`}>
-                  <input type="checkbox" checked={genreSet.has(g.id)} onChange={() => toggleGenre(g.id)} />
-                  {genreLabel(g.name)}
-                </label>
-              ))}
-            </div>
+            <GenreTags genres={genres} chosen={form.genres} onToggle={toggleGenre} />
           </fieldset>
 
           {!form.is_bundle && !wishlist && (

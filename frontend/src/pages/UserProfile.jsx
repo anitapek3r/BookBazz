@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import MorphSelect from "../components/MorphSelect";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -84,13 +85,12 @@ export default function UserProfile() {
         <label htmlFor="library-sort" className="visually-hidden">
           {t("Sort")}
         </label>
-        <select id="library-sort" value={ordering} onChange={(e) => set({ ordering: e.target.value })}>
-          {LIBRARY_SORTS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {t(label)}
-            </option>
-          ))}
-        </select>
+        <MorphSelect
+          id="library-sort"
+          value={ordering}
+          options={LIBRARY_SORTS.map(([value, label]) => [value, t(label)])}
+          onChange={(v) => set({ ordering: v })}
+        />
       </div>
 
       {!books ? (

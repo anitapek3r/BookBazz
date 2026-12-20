@@ -1,4 +1,6 @@
 import Icon from "../components/Icon";
+import MorphSelect from "../components/MorphSelect";
+import LivingGradient from "../components/LivingGradient";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
@@ -88,6 +90,7 @@ export default function Market() {
   return (
     <div className="page market">
       <div className="market-head">
+        <LivingGradient />
         <div className="market-intro">
           <h1>{t("Book Market")}</h1>
           <p>
@@ -140,17 +143,12 @@ export default function Market() {
           <label htmlFor="market-sort" className="visually-hidden">
             {t("Sort")}
           </label>
-          <select
+          <MorphSelect
             id="market-sort"
             value={params.get("ordering") || "newest"}
-            onChange={(e) => change({ ordering: e.target.value === "newest" ? null : e.target.value })}
-          >
-            {SORTS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {t(label)}
-              </option>
-            ))}
-          </select>
+            options={SORTS.map(([value, label]) => [value, t(label)])}
+            onChange={(v) => change({ ordering: v === "newest" ? null : v })}
+          />
         </div>
       </div>
 
@@ -216,13 +214,12 @@ export default function Market() {
                 <label htmlFor="near-radius" className="visually-hidden">
                   {t("Distance")}
                 </label>
-                <select id="near-radius" value={radius} onChange={(e) => change({ radius_km: e.target.value })}>
-                  {RADII.map((km) => (
-                    <option key={km} value={km}>
-                      {t("Within {km} km", { km })}
-                    </option>
-                  ))}
-                </select>
+                <MorphSelect
+                  id="near-radius"
+                  value={radius}
+                  options={RADII.map((km) => [km, t("Within {km} km", { km })])}
+                  onChange={(km) => change({ radius_km: String(km) })}
+                />
               </>
             ) : (
               <CityPicker

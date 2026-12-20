@@ -15,6 +15,7 @@ const GENRES = [
   "Comics & Graphic Novels",
   "Cooking",
   "Fantasy",
+  "Fiction",
   "Historical Fiction",
   "History",
   "Horror",

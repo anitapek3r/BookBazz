@@ -355,16 +355,11 @@
 }
 .agent-genre-select {
   flex: 1 1 12rem;
-  min-width: 0;
-  padding: 0.35rem 2.3rem 0.35rem 0.6rem;
-  font: inherit;
-  font-size: 0.9rem;
-  border: var(--line-control);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface);
 }
-[dir="rtl"] .agent-genre-select {
-  padding: 0.35rem 0.6rem 0.35rem 2.3rem;
+.agent-genre-select .morph-trigger {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.9rem;
 }
 .agent-choices:empty {
   display: none;

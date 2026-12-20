@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import MorphSelect from "../components/MorphSelect";
 import { Link, useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -9,6 +10,7 @@ import Pagination from "../components/Pagination";
 import { GenderSetting } from "../components/GenderSetting";
 import PickupCities from "../components/PickupCities";
 import Spinner from "../components/Spinner";
+import { fillFrom } from "../lib/originFill";
 import { conditionLabel, formatDate, formatPrice, languageLabel } from "../lib/labels";
 import { LIBRARY_SORTS } from "./UserProfile";
 import profilePic from "../assets/profile-pic.png";
@@ -75,7 +77,12 @@ export default function Profile() {
         <img src={profilePic} alt="" className="profile-pic" />
         <div className="profile-id">
           <h1 dir="auto">{user.display_name}</h1>
-          <Link to="/profile/stats" className="btn btn-small explore-btn">
+          <Link
+            to="/profile/stats"
+            className="btn btn-small explore-btn origin-fill fill-green"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+          >
             {t("Explore My Stats")}
           </Link>
         </div>
@@ -100,21 +107,30 @@ export default function Profile() {
           <label htmlFor="show" className="visually-hidden">
             {t("Show")}
           </label>
-          <select id="show" value={show} onChange={(e) => set({ show: e.target.value })}>
-            <option value="ACTIVE">{library === "SELL" ? t("For sale") : t("Still wanted")}</option>
-            <option value="CLOSED">{library === "SELL" ? t("Sold") : t("Bought")}</option>
-          </select>
+          <MorphSelect
+            id="show"
+            value={show}
+            options={[
+              ["ACTIVE", library === "SELL" ? t("For sale") : t("Still wanted")],
+              ["CLOSED", library === "SELL" ? t("Sold") : t("Bought")],
+            ]}
+            onChange={(v) => set({ show: v })}
+          />
           <label htmlFor="my-sort" className="visually-hidden">
             {t("Sort")}
           </label>
-          <select id="my-sort" value={ordering} onChange={(e) => set({ ordering: e.target.value })}>
-            {LIBRARY_SORTS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {t(label)}
-              </option>
-            ))}
-          </select>
-          <Link to={`/profile/add?library=${library}`} className="btn btn-primary">
+          <MorphSelect
+            id="my-sort"
+            value={ordering}
+            options={LIBRARY_SORTS.map(([value, label]) => [value, t(label)])}
+            onChange={(v) => set({ ordering: v })}
+          />
+          <Link
+            to={`/profile/add?library=${library}`}
+            className="btn btn-primary origin-fill"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+          >
             {library === "SELL" ? t("Add a book to sell") : t("Add to wishlist")}
           </Link>
         </div>
@@ -141,7 +157,12 @@ export default function Profile() {
                   ? t("Put up the books that collect dust at home.")
                   : t("Add the books you're looking for. When you trade, we match them with other readers' shelves.")}
               </p>
-              <Link to={`/profile/add?library=${library}`} className="btn btn-primary">
+              <Link
+                to={`/profile/add?library=${library}`}
+                className="btn btn-primary origin-fill"
+                onPointerEnter={fillFrom}
+                onPointerDown={fillFrom}
+              >
                 {library === "SELL" ? t("Add a book to sell") : t("Add to wishlist")}
               </Link>
             </>

@@ -5,6 +5,7 @@ import GenderChoice from "../components/GenderChoice";
 import { useAuth } from "../auth/AuthContext";
 import Bookshelf from "../components/Bookshelf";
 import LanguageSwitch from "../components/LanguageSwitch";
+import LivingGradient from "../components/LivingGradient";
 import Wordmark from "../components/Wordmark";
 import "../styles/landing.css";
 import { translate as t } from "../i18n";
@@ -74,6 +75,7 @@ export default function Landing() {
   return (
     <div className="landing">
       <section className="landing-hero">
+        <LivingGradient />
         <div className="landing-hero-inner">
           <h1 className="landing-title">
             <Wordmark hiding={passwordFocused || passwordHovered} />

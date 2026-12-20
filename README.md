@@ -26,7 +26,7 @@ API: https://bookbazz-api.onrender.com/api/health/
   with the final price, undo it.
 - **ISBN scanner** — scan a barcode with the camera (or upload a photo / type the number) to fill in the book.
 - **Bundles** — a whole series as one listing; search and TRADE also find the books inside it.
-- **Book Market** — every book for sale, 30 per page; search by title, series or author (capitals, accents and
+- **Book Market** — every book for sale, 28 per page; search by title, series or author (capitals, accents and
   symbols don't matter: "JRR tolkien" finds "J.R.R. Tolkien"); filter by language, genre,
   condition, bundles, price and **near a city**; sort by price.
 - **Wishlist alerts** — a bell in the top bar tells you, live, when someone lists a book from your wishlist (also a
@@ -71,13 +71,14 @@ After `python manage.py seed_demo`, log in with any of these (password **`bookba
 
 | Email | Has |
 |---|---|
-| `noa@demo.bookbazz.app` | Selling: The Hobbit, Dune, Harry Potter bundle… Wishlist: Sapiens, The Little Prince. Has a sold/bought history, so **Explore My Stats** is full |
-| `daniel@demo.bookbazz.app` | Selling: Sapiens, Lord of the Rings bundle, Hebrew + Russian books… Wishlist: Dune |
-| `maya@demo.bookbazz.app` | Selling: Matilda, 1984… Wishlist: The Two Towers, Gone Girl |
-| `alex@demo.bookbazz.app` | Selling: Brave New World… Wishlist: Matilda |
+| `noa@demo.bookbazz.app` | Selling: Hebrew books. Wishlist: The Song of Achilles, The Housemaid, The Little Prince. Has a sold/bought history, so **Explore My Stats** is full |
+| `daniel@demo.bookbazz.app` | Selling: Throne of Glass and Nikki Heat bundles, A Little Life… Wishlist: Sapiens (English or Hebrew) |
+| `maya@demo.bookbazz.app` | Selling: Pride and Prejudice, Outlander… Wishlist: Crown of Midnight, Circe |
+| `alex@demo.bookbazz.app` | Selling: The Song of Achilles, The Odyssey… Wishlist: Pride and Prejudice |
 
-Every demo reader has pickup cities (Haifa, Tel Aviv, Jerusalem, Kiryat Tivon, Be'er Sheva) and there are 4 demo
-chats waiting at different TRADE steps — e.g. log in as **Noa** → Messages → Daniel: approve or reject the Dune trade.
+There are 4 more readers with books (`tamar`, `yoav`, `shira`, `omer`): 62 real books for sale, with real photos.
+Every demo reader has pickup cities (Haifa, Tel Aviv, Jerusalem, Be'er Sheva…) and there are 4 demo
+chats waiting at different TRADE steps — e.g. log in as **Noa** → Messages → Daniel: approve or reject the trade.
 
 Try the AI book agent: log in as **Noa** → Profile → **Explore My Stats** → press the waving mascot.
 

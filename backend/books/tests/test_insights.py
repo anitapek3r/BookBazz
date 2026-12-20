@@ -58,5 +58,5 @@ def test_history_ten_per_page(api, dana):
     assert first["count"] == 12 and len(first["results"]) == 10 and first["next"]
     second = api.get("/api/listings/", {"status": "BOUGHT", "ordering": "closed", "page_size": 10, "page": 2}).data
     assert len(second["results"]) == 2
-    capped = api.get("/api/listings/", {"page_size": 500}).data  # can't ask for more than 30
+    capped = api.get("/api/listings/", {"page_size": 500}).data  # can't ask for more than 28
     assert len(capped["results"]) == 12

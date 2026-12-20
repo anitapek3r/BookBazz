@@ -346,9 +346,14 @@ export default {
   "Or upload your own cover photo": "או להעלות תמונת כריכה משלך",
   "{n} of {max}": "{n} מתוך {max}",
   "Optional, if none of the covers above fit. Max {mb} MB.": "לא חובה, אם אף כריכה למעלה לא מתאימה. עד {mb} MB.",
-  "At least 1, up to {max}. The first photo is the cover. Max {mb} MB each.":
-    "לפחות 1, עד {max}. התמונה הראשונה היא הכריכה. עד {mb} MB לכל תמונה.",
+  "At least 1, up to {max}. Choose which photo is the cover. Max {mb} MB each.":
+    "לפחות 1, עד {max}. אפשר לבחור איזו תמונה היא הכריכה. עד {mb} MB לכל תמונה.",
   "Photo {n}": "תמונה {n}",
+  "Set as cover": "קביעה ככריכה",
+  "Make photo {n} the cover": "קביעת תמונה {n} ככריכה",
+  Rotate: "סיבוב",
+  "Rotate photo {n}": "סיבוב תמונה {n}",
+  "Couldn't rotate this photo.": "לא הצלחנו לסובב את התמונה.",
   "Remove photo {n}": "הסרת תמונה {n}",
   "Add photos": "הוספת תמונות",
   "Saving…": "שומרים…",

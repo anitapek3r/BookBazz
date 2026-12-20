@@ -22,8 +22,8 @@ In development the base URL is `http://127.0.0.1:8000`.
   `401` not logged in / expired token; `403` not allowed (e.g. not your turn in a trade); `404` not found
   (also for other people's closed listings); `429` too many requests (AI agent 10/min, cover search 30/min);
   `503` an outside service (Open Library, OpenStreetMap) is down.
-- **Pages**: lists come as `{"count", "next", "previous", "results": [...]}` — 30 per page by default
-  (`?page=2`; the history allows `?page_size=` up to 30). Chat messages page backwards: `?before=<message id>` →
+- **Pages**: lists come as `{"count", "next", "previous", "results": [...]}` — 28 per page by default
+  (`?page=2`; the history allows `?page_size=` up to 28). Chat messages page backwards: `?before=<message id>` →
   `{"results", "has_more"}`.
 - **Who** in the tables: *Owner* = the listing's owner, *Participant* = one of the two users in the chat,
   *Seller* / *Buyer* / *Asked user* = that role in the trade.
@@ -46,18 +46,20 @@ In development the base URL is `http://127.0.0.1:8000`.
 | PATCH / DELETE | `/api/listings/<id>/` | Owner | Edit / delete my listing |
 | POST | `/api/listings/<id>/photos/` | Owner | Add a photo (field `image`, max 10 per listing) |
 | DELETE | `/api/listings/<id>/photos/<photo_id>/` | Owner | Remove a photo (min 1 must stay) |
+| POST | `/api/listings/<id>/photos/<photo_id>/cover/` | Owner | Make it the cover → all photos in their new order |
+| POST | `/api/listings/<id>/photos/<photo_id>/rotate/` | Owner | Turn it a quarter to the right → the photo (new `image` address) |
 | POST | `/api/listings/<id>/close/` | Owner | `{final_price}` → marks **Sold** (Selling) or **Bought** (Buying) |
 | POST | `/api/listings/<id>/reopen/` | Owner | Undo Sold/Bought (deal fell through) |
 | GET | `/api/profile/stats/` | Bearer | Money earned/spent, books sold/bought, top genre |
 | GET | `/api/profile/insights/` | Bearer | Explore My Stats: the stats + `genres_bought` |
-| GET | `/api/listings/?status=SOLD\|BOUGHT&ordering=closed&page_size=10` | Bearer | My sold / bought history, newest first (`page_size` up to 30) |
+| GET | `/api/listings/?status=SOLD\|BOUGHT&ordering=closed&page_size=10` | Bearer | My sold / bought history, newest first (`page_size` up to 28) |
 | GET / POST | `/api/profile/cities/` | Bearer | My pickup cities (max 5) / add one `{name, full_name, latitude, longitude}` |
 | DELETE | `/api/profile/cities/<id>/` | Bearer | Remove a pickup city |
 | GET | `/api/places/search/?q=haifa` | Bearer | Find a city on [OpenStreetMap](https://www.openstreetmap.org) (Nominatim) |
 | POST | `/api/agent/suggest/` | Bearer | AI book agent: `{mode: like\|new\|random, language: EN\|HE\|RU\|OTHER\|ANY, genres?: [ids] (like: one or more chosen genres), genre?: id (random only), exclude?: [ids]}` → up to 3 Market books + reasons |
 | GET | `/api/users/<id>/` | Bearer | Someone's public profile (name, join date, counts — no email) |
 | GET | `/api/users/<id>/listings/?library=SELL\|BUY&ordering=title` | Bearer | Their active Selling library / wishlist |
-| GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 30 per page (see below) |
+| GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 28 per page (see below) |
 | GET | `/api/alerts/` | Bearer | Wishlist alerts: `{unseen_count, results: [30 newest]}`, see below |
 | POST | `/api/alerts/read/` | Bearer | `{ids?: [..]}` → mark those (or all) as seen → `{unseen_count}` |
 | DELETE | `/api/alerts/<id>/` | Bearer | Delete one of my alerts → `{unseen_count}` (404 if not mine) |
@@ -108,7 +110,7 @@ In development (`DEBUG=True`) you can also log in at `/admin/` and browse the AP
 | `min_price`, `max_price` | `max_price=50` | Price range |
 | `near_lat`, `near_lon`, `radius_km` | `near_lat=32.79&near_lon=34.99&radius_km=25` | Only sellers with a pickup city within that distance (1–200 km, default 25) |
 | `ordering` | `ordering=price` | `price` (low→high), `-price` (high→low), `newest` (default) |
-| `page` | `page=2` | 30 listings per page |
+| `page` | `page=2` | 28 listings per page |
 
 ## Trade object
 

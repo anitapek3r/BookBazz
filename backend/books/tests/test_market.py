@@ -82,15 +82,15 @@ def test_card_fields(api, dana):
     assert "cover_photo" in card and "details" not in card
 
 
-def test_pagination_30_per_page(api, dana):
+def test_pagination_28_per_page(api, dana):
     for i in range(65):
         make(dana, f"Book {i:02d}")
     page1 = api.get(URL).data
     assert page1["count"] == 65
-    assert len(page1["results"]) == 30
+    assert len(page1["results"]) == 28
     assert page1["next"] is not None
     page3 = api.get(URL, {"page": 3}).data
-    assert len(page3["results"]) == 5
+    assert len(page3["results"]) == 9
     assert page3["next"] is None
     # every listing appears exactly once across the pages
     seen = [r["id"] for p in (1, 2, 3) for r in api.get(URL, {"page": p}).data["results"]]

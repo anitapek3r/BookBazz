@@ -28,9 +28,12 @@
   .chat-back {
     padding: 0.5rem 0.35rem;
   }
-  .photo-remove {
+  .photo-tool {
     width: 2.5rem;
     height: 2.5rem;
+  }
+  .photo-cover {
+    min-height: 2.5rem;
   }
   .city-chip button,
   .near-chip button {

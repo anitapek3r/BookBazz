@@ -75,7 +75,7 @@ bookbazz/
 │   ├── config/               # Django project: settings, urls, asgi, wsgi; storage.py (Cloudinary),
 │   │                         # websocket.py (which sites may open the chat socket)
 │   ├── users/                # custom User, register/login/me, profile stats
-│   ├── books/                # Listing, Photo, BundleItem, Genre, WishlistAlert; libraries + market;
+│   ├── books/                # demo_books.py + demo_photos/ = the demo's 62 real books; Listing, Photo, BundleItem, Genre, WishlistAlert; libraries + market;
 │   │                         # text.py (search keys), alerts.py (wishlist alerts)
 │   ├── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
 │   └── ai/                   # gemini.py (client), agent.py (book agent), details.py (ISBN → Details text)
@@ -110,6 +110,8 @@ bookbazz/
 - **Two libraries**: **Selling Library** (books I sell) and **Buying Library** (my wishlist).
 - **Add Book**: user chooses the target library, then fills **required** fields:
   - **Selling library**: Title, Author, Condition, Language, Genre(s), Price, Photos (**min 1, max 10**); optional Details.
+  - **Photo buttons** (add + edit): *Set as cover* and *Rotate* (a quarter to the right each press). New photos are
+    turned in the browser (`lib/rotatePhoto.js`, always from the original), saved ones on the server.
   - **Wishlist**: only **cover, Title, Author, Genre(s), Language(s)**. One or more languages (chips); each extra language
     has its own optional Title + Author (`components/WishLanguages.jsx`; empty = the main ones). The cover is **chosen** from Open Library: typing the
     title (+ author) lists covers (`CoverPicker.jsx` → `GET /api/covers/search/`), click one; or upload your own photo.
@@ -124,7 +126,7 @@ bookbazz/
 
 ### 4.3 Book Market
 - All **active** listings from the **Selling** libraries of all users (books + bundles).
-- **30 listings per page.**
+- **28 listings per page** (7 full rows of 4; was 30).
 - Search by **Book Title, Series Title, Author Name** — including titles/authors of books **inside bundles**
   (the bundle is returned as one result). Capitals, accents, Hebrew vowel points, spaces and symbols are ignored
   (`books/text.py`): "JRR tolkien" finds "J.R.R. Tolkien"; text is always shown as typed.
@@ -330,6 +332,8 @@ GET    /api/listings/?library=SELL|BUY&status=&ordering=title|-title|author|-aut
 POST   /api/listings/                            multipart (fields + uploaded_photos[] + bundle_items JSON string)
 POST   /api/listings/{id}/photos/                {image}  (max 10)
 DELETE /api/listings/{id}/photos/{photo_id}/     (min 1 must remain)
+POST   /api/listings/{id}/photos/{photo_id}/cover/    make it the first photo (= cover) -> all photos in order
+POST   /api/listings/{id}/photos/{photo_id}/rotate/   a quarter to the right, saved as a new file -> the photo
 GET    /api/listings/{id}/
 PATCH  /api/listings/{id}/
 DELETE /api/listings/{id}/
@@ -342,7 +346,7 @@ GET    /api/covers/search/?title=&author=        Open Library covers to choose f
                                                  thumb_url, title, author, year}]} (max 12); 503 if Open Library is down
 GET    /api/isbn/{isbn}/details/                 {details, source: gemini|description|none}   (ai app)
 GET    /api/profile/insights/                    stats + genres_bought [{genre, books}]
-GET    /api/listings/?status=SOLD|BOUGHT&ordering=closed&page_size=10   history, newest first (page_size max 30)
+GET    /api/listings/?status=SOLD|BOUGHT&ordering=closed&page_size=10   history, newest first (page_size max 28)
 GET    /api/profile/cities/   POST {name, full_name, latitude, longitude}   DELETE /api/profile/cities/{id}/   (max 5)
 GET    /api/places/search/?q=                    OpenStreetMap cities [{name, full_name, latitude, longitude}]; 503 if down
 POST   /api/agent/suggest/                       {mode: like|new|random, language: EN|HE|RU|OTHER|ANY,
@@ -361,7 +365,7 @@ Public profiles (click a user's name)
 ```
 GET    /api/users/{id}/                          {id, display_name, date_joined, selling_count, wishlist_count}  (no email)
 GET    /api/users/{id}/listings/?library=SELL|BUY&ordering=title|-title|author|-author|newest
-                                                 their ACTIVE listings, 30/page, market-card format
+                                                 their ACTIVE listings, 28/page, market-card format
 ```
 Market
 ```
@@ -422,7 +426,7 @@ Market shows only `library=SELL, status=ACTIVE`.
 - **Sold / Bought is manual only.** Nothing (not a confirmed trade, not a chat) changes a listing's status
   automatically — the deal may still be cancelled. Only the listing's owner presses **Sold** / **Bought**
   on their own listing and enters the final price.
-- Market pagination: `PageNumberPagination`, `page_size = 30`. Frontend `Pagination.jsx`: ← Previous, page numbers
+- Market pagination: `PageNumberPagination`, `page_size = 28`. Frontend `Pagination.jsx`: ← Previous, page numbers
   (first, last, and a window of 5 that follows the current page, "…" for gaps: `1 2 3 4 5 … 10`, `1 … 4 5 6 7 8 … 10`),
   Next →; shown whenever a list has items.
 - Gender: only for Hebrew grammar (section 4.8); never a slash form like "את/ה".
@@ -438,6 +442,11 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-20: owner — **the demo sells 62 real books with the owner's photos** (`books/demo_books.py`, photos resized into
+  `books/demo_photos/`, named person<n>_book<n>_<n>.jpg = which of the 8 demo readers sells it). The old demo books with
+  drawn covers are gone: `seed_demo` rebuilds the demo readers once on a database that still has them (other people's
+  books are untouched; demo readers' chats are recreated). History books show Open Library covers. Choose the cover +
+  rotate buttons on listing photos; 28 listings per page.
 - 2026-12-19: owner — **the new design replaced the original**: `new-design` merged into `main` (pull request 1), so it is
   the live site. The original is saved in the branch `original-design`.
 - 2026-12-19: owner — **a wishlist book can be wanted in several languages**, each with its own title + author; alerts (and

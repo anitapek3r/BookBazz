@@ -145,7 +145,7 @@ fieldset.field legend {
 /* photos */
 .photo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.875rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
   gap: 0.75rem;
 }
 .photo-tile,
@@ -169,17 +169,44 @@ fieldset.field legend {
   bottom: 0.35rem;
   background: var(--gold);
 }
-.photo-remove {
+.photo-tool {
   position: absolute;
   top: 0.3rem;
-  inset-inline-end: 0.3rem;
+  display: grid;
+  place-items: center;
   width: 1.75rem;
   height: 1.75rem;
+  padding: 0;
   border: var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
+  color: var(--green);
   cursor: pointer;
-  font-weight: 700;
+}
+.photo-remove {
+  inset-inline-end: 0.3rem;
+}
+.photo-rotate {
+  inset-inline-start: 0.3rem;
+}
+.photo-cover {
+  position: absolute;
+  inset-inline: 0.35rem;
+  bottom: 0.35rem;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.3rem;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--green);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.photo-tool:hover:not(:disabled),
+.photo-cover:hover:not(:disabled) {
+  background: var(--mint);
 }
 .photo-add {
   display: grid;

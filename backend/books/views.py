@@ -55,11 +55,11 @@ class GenreListView(generics.ListAPIView):
 
 
 class ListingPagination(PageNumberPagination):
-    """30 per page by default; ?page_size= (max 30) lets the history list ask for 10."""
+    """28 per page by default (7 full rows of 4); ?page_size= (max 28) lets the history list ask for 10."""
 
-    page_size = 30
+    page_size = 28
     page_size_query_param = "page_size"
-    max_page_size = 30
+    max_page_size = 28
 
 
 class ListingViewSet(viewsets.ModelViewSet):
@@ -70,6 +70,8 @@ class ListingViewSet(viewsets.ModelViewSet):
                             PATCH = edit my listing     DELETE = delete my listing
     /api/listings/<id>/photos/            POST   = add a photo (field: image)
     /api/listings/<id>/photos/<photo_id>/ DELETE = remove a photo
+    /api/listings/<id>/photos/<photo_id>/cover/   POST = make it the cover (first photo)
+    /api/listings/<id>/photos/<photo_id>/rotate/  POST = turn it a quarter to the right
     /api/listings/<id>/close/   POST {final_price} = mark Sold (Selling) / Bought (Buying)
     /api/listings/<id>/reopen/  POST = undo Sold/Bought
     """
@@ -183,6 +185,18 @@ class ListingViewSet(viewsets.ModelViewSet):
         photo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    @action(detail=True, methods=["post"], url_path=r"photos/(?P<photo_id>\d+)/cover")
+    def set_cover(self, request, pk=None, photo_id=None):
+        photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=self.get_object())
+        photos = services.make_cover(photo)
+        return Response(ListingPhotoSerializer(photos, many=True, context={"request": request}).data)
+
+    @action(detail=True, methods=["post"], url_path=r"photos/(?P<photo_id>\d+)/rotate")
+    def rotate_photo(self, request, pk=None, photo_id=None):
+        photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=self.get_object())
+        services.rotate_photo(photo)
+        return Response(ListingPhotoSerializer(photo, context={"request": request}).data)
+
 
 class CoverSearchThrottle(UserRateThrottle):
     rate = "30/min"
@@ -233,7 +247,7 @@ class InsightsView(generics.GenericAPIView):
 
 class MarketView(generics.ListAPIView):
     """
-    GET /api/market/ — every ACTIVE listing in anyone's Selling library, 30 per page.
+    GET /api/market/ — every ACTIVE listing in anyone's Selling library, 28 per page.
 
     ?search=     title, series name, author — also the books *inside* bundles (bundle returned once)
     ?language= ?condition= ?genre= ?is_bundle= ?min_price= ?max_price=   (see books/filters.py)
@@ -299,7 +313,7 @@ class IsbnLookupView(generics.GenericAPIView):
 class UserLibraryView(generics.ListAPIView):
     """
     GET /api/users/<user_id>/listings/?library=SELL|BUY&ordering=title|-title|author|-author|newest
-    Another user's public libraries: their ACTIVE Selling library and Buying library (wishlist), 30 per page.
+    Another user's public libraries: their ACTIVE Selling library and Buying library (wishlist), 28 per page.
     """
 
     serializer_class = MarketListingSerializer

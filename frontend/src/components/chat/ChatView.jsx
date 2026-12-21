@@ -6,6 +6,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { formatPrice } from "../../lib/labels";
 import { useRealtime, useRealtimeState } from "../../realtime/RealtimeContext";
 import Modal from "../Modal";
+import { fillFrom } from "../../lib/originFill";
 import Spinner from "../Spinner";
 import MessageItem from "./MessageItem";
 import { translate as t, N_ } from "../../i18n";
@@ -213,11 +214,22 @@ export default function ChatView({ conversationId, onChanged }) {
         </div>
         <div className="chat-head-actions">
           {canTrade && (
-            <button type="button" className="btn btn-primary trade-btn" onClick={startTrade} disabled={busy}>
-              {t("TRADE")}
+            <button type="button" className="trade-btn" onClick={startTrade} disabled={busy}>
+              <span className="trade-points" aria-hidden="true">
+                {Array.from({ length: 10 }, (_, i) => (
+                  <i key={i} />
+                ))}
+              </span>
+              <span className="trade-inner">{t("TRADE")}</span>
             </button>
           )}
-          <button type="button" className="btn btn-small btn-ghost" onClick={() => setConfirmDelete(true)}>
+          <button
+            type="button"
+            className="btn btn-small btn-ghost origin-fill fill-red"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+            onClick={() => setConfirmDelete(true)}
+          >
             {t("Delete chat")}
           </button>
         </div>
@@ -323,7 +335,13 @@ export default function ChatView({ conversationId, onChanged }) {
           <button type="button" className="btn btn-ghost" onClick={() => setConfirmDelete(false)}>
             {t("Keep it")}
           </button>
-          <button type="button" className="btn btn-danger" onClick={deleteChat}>
+          <button
+            type="button"
+            className="btn btn-danger origin-fill fill-red"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+            onClick={deleteChat}
+          >
             {t("Delete chat")}
           </button>
         </div>

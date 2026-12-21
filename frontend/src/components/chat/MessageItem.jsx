@@ -80,9 +80,12 @@ export default function MessageItem({ message, me, trade, onTrade, busy }) {
   return (
     <li className={`trade-card trade-${message.kind.toLowerCase()}`}>
       <p className="trade-card-label">{t(TRADE_LABELS[message.kind])}</p>
-      <p dir={noteDir(message)} className="trade-card-text">
-        {noteText(message.kind, message.text, message.payload)}
-      </p>
+      {/* the agreed trade shows only the two books and who gives each */}
+      {message.kind !== "TRADE_CONFIRMED" && (
+        <p dir={noteDir(message)} className="trade-card-text">
+          {noteText(message.kind, message.text, message.payload)}
+        </p>
+      )}
 
       {message.kind === "TRADE_MATCHES" && (
         <ul className="trade-matches">

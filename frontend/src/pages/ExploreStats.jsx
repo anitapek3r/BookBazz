@@ -5,6 +5,7 @@ import api from "../api/client";
 import BookAgent from "../components/BookAgent";
 import EmptyState from "../components/EmptyState";
 import BookCover, { coverOf } from "../components/BookCover";
+import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
 import Spinner from "../components/Spinner";
 import StatsBar from "../components/StatsBar";
@@ -64,22 +65,16 @@ export default function ExploreStats() {
           <h2 id="history-title" className="visually-hidden">
             {t("History")}
           </h2>
-          <div className="library-tabs" role="tablist" aria-label={t("History")}>
-            {HISTORY_TABS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={tab === value}
-                onClick={() => setParams({ history: value })}
-              >
-                {t(label)}
-                {insights && (
-                  <span className="count">{value === "SOLD" ? insights.books_sold : insights.books_bought}</span>
-                )}
-              </button>
-            ))}
-          </div>
+          <PixelTabs
+            label={t("History")}
+            value={tab}
+            onChange={(value) => setParams({ history: value })}
+            tabs={HISTORY_TABS.map(([value, label]) => ({
+              value,
+              label: t(label),
+              count: insights && (value === "SOLD" ? insights.books_sold : insights.books_bought),
+            }))}
+          />
         </div>
         {!history ? (
           <Spinner />

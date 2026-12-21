@@ -48,7 +48,7 @@ export default {
   Genres: "ז׳אנרים",
   Price: "מחיר",
   "Final price": "מחיר סופי",
-  Details: "פרטים",
+  Details: "פירוט",
   ISBN: "ISBN",
   Photo: "תמונה",
   Message: "הודעה",
@@ -342,15 +342,14 @@ export default {
   "Add another book": "הוספת ספר נוסף",
   "Price (₪)": "מחיר (₪)",
   "Genres (choose at least one)": "ז׳אנרים (לפחות אחד)",
-  "ISBN (optional)": "ISBN (לא חובה)",
-  "Details (optional)": "פרטים (לא חובה)",
+  "Details (optional)": "פירוט (לא חובה)",
   "Edition, cover, anything you're looking for": "מהדורה, כריכה, כל מה שמחפשים",
   "Edition, marks, missing pages, signed copy…": "מהדורה, סימנים, דפים חסרים, עותק חתום…",
   "Or upload your own cover photo": "או להעלות תמונת כריכה משלך",
   "{n} of {max}": "{n} מתוך {max}",
   "Optional, if none of the covers above fit. Max {mb} MB.": "לא חובה, אם אף כריכה למעלה לא מתאימה. עד {mb} MB.",
-  "At least 1, up to {max}. Choose which photo is the cover. Max {mb} MB each.":
-    "לפחות 1, עד {max}. אפשר לבחור איזו תמונה היא הכריכה. עד {mb} MB לכל תמונה.",
+  "At least one photo is needed. Press Background to change a photo's background.":
+    "חייב תמונה אחת לפחות ובלחיצה על ״רקע״ אפשר לשנות את רקע התמונה",
   "Photo {n}": "תמונה {n}",
   "Set as cover": "קביעה ככריכה",
   "Make photo {n} the cover": "קביעת תמונה {n} ככריכה",
@@ -364,7 +363,7 @@ export default {
   "Put up for sale": "פרסום למכירה",
   "Filled in from the barcode: “{title}”. Check the details and add your own photos.":
     "מולא לפי הברקוד: “{title}”. כדאי לבדוק את הפרטים ולהוסיף תמונות משלך.",
-  "Writing the details from the book's description…": "כותבים את הפרטים מתוך תיאור הספר…",
+  "Writing the details from the book's description…": "כותבים את הפירוט מתוך תיאור הספר…",
   "Written by AI from the book's description. Edit it as you like.":
     "נכתב על ידי AI מתוך תיאור הספר. אפשר לערוך כרצונך.",
   "Taken from the book's description. Edit it as you like.": "נלקח מתיאור הספר. אפשר לערוך כרצונך.",
@@ -373,8 +372,6 @@ export default {
   Background: "רקע",
   "Change the background": "החלפת הרקע",
   "Change the background of photo {n}": "החלפת הרקע של תמונה {n}",
-  "Press Background to put the book on white, wood, marble, linen or stone.":
-    "בלחיצה על ״רקע״ אפשר להניח את הספר על לבן, עץ, שיש, בד או אבן.",
   "Put the book on": "הנחת הספר על",
   White: "לבן",
   Wood: "עץ",

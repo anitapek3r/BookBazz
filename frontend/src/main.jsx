@@ -10,6 +10,7 @@ import "@fontsource/lora/cyrillic-600.css";
 import "@fontsource/rubik/400.css";
 import "@fontsource/rubik/500.css";
 import "@fontsource/rubik/700.css";
+import "@fontsource/rubik/800.css"; /* TRADE */
 // Global styles must load before any page's CSS so page styles can override them.
 import "./styles/global.css";
 import App from "./App";

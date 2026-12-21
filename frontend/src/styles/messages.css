@@ -135,16 +135,157 @@
   align-items: center;
   gap: 0.5rem;
 }
-/* TRADE is the site's signature action: the only gold button */
-.trade-btn,
-.trade-btn:hover {
-  border-color: var(--gold);
-  background: var(--gold);
-  color: var(--ink);
-  font-weight: 700;
+/* TRADE is the site's signature action: an orange button lit from below, with small dots rising through it
+   (after 21st.dev's "Floating Dots CTA"). */
+.trade-btn {
+  --trade-fill:
+    radial-gradient(65% 65% at 50% 100%, rgba(255, 226, 160, 0.9), rgba(255, 226, 160, 0)),
+    linear-gradient(#ec9b36, #ec9b36);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.1rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--trade-fill);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease-out);
 }
-.trade-btn:hover {
-  background: #e3a233;
+.trade-btn::before,
+.trade-btn::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  transition: opacity 0.5s ease-in-out;
+}
+/* a thin light edge, then the same fill again just inside it */
+.trade-btn::before {
+  inset: 1px;
+  border-radius: calc(var(--radius-sm) - 1px);
+  background: linear-gradient(178deg, rgba(255, 255, 255, 0.19), rgba(255, 255, 255, 0));
+}
+.trade-btn::after {
+  inset: 2px;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: var(--trade-fill);
+}
+.trade-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.trade-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.trade-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.trade-points {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.trade-points i {
+  position: absolute;
+  bottom: -10px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fff;
+  animation: trade-rise 2.2s ease-in-out infinite;
+}
+/* each dot: where it rises, how bright, how fast, when it starts (as in the original) */
+.trade-points i:nth-child(1) {
+  left: 10%;
+  opacity: 1;
+  animation-duration: 2.35s;
+  animation-delay: 0.2s;
+}
+.trade-points i:nth-child(2) {
+  left: 30%;
+  opacity: 0.7;
+  animation-duration: 2.5s;
+  animation-delay: 0.5s;
+}
+.trade-points i:nth-child(3) {
+  left: 25%;
+  opacity: 0.8;
+  animation-duration: 2.2s;
+  animation-delay: 0.1s;
+}
+.trade-points i:nth-child(4) {
+  left: 44%;
+  opacity: 0.6;
+  animation-duration: 2.05s;
+}
+.trade-points i:nth-child(5) {
+  left: 50%;
+  opacity: 1;
+  animation-duration: 1.9s;
+}
+.trade-points i:nth-child(6) {
+  left: 75%;
+  opacity: 0.5;
+  animation-duration: 1.5s;
+  animation-delay: 1.5s;
+}
+.trade-points i:nth-child(7) {
+  left: 88%;
+  opacity: 0.9;
+  animation-duration: 2.2s;
+  animation-delay: 0.2s;
+}
+.trade-points i:nth-child(8) {
+  left: 58%;
+  opacity: 0.8;
+  animation-duration: 2.25s;
+  animation-delay: 0.2s;
+}
+.trade-points i:nth-child(9) {
+  left: 98%;
+  opacity: 0.6;
+  animation-duration: 2.6s;
+  animation-delay: 0.1s;
+}
+.trade-points i:nth-child(10) {
+  left: 65%;
+  opacity: 1;
+  animation-duration: 2.5s;
+  animation-delay: 0.2s;
+}
+.trade-inner {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+@keyframes trade-rise {
+  0% {
+    transform: translateY(0);
+  }
+  85% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-55px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trade-points {
+    display: none;
+  }
 }
 .trade-status {
   display: flex;

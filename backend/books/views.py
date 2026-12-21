@@ -120,6 +120,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         listing = serializer.save(owner=self.request.user)
         if not listing.cover_url and not listing.photos.exists():
             services.refresh_cover(listing)  # wishlist book, no cover picked: use Open Library's best match
+        covers.warm([listing.cover_url])
         alerts.sync_listing(listing)  # a wished book is now for sale / a new wish is already for sale
 
     def perform_update(self, serializer):
@@ -128,6 +129,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         picked = "cover_url" in serializer.validated_data
         if not picked and (listing.title, listing.author, listing.isbn) != before:
             services.refresh_cover(listing)
+        covers.warm([listing.cover_url])
         alerts.sync_listing(listing)  # the title or the books in the bundle may have changed
 
     # ------------------------------------------------------------------ sold / bought

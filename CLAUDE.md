@@ -127,6 +127,7 @@ bookbazz/
     title (+ author) lists covers (`CoverPicker.jsx` → `GET /api/covers/search/`), click one; or upload your own photo.
     No price, condition, details, ISBN field or bundle option.
 - **ISBN barcode scanner** (only for books for sale; removed from the wishlist form, owner 2026-12-19): scan with device camera → look up ISBN → pre-fill title/author (and genre if available).
+  The form has no typed ISBN field (owner, 2026-12-21); the ISBN comes from the scanner only.
 - **Bundle upload**: several books listed as one set (e.g. a full series), **cannot be bought separately**.
   Choosing "Bundle" asks for **Series Name** + the list of individual titles in it.
 - **Library management**: open the full Selling or Buying library, sort **A–Z by Title or by Author**, delete listings.
@@ -154,7 +155,7 @@ bookbazz/
 - Small **"Explore My Stats"** button under the name on my profile → `/profile/stats`. The profile header shows only
   the mascot + name; the stats bar moved to this page.
 - Stats bar, **"Genres you've bought"** chart (books per genre, bundle = N) and next to it the **agent panel**,
-  **history** tabs Bought / Sold (final price + date, newest first, **10 per page** with ← Previous / Next → arrows).
+  **history** tabs Bought / Sold (final price + date, newest first, **10 per page**, numbered pages).
 - **Bazz, the AI book agent**: the waving mascot (`design/agent_mascot_wave.png`, "find me a book") sits in its own
   panel next to the genre chart; pressing it opens the chat in that same panel.
   Chat: *Something I'll like* (→ *which genres?* one or more, toggle chips + Next) / *Try a new genre* /
@@ -420,7 +421,8 @@ Market shows only `library=SELL, status=ACTIVE`.
 
 - Photos: books **for sale** need **1–10** photos; **wishlist** books 0–10 — their cover is found on Open Library
   (`search.json` by ISBN, else title + author → `cover_i` → `https://covers.openlibrary.org/b/id/<id>-L.jpg`), on create
-  and whenever title/author/ISBN change; "" if none. Shown cover = first photo, else `cover_url`, else the mascot
+  and whenever title/author/ISBN change; "" if none. Shown cover = first photo, else `cover_url` (served as `cover_shown`: on the live site through
+  Cloudinary's fetch cache, `books/covers.fast_url`, because Open Library takes ~3 s per cover), else the mascot
   (`BookCover.jsx` also falls back to the mascot if the image fails to load). Images only, max ~5 MB each.
 - Price ≥ 0 (books for sale; wishlist books have none). Genres ≥ 1. Bundle needs a series name + ≥ 2 titles.
 - **Open Library covers are only for the wishlist** (BUY). Books for sale always show the seller's own photos.
@@ -454,6 +456,11 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-21: owner — **site style, part 2**: TRADE = orange button with rising dots (after 21st.dev's Floating Dots
+  CTA, plain CSS); delete buttons fill red and Sold/Bought fill green from the pointer (origin-fill); the loading
+  spinner = three gooey green blobs; library tabs = `PixelTabs.jsx` (a line of 40 dots that streams to the chosen
+  tab); the agreed-trade card shows only the two books; no typed ISBN in the form. **Wishlist covers were slow**
+  (Open Library ~3 s each) → shown through Cloudinary fetch (`cover_shown`), warmed on save and by `seed_demo`.
 - 2026-12-20: owner — **change the background of a sale photo**: white or the owner's four pictures
   (`design/books background/`, small copies in `frontend/src/background/pictures/`).
 - 2026-12-20: owner — **the demo sells 62 real books with the owner's photos** (`books/demo_books.py`, photos resized into
@@ -613,7 +620,7 @@ Market shows only `library=SELL, status=ACTIVE`.
 - **Calm bookshop look (owner, 2026-12-19; on `main` and live, the earlier cartoon look is kept in the branch `original-design`)** — after
   `design/desgin_idea2.jpg`, look only, no features changed. Tokens in `frontend/src/styles/global.css`:
   - Green `#14382f` (headings, main buttons, top bar, stats strip, Market banner, footer, login side), hover `#23594a`, mint `#eaf3ee`
-    (quiet surfaces), page `#fdfcf9`, white cards, gold `#eeb044` (the accent: TRADE, badges, active tab/page line).
+    (quiet surfaces), page `#fdfcf9`, white cards, gold `#eeb044` (the accent: badges, the tabs' dot line; TRADE is orange `#ec9b36`).
   - Thin 1px lines (`--line`; `--line-control` for inputs/buttons, 3:1), soft shadows (`--shadow`, `--shadow-lg`).
     Corners: `--radius` 10px (panels), `--radius-sm` 6px (controls), 3px covers; **no pill shapes** (owner).
   - Fonts, self-hosted via `@fontsource`: headings **Frank Ruhl Libre** (Latin + Hebrew; Lora for Cyrillic), text

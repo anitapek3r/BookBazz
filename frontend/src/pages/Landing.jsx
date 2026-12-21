@@ -7,6 +7,7 @@ import Bookshelf from "../components/Bookshelf";
 import LanguageSwitch from "../components/LanguageSwitch";
 import LivingGradient from "../components/LivingGradient";
 import Wordmark from "../components/Wordmark";
+import { fillFrom } from "../lib/originFill";
 import "../styles/landing.css";
 import { translate as t } from "../i18n";
 
@@ -194,7 +195,13 @@ export default function Landing() {
             {signingUp && <span className="hint">{t("At least 8 characters, not only numbers.")}</span>}
           </div>
 
-          <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
+          <button
+            type="submit"
+            className="btn btn-primary auth-submit origin-fill"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+            disabled={busy}
+          >
             {busy ? t("One moment…") : signingUp ? t("Create account") : t("Log in")}
           </button>
 

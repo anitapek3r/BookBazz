@@ -6,6 +6,7 @@ import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import BookCover, { coverOf } from "../components/BookCover";
 import Modal from "../components/Modal";
+import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
 import { GenderSetting } from "../components/GenderSetting";
 import PickupCities from "../components/PickupCities";
@@ -95,14 +96,15 @@ export default function Profile() {
       <GenderSetting />
 
       <div className="library-bar">
-        <div className="library-tabs" role="tablist" aria-label={t("Libraries")}>
-          <button type="button" role="tab" aria-selected={library === "SELL"} onClick={() => set({ library: "SELL" })}>
-            {t("Selling library")} {stats && <span className="count">{stats.active_selling}</span>}
-          </button>
-          <button type="button" role="tab" aria-selected={library === "BUY"} onClick={() => set({ library: "BUY" })}>
-            {t("Wishlist")} {stats && <span className="count">{stats.active_wishlist}</span>}
-          </button>
-        </div>
+        <PixelTabs
+          label={t("Libraries")}
+          value={library}
+          onChange={(v) => set({ library: v })}
+          tabs={[
+            { value: "SELL", label: t("Selling library"), count: stats?.active_selling },
+            { value: "BUY", label: t("Wishlist"), count: stats?.active_wishlist },
+          ]}
+        />
         <div className="library-tools">
           <label htmlFor="show" className="visually-hidden">
             {t("Show")}
@@ -258,7 +260,13 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
       <div className="my-book-actions">
         {active ? (
           <>
-            <button type="button" className="btn btn-small btn-green" onClick={onClose}>
+            <button
+              type="button"
+              className="btn btn-small btn-green origin-fill fill-green"
+              onPointerEnter={fillFrom}
+              onPointerDown={fillFrom}
+              onClick={onClose}
+            >
               {listing.library === "SELL" ? t("Sold") : t("Bought")}
             </button>
             <Link to={`/listings/${listing.id}/edit`} className="btn btn-small">
@@ -270,7 +278,13 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
             {t("Reopen")}
           </button>
         )}
-        <button type="button" className="btn btn-small btn-danger" onClick={onDelete}>
+        <button
+          type="button"
+          className="btn btn-small btn-danger origin-fill fill-red"
+          onPointerEnter={fillFrom}
+          onPointerDown={fillFrom}
+          onClick={onDelete}
+        >
           {t("Delete")}
         </button>
       </div>
@@ -363,8 +377,11 @@ function DeleteDialog({ listing, onDone }) {
 
   return (
     <Modal open onClose={() => onDone()} title={t("Delete this book?")}>
-      <p dir="auto">
-        <strong>{listing.title}</strong> {t("and its photos will be deleted for good. This can't be undone.")}
+      <p>
+        <strong>
+          <bdi>{listing.title}</bdi>
+        </strong>{" "}
+        {t("and its photos will be deleted for good. This can't be undone.")}
       </p>
       {listing.status !== "ACTIVE" && <p className="muted">{t("It also won't count in your stats anymore.")}</p>}
       {error && <p className="form-error">{error}</p>}
@@ -372,7 +389,14 @@ function DeleteDialog({ listing, onDone }) {
         <button type="button" className="btn btn-ghost" onClick={() => onDone()}>
           {t("Keep it")}
         </button>
-        <button type="button" className="btn btn-danger" onClick={remove} disabled={busy}>
+        <button
+          type="button"
+          className="btn btn-danger origin-fill fill-red"
+          onPointerEnter={fillFrom}
+          onPointerDown={fillFrom}
+          onClick={remove}
+          disabled={busy}
+        >
           {t("Delete")}
         </button>
       </div>

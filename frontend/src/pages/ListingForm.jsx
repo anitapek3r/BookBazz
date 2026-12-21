@@ -607,21 +607,6 @@ export default function ListingForm() {
             <GenreTags genres={genres} chosen={form.genres} onToggle={toggleGenre} />
           </fieldset>
 
-          {!form.is_bundle && !wishlist && (
-            <div className="field">
-              <label htmlFor="isbn">{t("ISBN (optional)")}</label>
-              <input
-                id="isbn"
-                name="isbn"
-                type="text"
-                inputMode="numeric"
-                maxLength={20}
-                value={form.isbn}
-                onChange={onField}
-              />
-            </div>
-          )}
-
           {!wishlist && (
             <div className="field">
               <label htmlFor="details">{t("Details (optional)")}</label>
@@ -669,11 +654,7 @@ export default function ListingForm() {
           <p className="hint">
             {wishlist
               ? t("Optional, if none of the covers above fit. Max {mb} MB.", { mb: MAX_MB })
-              : t("At least 1, up to {max}. Choose which photo is the cover. Max {mb} MB each.", {
-                  max: MAX_PHOTOS,
-                  mb: MAX_MB,
-                })}
-            {!wishlist && ` ${t("Press Background to put the book on white, wood, marble, linen or stone.")}`}
+              : t("At least one photo is needed. Press Background to change a photo's background.")}
           </p>
           <div className="photo-grid">
             {photos.map((p, i) => (

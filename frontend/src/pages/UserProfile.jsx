@@ -5,6 +5,7 @@ import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import ListingCard from "../components/ListingCard";
+import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
@@ -74,14 +75,15 @@ export default function UserProfile() {
       </header>
 
       <div className="library-bar">
-        <div className="library-tabs" role="tablist" aria-label={t("Libraries")}>
-          <button type="button" role="tab" aria-selected={library === "SELL"} onClick={() => set({ library: "SELL" })}>
-            {t("Selling")} <span className="count">{profile.selling_count}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={library === "BUY"} onClick={() => set({ library: "BUY" })}>
-            {t("Wishlist")} <span className="count">{profile.wishlist_count}</span>
-          </button>
-        </div>
+        <PixelTabs
+          label={t("Libraries")}
+          value={library}
+          onChange={(v) => set({ library: v })}
+          tabs={[
+            { value: "SELL", label: t("Selling"), count: profile.selling_count },
+            { value: "BUY", label: t("Wishlist"), count: profile.wishlist_count },
+          ]}
+        />
         <label htmlFor="library-sort" className="visually-hidden">
           {t("Sort")}
         </label>

@@ -62,10 +62,6 @@ def titles(res):
     return [r["title"] for r in res.data["results"]]
 
 
-def test_requires_login(db):
-    assert APIClient().get(URL).status_code == 401
-
-
 def test_shows_only_active_selling_listings(api, dana):
     make(dana, "For sale")
     make(dana, "On my wishlist", library="BUY")

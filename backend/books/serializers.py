@@ -94,8 +94,11 @@ class TranslationsField(serializers.Field):
         return WishTranslationSerializer(value.all(), many=True).data
 
 
-def owner_summary(obj):
-    """The seller as shown on listings: id, name and pickup city names (prefetch owner__pickup_cities)."""
+def owner_summary(obj, request=None):
+    """The seller as shown on listings: id, name and pickup city names (prefetch owner__pickup_cities).
+    Visitors without an account only get the cities: who sells a book is for readers (privacy policy)."""
+    if request is not None and not request.user.is_authenticated:
+        return {"pickup_cities": [c.name for c in obj.owner.pickup_cities.all()]}
     return {
         "id": obj.owner_id,
         "display_name": obj.owner.display_name,
@@ -164,7 +167,7 @@ class ListingSerializer(serializers.ModelSerializer):
         return covers.fast_url(obj.cover_url)
 
     def get_owner(self, obj):
-        return owner_summary(obj)
+        return owner_summary(obj, self.context.get("request"))
 
     # ------------------------------------------------------------------ validation
 
@@ -334,7 +337,7 @@ class MarketListingSerializer(serializers.ModelSerializer):
         )
 
     def get_owner(self, obj):
-        return owner_summary(obj)
+        return owner_summary(obj, self.context.get("request"))
 
     def get_cover_photo(self, obj):
         return obj.cover_image(self.context.get("request"))

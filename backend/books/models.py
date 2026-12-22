@@ -21,13 +21,15 @@ class Genre(models.Model):
 
 class ListingQuerySet(models.QuerySet):
     def visible_to(self, user):
-        """Books this user may see: still active, owner not suspended, and no block between the two."""
+        """Books this user may see: still active, owner not suspended, and no block between the two.
+        A visitor who isn't logged in only sees books for sale, no wishlists."""
         from safety.models import Block
 
-        return (
-            self.filter(status=Listing.Status.ACTIVE, owner__is_active=True)
-            .exclude(owner__in=Block.objects.filter(blocker=user).values("blocked"))
-            .exclude(owner__in=Block.objects.filter(blocked=user).values("blocker"))
+        active = self.filter(status=Listing.Status.ACTIVE, owner__is_active=True)
+        if not user.is_authenticated:
+            return active.filter(library=Listing.Library.SELL)
+        return active.exclude(owner__in=Block.objects.filter(blocker=user).values("blocked")).exclude(
+            owner__in=Block.objects.filter(blocked=user).values("blocker")
         )
 
 

@@ -56,7 +56,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 | GET | `/api/covers/search/?title=&author=` | Bearer | Open Library covers to choose from for a wishlist book |
 | GET | `/api/listings/?library=SELL\|BUY&ordering=title\|author\|-title\|-author\|newest&status=` | Bearer | My Selling or Buying library |
 | POST | `/api/listings/` | Bearer | Add a book or bundle (multipart form, see below) |
-| GET | `/api/listings/<id>/` | Bearer | One listing (mine, or anyone's active listing) |
+| GET | `/api/listings/<id>/` | – | One listing (mine, or anyone's active listing). Without a login: only books for sale, and `owner` is just `{pickup_cities}` |
 | PATCH / DELETE | `/api/listings/<id>/` | Owner | Edit / delete my listing |
 | POST | `/api/listings/<id>/photos/` | Owner | Add a photo (field `image`, max 10 per listing) |
 | PATCH | `/api/listings/<id>/photos/<photo_id>/` | Owner | Put another picture in its place (field `image`, e.g. a new background) → the photo |
@@ -74,7 +74,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 | POST | `/api/agent/suggest/` | Bearer | AI book agent: `{mode: like\|new\|random, language: EN\|HE\|RU\|OTHER\|ANY, genres?: [ids] (like: one or more chosen genres), genre?: id (random only), exclude?: [ids]}` → up to 3 Market books + reasons; 503 no AI (`random` needs none) |
 | GET | `/api/users/<id>/` | Bearer | Someone's public profile (name, join date, counts — no email) |
 | GET | `/api/users/<id>/listings/?library=SELL\|BUY&ordering=title` | Bearer | Their active Selling library / wishlist |
-| GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 28 per page (see below) |
+| GET | `/api/market/` | – | Book Market: all active listings for sale, 28 per page (see below). Without a login: `owner` is just `{pickup_cities}`, 120 requests a minute |
 | GET | `/api/alerts/` | Bearer | Wishlist alerts: `{unseen_count, results: [30 newest]}`, see below |
 | POST | `/api/alerts/read/` | Bearer | `{ids?: [..]}` → mark those (or all) as seen → `{unseen_count}` |
 | DELETE | `/api/alerts/<id>/` | Bearer | Delete one of my alerts → `{unseen_count}` (404 if not mine) |

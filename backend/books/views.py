@@ -13,7 +13,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from config.throttling import PerUserThrottle
+from config.throttling import PerUserThrottle, VisitorThrottle
 from users import places
 from users.permissions import EmailConfirmed
 
@@ -78,7 +78,7 @@ class ListingViewSet(viewsets.ModelViewSet):
     """
     /api/listings/          GET   = my listings (?library=SELL|BUY &status= &ordering=title|-title|author|-author|newest)
                             POST  = add a book or bundle (multipart, with uploaded_photos)
-    /api/listings/<id>/     GET   = one listing (mine, or anyone's active listing)
+    /api/listings/<id>/     GET   = one listing (mine, or anyone's active listing; without a login: books for sale)
                             PATCH = edit my listing     DELETE = delete my listing
     /api/listings/<id>/photos/            POST   = add a photo (field: image)
     /api/listings/<id>/photos/<photo_id>/ PATCH  = replace its picture (field: image)   DELETE = remove a photo
@@ -94,7 +94,14 @@ class ListingViewSet(viewsets.ModelViewSet):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
+    def get_permissions(self):
+        if self.action == "retrieve":  # visitors may open a book for sale (get_queryset decides which)
+            return [permissions.AllowAny()]
+        return super().get_permissions()
+
     def get_throttles(self):
+        if self.action == "retrieve":
+            return [VisitorThrottle()]
         if self.action == "change_photo" and self.request.method == "PATCH":  # another background
             return [PhotoThrottle()]
         limits = {"create": NewListingThrottle, "add_photo": PhotoThrottle, "rotate_photo": PhotoThrottle}
@@ -108,6 +115,9 @@ class ListingViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         qs = self.base_queryset()
+
+        if not user.is_authenticated:
+            return qs.filter(pk__in=Listing.objects.visible_to(user).values("pk"))
 
         if self.action != "list":
             # Detail views: all my own listings, plus anyone's ACTIVE listing (selling or wishlist —
@@ -273,6 +283,7 @@ class InsightsView(generics.GenericAPIView):
 class MarketView(generics.ListAPIView):
     """
     GET /api/market/ — every ACTIVE listing in anyone's Selling library, 28 per page.
+    Open to visitors without an account; they don't see who the seller is (serializers.owner_summary).
 
     ?search=     title, series name, author — also the books *inside* bundles (bundle returned once)
     ?language= ?condition= ?genre= ?is_bundle= ?min_price= ?max_price=   (see books/filters.py)
@@ -282,6 +293,8 @@ class MarketView(generics.ListAPIView):
     """
 
     serializer_class = MarketListingSerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [VisitorThrottle]
     filter_backends = [DjangoFilterBackend, MarketOrderingFilter]
     filterset_class = MarketFilter
     ordering_fields = ["price", "created_at"]

@@ -63,6 +63,8 @@ a chart of the genres you bought, your bought and sold history, and Bazz.
 Bazz (the little mascot in the corner of the pages, also on Explore My Stats; click it to chat): picks books for sale
 for you ("Something I'll like", "Try a new genre", "Random books"), finds a book you describe in the chat box, and
 answers questions about the site, with AI.
+Without an account: anyone can browse the Market and open a book. They see the pickup cities but not the seller; to see
+and message the seller, log in or sign up.
 Try the demo: the login page has a button to look around as a demo reader, no sign-up.
 Account: sign up with email and password; you choose male or female (only so the Hebrew texts address you right).
 "Forgot your password?" on the login page sends a link by email to choose a new one.

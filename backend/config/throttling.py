@@ -38,3 +38,13 @@ class PerUserThrottle(SimpleRateThrottle):
         if not request.user.is_authenticated:
             return None
         return self.cache_format % {"scope": self.scope, "ident": request.user.pk}
+
+
+class VisitorThrottle(AddressThrottle):
+    """Reading without an account (Market, a book for sale): plenty for a person, too slow to copy the whole site."""
+
+    scope = "visitor"
+    rate = "120/min"
+
+    def get_cache_key(self, request, view):
+        return None if request.user.is_authenticated else super().get_cache_key(request, view)

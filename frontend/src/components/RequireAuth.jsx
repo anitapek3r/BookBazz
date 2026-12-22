@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import Spinner from "./Spinner";
 
@@ -8,5 +8,5 @@ export default function RequireAuth({ children }) {
   const location = useLocation();
   if (checking) return <Spinner />;
   if (!user) return <Navigate to="/" replace state={{ from: location.pathname + location.search }} />;
-  return children;
+  return children ?? <Outlet />;
 }

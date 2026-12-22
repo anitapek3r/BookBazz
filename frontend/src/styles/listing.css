@@ -158,6 +158,9 @@
 .seller-row .pickup-line {
   margin-bottom: 1rem;
 }
+.seller-row .visitor-note {
+  margin-top: 0.75rem;
+}
 
 @media (max-width: 860px) {
   .listing {

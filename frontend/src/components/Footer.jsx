@@ -15,16 +15,22 @@ const LINKS = [
   ["/about", N_("About the site")],
 ];
 
+const VISITOR_LINKS = [
+  ["/market", N_("Book Market")],
+  ["/about", N_("About the site")],
+  ["/", N_("Log in")],
+];
+
 const toTop = () => window.scrollTo({ top: 0 });
 
-/** Footer of the logged-in pages (not the chat, which fills the screen). */
-export default function Footer() {
+/** Footer of the pages (not the chat, which fills the screen). visitor: not logged in, so only the open pages. */
+export default function Footer({ visitor = false }) {
   return (
     <footer className="footer">
       <div className="footer-inner">
         <Wordmark placement="end" />
         <ul>
-          {LINKS.map(([to, label]) => (
+          {(visitor ? VISITOR_LINKS : LINKS).map(([to, label]) => (
             <li key={to}>
               {/* the new page opens at its top, not where the footer was */}
               <Link to={to} onClick={toTop}>

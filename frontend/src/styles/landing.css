@@ -60,6 +60,19 @@
   color: var(--gold);
 }
 
+/* look around without an account: a quiet button on the green side */
+.landing-browse {
+  margin-top: 1.5rem;
+  border-color: var(--on-green-muted);
+  background: transparent;
+  color: var(--on-green);
+}
+.landing-browse.origin-fill:hover,
+.landing-browse.origin-fill:focus-visible {
+  background: transparent;
+  color: var(--green);
+}
+
 .landing-form-side {
   position: relative;
   display: grid;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import BookCover from "../components/BookCover";
@@ -14,7 +14,8 @@ import { translate as t } from "../i18n";
 
 export default function ListingDetail() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user } = useAuth(); // null = a visitor: the server doesn't say who the seller is
+  const { pathname: from } = useLocation();
   const navigate = useNavigate();
   const [listing, setListing] = useState(null);
   const [missing, setMissing] = useState(false);
@@ -36,7 +37,7 @@ export default function ListingDetail() {
   if (missing) return <NotFound />;
   if (!listing) return <Spinner />;
 
-  const mine = listing.owner.id === user.id;
+  const mine = Boolean(user) && listing.owner.id === user.id;
   const wishlist = listing.library === "BUY";
   const photos = listing.photos;
 
@@ -162,7 +163,9 @@ export default function ListingDetail() {
 
         <div className="seller-row">
           <p>
-            {mine ? (
+            {!user ? (
+              t("For sale")
+            ) : mine ? (
               <Link to="/profile">{wishlist ? t("You're looking for this book") : t("You're selling this book")}</Link>
             ) : (
               <>
@@ -178,7 +181,25 @@ export default function ListingDetail() {
             </p>
           )}
           {error && <p className="form-error">{error}</p>}
-          {mine ? (
+          {!user ? (
+            <>
+              <Link
+                to="/"
+                state={{ from }}
+                className="btn btn-primary origin-fill"
+                onPointerEnter={fillFrom}
+                onPointerDown={fillFrom}
+              >
+                {t("Log in to message the seller")}
+              </Link>
+              <p className="muted visitor-note">
+                {t("New here?")}{" "}
+                <Link to="/" state={{ from, mode: "signup" }}>
+                  {t("Create a free account")}
+                </Link>
+              </p>
+            </>
+          ) : mine ? (
             <div className="owner-actions">
               {listing.status === "ACTIVE" ? (
                 <Link to={`/listings/${listing.id}/edit`} className="btn">
@@ -211,7 +232,7 @@ export default function ListingDetail() {
               </button>
             )
           )}
-          {!mine && (
+          {user && !mine && (
             <>
               {!wishlist && <SafetyTips />}
               <button type="button" className="text-button" onClick={() => setReporting(true)}>

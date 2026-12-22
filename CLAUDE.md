@@ -104,6 +104,14 @@ bookbazz/
 
 ## 4. Features (from the spec)
 
+### 4.0 Visitors without an account (branch `real-site`, owner, 2026-12-22)
+- **Browse the books** on the login page → the Market, a book for sale and About are open (`components/VisitorLayout.jsx`:
+  Market, language, Log in, Sign up). Everything else asks for a login. After logging in they come back to the same page.
+- Visitors see the book, photos, price and pickup cities, **not who sells it** (`serializers.owner_summary`; the privacy
+  policy says so), no wishlists, no city search, no Bazz. `VisitorThrottle`: 120 requests a minute per address.
+- In `App.jsx` all these pages share one layout route, so Bazz's chat isn't closed between them. Tests:
+  `books/tests/test_visitors.py`, `frontend/tests/visitor.test.jsx`.
+
 ### 4.1 Login / Sign Up (landing page)
 - First page a visitor sees. BookBazz logo + short intro paragraph about the platform.
 - Sign Up and Log In with **email + password**. Logged-in users are redirected to the Market/Profile.
@@ -463,7 +471,7 @@ GET    /api/users/{id}/listings/?library=SELL|BUY&ordering=title|-title|author|-
 Market
 ```
 GET /api/market/?page=&search=&language=&genre=&condition=&is_bundle=&min_price=&max_price=&near_lat=&near_lon=&radius_km=&ordering=price|-price|newest
-    (language/genre/condition can repeat: ?language=HE&language=RU; requires login)
+    (language/genre/condition can repeat: ?language=HE&language=RU; no login needed, see 4.0)
 ```
 Chat
 ```
@@ -768,7 +776,7 @@ Market shows only `library=SELL, status=ACTIVE`.
 
 - Backend apps: `users`, `books`, `chat`. Business logic (matching, stats, trade transitions) lives in
   `services.py` per app (and `chat/trades.py`, `books/isbn.py`), not in views — keeps it testable.
-- Every API view has permission classes; default `IsAuthenticated`, except register/login.
+- Every API view has permission classes; default `IsAuthenticated`, except register/login, genres, the Market and one book for sale (4.0).
 - In DEBUG, SessionAuthentication is also on (log in at /admin/, then browse the API); production = JWT only.
 - Write tests for: auth, listing validation, market filters/pagination, stats, **every trade transition**. Frontend tests (`frontend/tests/`):
   what a user does and sees; when adding one, break the code on purpose once to see that it fails.

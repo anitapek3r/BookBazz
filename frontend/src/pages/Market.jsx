@@ -4,6 +4,7 @@ import LivingGradient from "../components/LivingGradient";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
+import { useAuth } from "../auth/AuthContext";
 import BookStack from "../components/BookStack";
 import CityPicker from "../components/CityPicker";
 import EmptyState from "../components/EmptyState";
@@ -43,6 +44,7 @@ export default function Market() {
   const [genres, setGenres] = useState([]);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const { user } = useAuth(); // null = a visitor
   const searched = params.get("search") || "";
   const [search, setSearch] = useState(searched);
   const typed = useRef(searched); // the last search that came from the box
@@ -255,40 +257,43 @@ export default function Market() {
             </fieldset>
           )}
 
-          <fieldset className="near-filter">
-            <legend>{t("Near a city")}</legend>
-            {nearName ? (
-              <>
-                <p className="near-chip">
-                  <span dir="auto">{nearName}</span>
-                  <button
-                    type="button"
-                    aria-label={t("Stop filtering near {city}", { city: nearName })}
-                    onClick={() => change({ near: null, near_lat: null, near_lon: null, radius_km: null })}
-                  >
-                    <Icon name="close" size={14} />
-                  </button>
-                </p>
-                <label htmlFor="near-radius" className="visually-hidden">
-                  {t("Distance")}
-                </label>
-                <MorphSelect
-                  id="near-radius"
-                  value={radius}
-                  options={RADII.map((km) => [km, t("Within {km} km", { km })])}
-                  onChange={(km) => change({ radius_km: String(km) })}
+          {/* the city search is for readers; a visitor only sees this filter when a link already chose a city */}
+          {(user || nearName) && (
+            <fieldset className="near-filter">
+              <legend>{t("Near a city")}</legend>
+              {nearName ? (
+                <>
+                  <p className="near-chip">
+                    <span dir="auto">{nearName}</span>
+                    <button
+                      type="button"
+                      aria-label={t("Stop filtering near {city}", { city: nearName })}
+                      onClick={() => change({ near: null, near_lat: null, near_lon: null, radius_km: null })}
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  </p>
+                  <label htmlFor="near-radius" className="visually-hidden">
+                    {t("Distance")}
+                  </label>
+                  <MorphSelect
+                    id="near-radius"
+                    value={radius}
+                    options={RADII.map((km) => [km, t("Within {km} km", { km })])}
+                    onChange={(km) => change({ radius_km: String(km) })}
+                  />
+                </>
+              ) : (
+                <CityPicker
+                  id="near-city"
+                  label={t("Near a city")}
+                  onPick={(city) =>
+                    change({ near: city.name, near_lat: city.latitude, near_lon: city.longitude, radius_km: radius })
+                  }
                 />
-              </>
-            ) : (
-              <CityPicker
-                id="near-city"
-                label={t("Near a city")}
-                onPick={(city) =>
-                  change({ near: city.name, near_lat: city.latitude, near_lon: city.longitude, radius_km: radius })
-                }
-              />
-            )}
-          </fieldset>
+              )}
+            </fieldset>
+          )}
 
           <fieldset>
             <legend>{t("Genre")}</legend>

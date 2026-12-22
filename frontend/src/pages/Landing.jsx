@@ -14,7 +14,8 @@ import "../styles/landing.css";
 import { translate as t } from "../i18n";
 
 export default function Landing() {
-  const [mode, setMode] = useState("login"); // "login" | "signup"
+  const location = useLocation();
+  const [mode, setMode] = useState(location.state?.mode === "signup" ? "signup" : "login");
   const [form, setForm] = useState({ display_name: "", email: "", password: "", gender: "" });
   const [accepted, setAccepted] = useState(false); // 18 or older + the terms and the privacy policy
   const [error, setError] = useState("");
@@ -24,7 +25,6 @@ export default function Landing() {
   const [passwordHovered, setPasswordHovered] = useState(false);
   const { login, loginDemo, register } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   // Is there a demo account to try? Asking right away also wakes the free server while the visitor reads the page.
   const [demoAvailable, setDemoAvailable] = useState(false);
 
@@ -103,6 +103,14 @@ export default function Landing() {
               <strong>{t("Trade")}</strong> {t("books with other users.")}
             </li>
           </ul>
+          <Link
+            to="/market"
+            className="btn landing-browse origin-fill"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+          >
+            {t("Browse the books")}
+          </Link>
         </div>
         <Bookshelf />
       </section>

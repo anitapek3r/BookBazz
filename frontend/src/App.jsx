@@ -1,9 +1,10 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
 import RequireAuth from "./components/RequireAuth";
 import Spinner from "./components/Spinner";
 import PublicLayout from "./components/PublicLayout";
+import VisitorLayout from "./components/VisitorLayout";
 import About from "./pages/About";
 import Account from "./pages/Account";
 import { ConfirmEmail, ForgotPassword, ResetPassword } from "./pages/AuthLinks";
@@ -20,11 +21,12 @@ import ExploreStats from "./pages/ExploreStats";
 
 export default function App() {
   const { user, checking } = useAuth();
+  const { state } = useLocation(); // from: the page that sent a visitor to the login
   if (checking) return <Spinner />;
 
   return (
     <Routes>
-      <Route path="/" element={user ? <Navigate to="/market" replace /> : <Landing />} />
+      <Route path="/" element={user ? <Navigate to={state?.from || "/market"} replace /> : <Landing />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/confirm-email" element={<ConfirmEmail />} />
@@ -33,25 +35,22 @@ export default function App() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/contact" element={<Contact />} />
       </Route>
-      <Route
-        element={
-          <RequireAuth>
-            <Layout />
-          </RequireAuth>
-        }
-      >
+      {/* one layout for all these pages, so Bazz's chat stays open from page to page */}
+      <Route element={user ? <Layout /> : <VisitorLayout />}>
         <Route path="/market" element={<Market />} />
         <Route path="/listings/:id" element={<ListingDetail />} />
-        <Route path="/users/:id" element={<UserProfile />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/account" element={<Account />} />
-        <Route path="/profile/stats" element={<ExploreStats />} />
-        <Route path="/profile/add" element={<ListingForm />} />
-        <Route path="/listings/:id/edit" element={<ListingForm />} />
-        <Route path="/messages" element={<Messages />} />
-        <Route path="/messages/:id" element={<Messages />} />
         <Route path="/about" element={<About />} />
-        <Route path="*" element={<NotFound />} />
+        <Route element={<RequireAuth />}>
+          <Route path="/users/:id" element={<UserProfile />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/account" element={<Account />} />
+          <Route path="/profile/stats" element={<ExploreStats />} />
+          <Route path="/profile/add" element={<ListingForm />} />
+          <Route path="/listings/:id/edit" element={<ListingForm />} />
+          <Route path="/messages" element={<Messages />} />
+          <Route path="/messages/:id" element={<Messages />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
       </Route>
     </Routes>
   );

@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useRealtimeState } from "../realtime/RealtimeContext";
 import AlertsBell from "./AlertsBell";
@@ -17,7 +17,14 @@ const fill = { className: "origin-fill", onPointerEnter: fillFrom, onPointerDown
 export default function Layout() {
   const { user, logout } = useAuth();
   const { unread } = useRealtimeState();
+  const navigate = useNavigate();
   const inChat = useLocation().pathname.startsWith("/messages"); // the chat fills the screen: no footer
+
+  function leave() {
+    logout();
+    navigate("/"); // the Market is open to visitors: without this, logging out there would look like nothing happened
+  }
+
   return (
     <div className="app">
       <a className="visually-hidden" href="#main">
@@ -54,7 +61,7 @@ export default function Layout() {
             </NavLink>
             <AlertsBell />
             <LanguageSwitch fill />
-            <button type="button" {...fill} className="btn btn-ghost btn-small nav-logout origin-fill" onClick={logout}>
+            <button type="button" {...fill} className="btn btn-ghost btn-small nav-logout origin-fill" onClick={leave}>
               {t("Log out")}
             </button>
           </nav>

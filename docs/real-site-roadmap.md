@@ -88,7 +88,8 @@ Left for the owner, before the site opens:
 - [ ] Always-on API server (Render Starter, $7/month per service; free instances sleep after 15 min)
 - [ ] Domain (about $10-15/year for a .com), site at `bookbazz.com`, API at `api.bookbazz.com`
 - [ ] Email from your own domain with SPF, DKIM and DMARC records
-- [ ] Visitors can browse the Market without logging in; page titles and previews for search engines
+- [x] Visitors can browse the Market without logging in (they don't see who sells a book)
+- [ ] Page titles and previews for search engines
 
 ## Phase 6: beta and launch
 

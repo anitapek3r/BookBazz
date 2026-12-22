@@ -42,8 +42,12 @@ const en = {
       title: "Who can see it",
       list: [
         [
+          "Anyone, even without an account",
+          "your books for sale: what you wrote about them, their photos, the price and your pickup cities. They don't see who is selling.",
+        ],
+        [
           "Every reader with an account",
-          "your name and gender, when you joined, your books for sale, your wishlist and your pickup cities.",
+          "also your name and gender, when you joined, your wishlist, and which books are yours.",
         ],
         ["Only you", "your email, the books you sold and bought, their final prices and your stats."],
         [
@@ -162,7 +166,8 @@ const he = {
     {
       title: "מי רואה את המידע",
       list: [
-        ["כל מי שיש לו חשבון", "השם והמגדר שלכם, מועד ההצטרפות, הספרים שלכם למכירה, רשימת המשאלות וערי האיסוף."],
+        ["כל אחד, גם בלי חשבון", "הספרים שלכם למכירה: מה שכתבתם עליהם, התמונות, המחיר וערי האיסוף. לא רואים מי מוכר."],
+        ["כל מי שיש לו חשבון", "גם השם והמגדר שלכם, מועד ההצטרפות, רשימת המשאלות ואילו ספרים שלכם."],
         ["רק אתם", "האימייל, הספרים שמכרתם וקניתם, המחירים הסופיים והסטטיסטיקה שלכם."],
         [
           "שני המשתתפים בצ׳אט",

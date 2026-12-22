@@ -81,8 +81,11 @@ export default function MessageItem({ message, me, trade, onTrade, busy, joinsAb
     );
   }
 
+  // the green light runs around a request, for both people, until it is answered or cancelled
+  const waiting = live && message.kind === "TRADE_REQUEST" && trade.status === "PENDING" ? "waiting" : "";
+
   return (
-    <li className={`trade-card trade-${message.kind.toLowerCase()} ${fresh}`}>
+    <li className={`trade-card trade-${message.kind.toLowerCase()} ${waiting} ${fresh}`}>
       <p className="trade-card-label">{t(TRADE_LABELS[message.kind])}</p>
       {/* the agreed trade shows only the two books and who gives each */}
       {message.kind !== "TRADE_CONFIRMED" && (

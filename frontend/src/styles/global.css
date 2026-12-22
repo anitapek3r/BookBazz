@@ -854,13 +854,15 @@ textarea {
     text-underline-offset: 3px;
   }
 }
-/* Market: a green beam runs around the box of the book under the mouse (after 21st.dev's "Shine Border"). It is a
+/* A green beam runs around the box of the Market book under the mouse, and around a trade request in a chat until it is
+   answered (.trade-card.waiting, messages.css). After 21st.dev's "Shine Border". It is a
    gradient turning around the middle of the card, with everything but a thin frame cut away. */
 @property --beam-angle {
   syntax: "<angle>";
   inherits: false;
   initial-value: 0deg;
 }
+.trade-card.waiting::before,
 .book-grid:not(.on-shelves) .book-card::before {
   content: "";
   position: absolute;
@@ -876,6 +878,14 @@ textarea {
   pointer-events: none;
   transition: opacity 0.25s ease;
 }
+.trade-card.waiting {
+  position: relative;
+  box-shadow: 0 0 22px -2px color-mix(in srgb, var(--beam) 45%, transparent);
+}
+.trade-card.waiting::before {
+  opacity: 1;
+  animation: beam-turn 3s linear infinite;
+}
 @media (hover: hover) {
   .book-grid:not(.on-shelves) .book-card:hover {
     box-shadow: 0 0 22px -2px color-mix(in srgb, var(--beam) 45%, transparent);
@@ -886,9 +896,11 @@ textarea {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .trade-card.waiting::before,
   .book-grid:not(.on-shelves) .book-card::before {
     background: var(--beam); /* a still green frame */
   }
+  .trade-card.waiting::before,
   .book-grid:not(.on-shelves) .book-card:hover::before {
     animation: none;
   }

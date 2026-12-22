@@ -482,6 +482,7 @@ Market shows only `library=SELL, status=ACTIVE`.
   (`--orange-soft`), round orange send button. Messages of one person within 5 minutes join into one block with one time
   (`sameRun` in `ChatView.jsx`); a "New message" button when one arrives while reading older ones. Round shapes are
   wanted here only. No "Online" or typing dots: the server doesn't know either.
+  A trade request has the Market's green beam running all the time until it is answered (`.trade-card.waiting`).
 - 2026-12-22: owner — **a green beam runs around a Market book on hover** (after 21st.dev's Shine Border, plain CSS:
   `.book-card::before` in `global.css`, colour `--beam`). Market only, not on readers' shelves; still frame with reduced motion.
 - 2026-12-22: owner — **Bazz answers only with AI**, through **OpenRouter** (cheap paid model, one key; the live site keeps

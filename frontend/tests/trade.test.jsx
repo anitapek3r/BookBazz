@@ -1,6 +1,6 @@
 // The TRADE cards in a chat (components/chat/MessageItem.jsx): the buttons of a step appear only for the person whose
 // turn it is. Daniel is the seller (the chat is about his book), Noa is the buyer; Noa asked for the trade.
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import MessageItem from "../src/components/chat/MessageItem";
@@ -56,6 +56,19 @@ function show({ kind, status, turn, payload }, { me, trade = {} }) {
   );
   return onTrade;
 }
+
+test("the light runs around a request for both people, only until it is answered", () => {
+  const lit = (trade, me) => {
+    show(STEPS[0], { me, trade });
+    const on = screen.getAllByRole("listitem").at(-1).classList.contains("waiting");
+    cleanup();
+    return on;
+  };
+  expect(lit({}, SELLER)).toBe(true);
+  expect(lit({}, BUYER)).toBe(true);
+  expect(lit({ status: "MATCHING" }, SELLER)).toBe(false); // said yes
+  expect(lit({ status: "DECLINED", is_open: false, waiting_for: null }, SELLER)).toBe(false); // said no
+});
 
 describe.each(STEPS)("$step", (step) => {
   test.each(Object.entries(step.buttons))("the person whose turn it is can press “%s”", async (name, action) => {

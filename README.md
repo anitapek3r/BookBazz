@@ -140,7 +140,7 @@ ruff check .           # lint
 black .                # format
 
 cd ..\frontend
-npm test               # 23 tests: log in / sign up, add a book, whose turn it is in a trade, the chat
+npm test               # 24 tests: log in / sign up, add a book, whose turn it is in a trade, the chat
 npm run lint           # every text has a Hebrew translation (npm run i18n:check), then ESLint
 npm run format         # Prettier
 ```

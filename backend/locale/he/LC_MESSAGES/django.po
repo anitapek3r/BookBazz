@@ -405,9 +405,6 @@ msgstr "לא נשלח קובץ."
 msgid "The demo account isn't available."
 msgstr "חשבון ההדגמה לא זמין."
 
-msgid "Send a list of alert ids."
-msgstr "יש לשלוח רשימה של מספרי התראות."
-
 msgid "Must be a JSON list of languages."
 msgstr "צריכה להיות רשימת שפות בפורמט JSON."
 
@@ -431,3 +428,12 @@ msgstr "אין כרגע ספר כזה למכירה. כדאי לנסות לתאר
 
 msgid "Bazz can't answer right now. Try again in a few minutes."
 msgstr "באז לא יכול לענות כרגע. אפשר לנסות שוב בעוד כמה דקות."
+
+msgid "A book in this trade was deleted, so it can't go on. Cancel the trade."
+msgstr "אחד הספרים בהחלפה נמחק, ולכן אי אפשר להמשיך בה. צריך לבטל את ההחלפה."
+
+msgid "“{title}” is no longer for sale, so this trade can't go on. Cancel the trade."
+msgstr "הספר „{title}” כבר לא למכירה, ולכן אי אפשר להמשיך בהחלפה. צריך לבטל אותה."
+
+msgid "Send a list of alert ids."
+msgstr "יש לשלוח רשימה של מספרי התראות."

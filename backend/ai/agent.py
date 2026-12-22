@@ -8,11 +8,11 @@ It only ever recommends listings that are for sale in the BookBazz Market right 
    the ids already shown in `exclude`). Chosen genres are enforced by the server, like the language.
    "random" needs no AI: random_suggest() draws 3 books at random from the same Market candidates.
 2. We build a taste profile from their Buying library: wishlist titles/authors, genres they buy, what they bought.
-3. The AI gets the profile and two tools:
+3. The AI gets the profile, up to STARTING_BOOKS fitting books for sale (starting_books) and two tools:
      search_market(text?, genre?)  -> runs a real Market search (language and the user's own books enforced here)
      recommend(message, picks[])   -> its final answer: listing ids + a reason for each
-   It may search up to MAX_SEARCHES times, then must call recommend.
-4. Every pick is checked on the server: it must have come back from search_market in this conversation, still be
+   It may search up to MAX_SEARCHES times, then must call recommend. MAX_STEPS requests at most.
+4. Every pick is checked on the server: it must be one of the books it was given in this conversation, still be
    ACTIVE in someone else's Selling library, match the language, and (mode "new") include a genre the user hasn't
    tried. Anything else is dropped — the AI can't invent a book.
 5. No key / no credits / no answer → gemini.AIUnavailable, and the page says Bazz can't answer right now. There is no
@@ -25,7 +25,6 @@ import json
 import random
 from collections import Counter
 
-from django.utils import translation
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
@@ -38,6 +37,8 @@ MODES = ("like", "new", "random")
 LANGUAGES = ("EN", "HE", "RU", "OTHER", "ANY")
 MAX_SUGGESTIONS = 3
 MAX_SEARCHES = 4
+STARTING_BOOKS = 15
+MAX_STEPS = MAX_SEARCHES + 2  # requests per answer at most: a model that ignores the rules can't run on (and cost)
 SEARCH_LIMIT = 12
 # Book languages as told to the AI (always English) ...
 LANGUAGE_NAMES = {"EN": "English", "HE": "Hebrew", "RU": "Russian", "OTHER": "another language", "ANY": "any language"}
@@ -136,6 +137,27 @@ def search_market(
     return results
 
 
+def starting_books(user, mode: str, language: str, profile: dict, exclude=(), genres=()) -> list[dict]:
+    """Books for sale to choose from before any search, best chances first. Without them the model spent its searches on
+    English wishlist titles when the reader asked for Hebrew books, and found nothing."""
+
+    def score(listing):
+        names = genres_of(listing)
+        if mode == "new":
+            return (len(set(names) - set(profile["known_genres"])),)
+        return (
+            normalize(listing.title) in profile["_wished_titles"],
+            normalize(listing.author) in profile["_wished_authors"],
+            sum(profile["_genre_counts"][name] for name in names),
+        )
+
+    newest = market_candidates(user, language, exclude, genres).order_by("-created_at", "-id")[:200]
+    listings = [listing for listing in newest if normalize(listing.title) not in profile["_bought_titles"]]
+    if mode == "new" and profile["known_genres"]:
+        listings = [listing for listing in listings if score(listing)[0]]
+    return [describe(listing) for listing in sorted(listings, key=score, reverse=True)[:STARTING_BOOKS]]
+
+
 def genres_of(listing: Listing) -> list[str]:
     return [g.name for g in listing.genres.all()]
 
@@ -184,7 +206,7 @@ SYSTEM_PROMPT = """You are Bazz, the friendly orange mascot of BookBazz, a secon
 You help one reader find a book to buy that is for sale in the BookBazz Market right now.
 
 Rules:
-- You may ONLY recommend listings returned by the search_market tool in this conversation, by their listing_id.
+- You may ONLY recommend listings from books_for_sale or returned by the search_market tool, by their listing_id.
   Never invent a book, title or id. If nothing fits, recommend nothing and say so kindly.
 - The reader already chose the language; search_market only returns books in that language.
 - If the reader chose genres (chosen_genres), search_market only returns books in those genres: find the ones
@@ -192,9 +214,10 @@ Rules:
 - Mode "like": find books close to their taste — wishlist titles first, then their favorite genres and authors.
 - Mode "new": suggest a genre they have NOT read (not in known_genres) that still suits them; say which genre and why.
 - Never suggest a book they already bought.
-- Search a few different ways (by title from the wishlist, by genre), then call recommend with up to 3 picks.
-- Write `message` and every reason in the reader's language (reply_language). In Hebrew, address the reader in the
-  singular form of reader_gender (male / female); if it is "unknown", phrase it so no gender is needed.
+- books_for_sale already holds the best candidates. Search only if you need others, then call recommend with up to 3
+  picks. If they aren't an exact match for the reader's taste, recommend the closest ones and be honest about it.
+- Write `message` and every reason in the reader's language (reply_language), as how_to_write says. Never mention a
+  link to the wishlist or to a genre that isn't in the reader's data.
 - Reasons: 1-2 short, warm sentences that mention why it fits this reader. No prices, no spoilers.
 """
 
@@ -244,18 +267,19 @@ def ai_suggest(user, mode: str, language: str, profile: dict, exclude=(), genres
     request = {
         "mode": mode,
         "language": LANGUAGE_NAMES[language],
-        "reply_language": "Hebrew" if (translation.get_language() or "").startswith("he") else "English",
-        # grammar only (Hebrew "you" differs for a man and a woman); never the name or email
-        "reader_gender": {"M": "male", "F": "female"}.get(user.gender, "unknown"),
+        "reply_language": gemini.reply_language(),
+        "reader_gender": gemini.reader_gender(user),
+        "how_to_write": gemini.writing_note(user),
         "reader": public_profile(profile),
         "available_genres": list(genres) or list(Genre.objects.order_by("name").values_list("name", flat=True)),
     }
     if genres:
         request["chosen_genres"] = list(genres)
+    request["books_for_sale"] = starting_books(user, mode, language, profile, exclude, genres)
+    seen = {book["listing_id"] for book in request["books_for_sale"]}
     contents = [{"role": "user", "parts": [{"text": "Find me a book.\n" + json.dumps(request, ensure_ascii=False)}]}]
-    seen: set[int] = set()
     searches = 0
-    while True:
+    for _step in range(MAX_STEPS):
         must_finish = searches >= MAX_SEARCHES
         tool_config = {"functionCallingConfig": {"mode": "ANY"}}
         if must_finish:
@@ -263,8 +287,9 @@ def ai_suggest(user, mode: str, language: str, profile: dict, exclude=(), genres
         reply = gemini.generate(contents, system=SYSTEM_PROMPT, tools=TOOLS, tool_config=tool_config)
         contents.append(reply)
         calls = gemini.function_calls(reply)
-        if not calls:
-            raise gemini.AIUnavailable("The AI answered without using the tools")
+        if not calls:  # some services can't force a tool call: remind it
+            contents.append({"role": "user", "parts": [{"text": "Use the tools. Give your answer with recommend."}]})
+            continue
 
         final = next((args for name, args in calls if name == "recommend"), None)
         if final is not None:
@@ -282,6 +307,7 @@ def ai_suggest(user, mode: str, language: str, profile: dict, exclude=(), genres
             seen.update(r["listing_id"] for r in results)
             answers.append(gemini.function_response(name, {"results": results}))
         contents.append({"role": "user", "parts": answers})
+    raise gemini.AIUnavailable("The AI didn't finish with recommend")
 
 
 def _checked_answer(user, mode, language, profile, seen, final: dict, exclude=(), genres=()) -> dict:

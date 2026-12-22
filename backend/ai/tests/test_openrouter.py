@@ -10,6 +10,7 @@ from unittest import mock
 import pytest
 
 from ai import gemini, openrouter
+from ai.agent import MAX_STEPS
 from ai.site_help import SCHEMA
 
 from .test_agent import client_for, make, reader, seller  # noqa: F401
@@ -116,3 +117,37 @@ def test_cover_photo_is_sent(reader):  # noqa: F811
 def test_problems_are_503(reader, reply):  # noqa: F811
     res, _ = post([reply], reader, "/api/agent/ask/", {"question": "hi"}, format="json")
     assert res.status_code == 503
+
+
+def test_plain_text_is_reminded_to_use_the_tools(reader, seller):  # noqa: F811
+    """Some hosts can't force a tool call, so the model may just talk: it gets a reminder, not an error."""
+    dune = make(seller, "Dune")
+    replies = [
+        answer("Let me look!"),
+        answer(calls=[("search_market", {})]),
+        answer(calls=[("recommend", {"message": "Hi!", "picks": [{"listing_id": dune.id, "reason": "Sand."}]})]),
+    ]
+    res, fake = post(replies, reader, "/api/agent/suggest/", {"mode": "like", "language": "EN"}, format="json")
+    assert res.data["suggestions"][0]["listing"]["id"] == dune.id
+    assert fake.requests[1]["messages"][-1] == {
+        "role": "user",
+        "content": "Use the tools. Give your answer with recommend.",
+    }
+    assert "provider" not in fake.requests[0]  # demanding tool_choice support would leave no host for some models
+
+
+def test_a_model_that_never_recommends_is_stopped(reader):  # noqa: F811
+    replies = [answer(calls=[("search_market", {})])] * 50
+    res, fake = post(replies, reader, "/api/agent/suggest/", {"mode": "like", "language": "EN"}, format="json")
+    assert res.status_code == 503 and len(fake.requests) == MAX_STEPS
+
+
+def test_agent_starts_with_fitting_books(reader, seller):  # noqa: F811
+    """The model can pick at once from the books it is given; they follow the chosen language."""
+    dune = make(seller, "Dune")
+    hebrew = make(seller, "חולית", language="HE")
+    pick = answer(calls=[("recommend", {"message": "Hi!", "picks": [{"listing_id": hebrew.id, "reason": "Sand."}]})])
+    res, fake = post([pick], reader, "/api/agent/suggest/", {"mode": "like", "language": "HE"}, format="json")
+    assert [s["listing"]["id"] for s in res.data["suggestions"]] == [hebrew.id]
+    request = json.loads(fake.requests[0]["messages"][1]["content"].split("\n", 1)[1])
+    assert [b["listing_id"] for b in request["books_for_sale"]] == [hebrew.id] != [dune.id]

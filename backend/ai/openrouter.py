@@ -27,7 +27,6 @@ def generate(contents, *, system="", tools=None, tool_config=None, max_output_to
         "messages": ([{"role": "system", "content": system}] if system else []) + to_messages(contents),
         "max_tokens": max_output_tokens,
         "reasoning": {"effort": "none"},  # quick, cheap answers: no hidden "thinking" to pay for
-        "provider": {"require_parameters": True},  # only hosts that really support tools / JSON answers
     }
     if tools:
         body["tools"] = [
@@ -36,8 +35,11 @@ def generate(contents, *, system="", tools=None, tool_config=None, max_output_to
             for declaration in group["functionDeclarations"]
         ]
         only = ((tool_config or {}).get("functionCallingConfig") or {}).get("allowedFunctionNames")
+        # Not every host can force a tool call (for some models none can), so this is only a request: the agent
+        # reminds a model that answers in plain text (agent.ai_suggest).
         body["tool_choice"] = {"type": "function", "function": {"name": only[0]}} if only else "required"
     if json_schema:
+        body["provider"] = {"require_parameters": True}  # only hosts that keep to the schema
         body["response_format"] = {
             "type": "json_schema",
             "json_schema": {"name": "answer", "strict": True, "schema": to_json_schema(json_schema)},

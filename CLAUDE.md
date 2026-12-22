@@ -223,7 +223,8 @@ bookbazz/
   Explore My Stats panel) above him. The chat stays open from page to page; on phones it closes when a page opens. Not
   on Messages (Send button) nor on Explore My Stats (own panel there).
 - **Services** (`ai/gemini.py`): all code speaks Gemini's format; when `OPENROUTER_API_KEY` is set, `ai/openrouter.py`
-  translates to OpenRouter's chat format. The model must support tools, images and structured outputs, and reasoning off.
+  translates to OpenRouter's chat format. Claude Haiku there can't be *forced* to call a tool (404 with
+  `require_parameters`), so the agent reminds it and stops after `MAX_STEPS` requests. The model must support tools, images and structured outputs, and reasoning off.
   Tests never use the keys in `.env` (`conftest.no_real_ai`).
 
 ---
@@ -467,8 +468,8 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Hebrew text: render user content with `dir="auto"` so Hebrew titles display right-to-left (translated texts — UI,
   trade notes written from an event, Bazz — follow the page direction instead; see 4.8).
 - **AI book agent safety**: the AI only gets book data (wishlist/bought titles + authors, genre counts) — never name
-  or email. It may call `search_market` (language + "not my own books" enforced by the server) up to 4 times, then must
-  call `recommend`. Every pick must be an id returned by `search_market` in that conversation, still ACTIVE in someone
+  or email. It starts with up to 15 fitting books for sale (`agent.starting_books`). It may call `search_market` (language + "not my own books" enforced by the server) up to 4 times, then must
+  call `recommend`. Every pick must be one of those books or an id returned by `search_market` in that conversation, still ACTIVE in someone
   else's Selling library, in the chosen language (and, mode `like`, one of the chosen genres — enforced in
   `market_candidates`, so the search tool never returns others), not already bought by the user, and (mode `new`) carry a genre the
   user hasn't got in their Buying library. Max 3. No valid pick → "I couldn't find…"; no key / 402 / 429 / network error → 503.

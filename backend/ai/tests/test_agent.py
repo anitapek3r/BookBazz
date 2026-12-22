@@ -192,7 +192,7 @@ def test_gemini_new_mode_drops_known_genres(ai_key, reader, seller):
     "reply",
     [
         urllib.error.HTTPError(URL, 429, "Too Many Requests", {}, None),
-        {"role": "model", "parts": [{"text": "You should read Dune!"}]},  # didn't use the tools
+        urllib.error.URLError("down"),
     ],
 )
 def test_ai_problem_is_503(ai_key, reader, reply):

@@ -336,7 +336,7 @@ State machine on `TradeRequest`:
    - Approve → `CONFIRMED`, `TRADE_CONFIRMED` message finalizing the agreement.
    - Reject → `REJECTED`, system message.
 
-All transitions are validated **server-side** (correct user, correct current status).
+All transitions are validated **server-side** (correct user, correct current status, both books still for sale).
 Each transition is a REST endpoint; after saving, the server broadcasts the new message over the
 participants' `user_<id>` WebSocket groups (after DB commit) so both users see it instantly.
 Confirming a trade does **not** change any listing's status (decided by owner — the trade may still fall through).
@@ -478,6 +478,13 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-22: **bug fixes**, each with a test. Reloading after 30 minutes logged people out (`/auth/me/` now refreshes the
+  token like any request; only a refused refresh token ends a login, a server that is down doesn't). A trade can't be
+  accepted, chosen or confirmed when one of its books was sold or deleted meanwhile (rejecting and cancelling still work).
+  The chat socket accepts before closing with 4001, because a browser sees 1006 otherwise; after a lost connection pages
+  get `{"type": "reconnected"}` and load what they missed. Deleted chats: old messages no longer count as unread or
+  show in the list. Market: the box follows the search in the address, Clear filters clears it, a slow old answer is ignored,
+  a page that doesn't exist opens the first one. `i18n:check` also refuses text written straight into the page.
 - 2026-12-22: owner — **chat look** (after 21st.dev's "Chat thread", plain CSS): my bubbles green, the other's soft orange
   (`--orange-soft`), round orange send button. Messages of one person within 5 minutes join into one block with one time
   (`sameRun` in `ChatView.jsx`); a "New message" button when one arrives while reading older ones. Round shapes are

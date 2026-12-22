@@ -5,6 +5,7 @@
 :root {
   --green: #14382f; /* brand green: headings, main buttons, banner, footer */
   --green-mid: #23594a; /* hover on green, links, focus */
+  --beam: #2f8f70; /* the light that runs around a Market book under the mouse */
   --mint: #eaf3ee; /* quiet green surface: hover, selected rows, strips */
   --mint-line: #cfe0d7; /* borders on mint */
   --bg: #fdfcf9; /* page */
@@ -849,6 +850,50 @@ textarea {
   .book-card:hover .title {
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+}
+/* Market: a green beam runs around the box of the book under the mouse (after 21st.dev's "Shine Border"). It is a
+   gradient turning around the middle of the card, with everything but a thin frame cut away. */
+@property --beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.book-grid:not(.on-shelves) .book-card::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -1px; /* over the card's own border */
+  padding: 3px; /* how thick the beam is */
+  border-radius: inherit;
+  background: conic-gradient(from var(--beam-angle), transparent 55%, var(--beam) 97%, transparent);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+@media (hover: hover) {
+  .book-grid:not(.on-shelves) .book-card:hover {
+    box-shadow: 0 0 22px -2px color-mix(in srgb, var(--beam) 45%, transparent);
+  }
+  .book-grid:not(.on-shelves) .book-card:hover::before {
+    opacity: 1;
+    animation: beam-turn 3s linear infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-grid:not(.on-shelves) .book-card::before {
+    background: var(--beam); /* a still green frame */
+  }
+  .book-grid:not(.on-shelves) .book-card:hover::before {
+    animation: none;
+  }
+}
+@keyframes beam-turn {
+  to {
+    --beam-angle: 360deg;
   }
 }
 .book-card .title {

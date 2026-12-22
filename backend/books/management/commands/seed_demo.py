@@ -8,11 +8,13 @@ All demo accounts use the password in DEMO_PASSWORD. The books for sale are real
 
 from datetime import timedelta
 from decimal import Decimal
+from functools import partial
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from books import alerts, covers
@@ -23,6 +25,7 @@ from users.models import PickupCity
 
 DEMO_PASSWORD = "bookbazz-demo"
 DEMO_DOMAIN = "demo.bookbazz.app"
+SAMPLE_CHATS = 4  # what seed_chats makes
 
 READERS = [
     ("noa", "Noa", "F"),
@@ -168,6 +171,7 @@ class Command(BaseCommand):
         elif demo_users.exists():
             # everyone shares the demo reader: a block made while trying it out must not hide books from the next visitor
             Block.objects.filter(blocker__in=demo_users).delete()
+            self.refresh_chats(demo_users)
             # demo readers created before genders existed (2026-12-16) get theirs, so Hebrew addresses them right
             for key, _name, gender in READERS:
                 demo_users.filter(email=f"{key}@{DEMO_DOMAIN}", gender="").update(gender=gender)
@@ -245,6 +249,41 @@ class Command(BaseCommand):
         )
         self.warm_covers()
 
+    def refresh_chats(self, demo_users) -> None:
+        """
+        Visitors share the demo readers, so once their chats with each other were used (something was written, a trade
+        went on, a chat was deleted) they are deleted and made again. A chat with a real person is never touched.
+        """
+        from chat.models import Conversation, Message, Participant
+        from chat.services import ChatError
+        from chat.trades import TradeError
+
+        with_real_people = Participant.objects.exclude(user__in=demo_users).values("conversation")
+        chats = Conversation.objects.filter(
+            pk__in=Participant.objects.filter(user__in=demo_users).values("conversation")
+        ).exclude(pk__in=with_real_people)
+        # the sample messages are dated before the moment their chat was made (seed_chats)
+        used = (
+            chats.count() != SAMPLE_CHATS
+            or Message.objects.filter(conversation__in=chats, created_at__gt=F("conversation__created_at")).exists()
+            or Participant.objects.filter(conversation__in=chats, cleared_at__isnull=False).exists()
+        )
+        if not used:
+            return
+        photos = [m.image for m in Message.objects.filter(conversation__in=chats).exclude(image="")]
+        users = {user.email.split("@")[0]: user for user in demo_users}
+        try:
+            with transaction.atomic():
+                chats.delete()
+                self.seed_chats(users)
+        except (KeyError, Listing.DoesNotExist, Listing.MultipleObjectsReturned, ChatError, TradeError) as e:
+            # a visitor sold or deleted a book the sample chats are about: the site must start anyway
+            self.stdout.write(f"The demo chats stay as they are: {e!r}")
+            return
+        for photo in photos:
+            transaction.on_commit(partial(photo.storage.delete, photo.name), robust=True)
+        self.stdout.write("Made the demo chats again.")
+
     def warm_covers(self) -> None:
         """Live site: let Cloudinary copy every Open Library cover now (books/covers.py), so no visitor waits ~3 s.
         Runs on each start; covers it already has come back in a moment. Does nothing without Cloudinary."""
@@ -306,4 +345,4 @@ class Command(BaseCommand):
                 own = [m.created_at for m in messages if m.sender_id == part.user_id]
                 part.last_read_at = own[-1] if own else start
                 part.save(update_fields=["last_read_at"])
-        return 4
+        return SAMPLE_CHATS

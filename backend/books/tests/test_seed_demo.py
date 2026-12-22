@@ -3,6 +3,7 @@ import tempfile
 
 import pytest
 from django.core.management import call_command
+from django.utils import timezone
 
 from books.demo_books import BOOKS_FOR_SALE, PHOTOS_DIR
 from books.management.commands.seed_demo import OLD_DEMO_DETAILS
@@ -119,3 +120,52 @@ def test_demo_history_fills_explore_my_stats():
     insights = services.user_insights(noa)
     assert insights["books_bought"] == 7 and insights["books_sold"] == 5  # bundles count their books
     assert insights["genres_bought"][0] == {"genre": "Fantasy", "books": 4}
+
+
+def demo_chats():
+    from chat.models import Conversation
+
+    return Conversation.objects.filter(participants__user__email__endswith="@demo.bookbazz.app").distinct()
+
+
+@pytest.mark.django_db
+def test_used_demo_chats_are_made_again_when_the_site_starts():
+    from chat import services
+    from chat.models import Message, TradeRequest
+
+    call_command("seed_demo")
+    noa = User.objects.get(email="noa@demo.bookbazz.app")
+    reader = User.objects.create_user(email="dana@example.com", password="x-Strong-pass-1", display_name="Dana")
+    noas_book = Listing.objects.filter(owner=noa, status="ACTIVE", library="SELL").first()
+    with_dana, _ = services.start_conversation(reader, noas_book)
+    services.post_message(with_dana, reader, text="Hi Noa")
+
+    first = set(demo_chats().values_list("pk", flat=True))
+    call_command("seed_demo")
+    assert set(demo_chats().values_list("pk", flat=True)) == first  # nobody used them: left as they are
+
+    waiting = TradeRequest.objects.get(buyer=noa, status="AWAITING_BUYER")
+    services.post_message(waiting.conversation, noa, text="a visitor was here")
+    trades.confirm(waiting, noa, approve=True)
+    call_command("seed_demo")
+    assert not Message.objects.filter(text="a visitor was here").exists()
+    assert TradeRequest.objects.filter(buyer=noa, status="AWAITING_BUYER").count() == 1  # Noa can answer it again
+    assert demo_chats().count() == 5 and demo_chats().filter(pk=with_dana.pk).exists()  # a real person's chat stays
+
+    TradeRequest.objects.get(buyer=noa).conversation.participants.filter(user=noa).update(
+        hidden=True, cleared_at=timezone.now()
+    )
+    call_command("seed_demo")  # "Delete chat"
+    assert not demo_chats().filter(participants__hidden=True).exists()
+
+
+@pytest.mark.django_db
+def test_the_site_starts_when_a_sample_book_is_gone():
+    from chat import services
+
+    call_command("seed_demo")
+    chat = demo_chats().first()
+    services.post_message(chat, chat.participants.first().user, text="used")
+    Listing.objects.filter(title="A Little Life").delete()
+    call_command("seed_demo")
+    assert demo_chats().count() == 4  # as they were, not half of them

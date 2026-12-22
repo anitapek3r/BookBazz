@@ -215,7 +215,8 @@ bookbazz/
   (`HIDDEN`), suspend the account (`is_active=False`), or dismiss. A report keeps a snapshot of what was reported.
 - **Anything that lists books for a user goes through `Listing.objects.visible_to(user)`**; chat and trades call
   `chat/services.check_can_talk`. No emails (the site has none yet): an owner sees "Removed by a moderator" on their
-  profile. `seed_demo` (runs at every start) lifts the demo readers' blocks, because visitors share that account.
+  profile. `seed_demo` (runs at every start) lifts the demo readers' blocks and, when a visitor
+  used the sample chats, deletes and remakes them (`refresh_chats`), because visitors share that account.
 - Brought over from the branch `real-site`; the migrations are the same files, so the branches can still be merged.
 
 ### 4.7 More AI (owner, 2026-12-21; the ISBN "Details writer" was removed the same day)
@@ -842,7 +843,7 @@ npm run dev                       # http://localhost:5173
   service (e.g. Brevo's free plan; the owner opens the account, its login goes in Render's settings).
   A first version was already built on the branch `real-site` (`docs/real-site-roadmap.md` there); bring it over with its
   tests, Hebrew texts and docs.
-- [x] **Step 16** — **Block and report** (4.10): `safety` app, `components/Safety.jsx`, `tests/safety.test.jsx`. 355 tests.
+- [x] **Step 16** — **Block and report** (4.10): `safety` app, `components/Safety.jsx`, `tests/safety.test.jsx`. 357 tests.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

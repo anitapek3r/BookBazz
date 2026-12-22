@@ -137,7 +137,7 @@ Bazz says he can't answer right now. Use one of these in `backend\.env`, then re
 
 ```powershell
 cd backend
-pytest                 # 355 tests: auth, listings, market, stats, every TRADE step, chat, block and report, AI agent, both languages
+pytest                 # 357 tests: auth, listings, market, stats, every TRADE step, chat, block and report, AI agent, both languages
 ruff check .           # lint
 black .                # format
 

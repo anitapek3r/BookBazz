@@ -245,7 +245,7 @@ bookbazz/
   `config/admin_site.py` (`ADMIN_URL`, `ADMIN_2FA`, `manage.py admin_2fa <email>`). Website CSP is made in
   `frontend/vite.config.js` (**a new outside image/API address must be added there**; only the built site has it),
   its other headers in `render.yaml`, the API's in settings. `config/monitoring.py` (Sentry, scrubbed),
-  `backup_db` / `restore_db`, CI: `pip-audit`, `npm audit`. Tests: `config/tests/test_hardening.py`.
+  `backup_db` / `restore_db`, CI: `pip-audit` (one Pillow warning skipped, see `ci.yml`), `npm audit`. Tests: `config/tests/test_hardening.py`.
 - **Phase 4 (done) privacy and terms**: `/privacy`, `/terms`, `/contact` (open without an account: `PublicLayout`). Long texts
   in `frontend/src/legal/` (en + he side by side, not in `he.js`; Hebrew there uses the plural "אתם"). **They describe what
   the code does: a new outside service, or new data about a user, means changing the privacy policy in the same commit.**

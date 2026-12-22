@@ -58,7 +58,9 @@ jobs:
       - name: Tests (pytest)
         run: python -m pytest
       - name: Known security problems in our packages (pip-audit)
-        run: pip-audit -r requirements.txt
+        # Skipped: a crash in Pillow's ImageMath, which BookBazz doesn't use. No fixed Pillow exists yet (13.0.0 is the
+        # newest, December 2026). Remove --ignore-vuln once there is one.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
   frontend:
     name: Frontend

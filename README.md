@@ -175,7 +175,8 @@ forgets its files on every restart). The whole setup is described in [`render.ya
    → **Apply**. The first deploy takes about 5–10 minutes. Then open the **bookbazz** static site's URL.
 
 On its first start the API creates the tables and the demo readers by itself (see the start command in
-`render.yaml`). Every push to `main` redeploys automatically.
+`render.yaml`). Every push to `main` redeploys automatically, but only after all
+GitHub Actions checks pass (`autoDeployTrigger: checksPass`): a push with a failing test never reaches the live site.
 
 Good to know (free plan):
 - The API **sleeps after 15 minutes** without visitors; the next visit wakes it in about a minute.

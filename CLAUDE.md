@@ -692,7 +692,7 @@ Market shows only `library=SELL, status=ACTIVE`.
   + `npm run format`. Line length 120 everywhere. `react-hooks/set-state-in-effect` is off (our data-loading
   effects reset loading/error state on purpose).
 - Commits: small, descriptive, present tense ("Add listing photo validation"). Every push to `main` goes live
-  (Render deploys it), so do bigger changes on a branch first.
+  once CI passes (Render waits for it: `autoDeployTrigger: checksPass`), so do bigger changes on a branch first.
 - Never commit: `.env`, `db.sqlite3`, `media/`, `node_modules/`, `venv/`, `__pycache__/`, `dist/`.
 - Owner is on **Windows** (PowerShell) — give Windows commands (`py`, `.\venv\Scripts\activate`).
 

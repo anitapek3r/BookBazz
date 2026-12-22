@@ -393,7 +393,7 @@ State machine on `TradeRequest`:
    - Approve → `CONFIRMED`, `TRADE_CONFIRMED` message finalizing the agreement.
    - Reject → `REJECTED`, system message.
 
-All transitions are validated **server-side** (correct user, correct current status).
+All transitions are validated **server-side** (correct user, correct current status, both books still for sale).
 Each transition is a REST endpoint; after saving, the server broadcasts the new message over the
 participants' `user_<id>` WebSocket groups (after DB commit) so both users see it instantly.
 Confirming a trade does **not** change any listing's status (decided by owner — the trade may still fall through).
@@ -537,6 +537,14 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-22: **bug fixes**, each with a test. Reloading after 30 minutes logged people out (`/auth/me/` now refreshes the
+  token like any request; only a refused refresh token ends a login, a server that is down doesn't). A trade can't be
+  accepted, chosen or confirmed when one of its books was sold or deleted meanwhile (rejecting and cancelling still work).
+  The chat socket accepts before closing with 4001, because a browser sees 1006 otherwise. On Render even that gets lost,
+  so the page checks the token's end time itself before connecting. After a lost connection pages
+  get `{"type": "reconnected"}` and load what they missed. Deleted chats: old messages no longer count as unread or
+  show in the list. Market: the box follows the search in the address, Clear filters clears it, a slow old answer is ignored,
+  a page that doesn't exist opens the first one. `i18n:check` also refuses text written straight into the page.
 - 2026-12-22: owner — **chat look** (after 21st.dev's "Chat thread", plain CSS): my bubbles green, the other's soft orange
   (`--orange-soft`), round orange send button. Messages of one person within 5 minutes join into one block with one time
   (`sameRun` in `ChatView.jsx`); a "New message" button when one arrives while reading older ones. Round shapes are
@@ -881,6 +889,13 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at
   https://bookbazz.onrender.com (API https://bookbazz-api.onrender.com). First deploy failed: CLOUDINARY_URL still had
   Cloudinary's `<your_api_key>` placeholders → seed_demo's photo upload was refused; fixed in Render's Environment tab.
+- [ ] **Step 15** (planned, from 2026-12-28) — **Forgot password**: "Forgot your password?" on the login page → an email with
+  a link that works once and expires → choose a new password. Never says whether an email has an account. Needs an email
+  service (e.g. Brevo's free plan; the owner opens the account, its login goes in Render's settings).
+- [ ] **Step 16** (planned, from 2026-12-28) — **Block and report**: block a reader (no chat, no trade, and neither sees the
+  other's books) and report a reader, a book or a message; the reports are handled in `/admin/`.
+  A first version of both was already built on the branch `real-site` (`docs/real-site-roadmap.md` there); bring them over
+  one at a time, each with its tests, Hebrew texts and docs.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

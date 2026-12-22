@@ -113,3 +113,13 @@ test("a live message appears once, and only in its own chat", async () => {
   expect(screen.getAllByText("Great!")).toHaveLength(1);
   expect(screen.queryByText("Other chat")).not.toBeInTheDocument();
 });
+
+test("after a lost connection, the messages that were missed appear", async () => {
+  await open();
+  const [status, page] = SERVER["GET /conversations/5/messages/"];
+  const missed = [...page.results, message(8, DANIEL, "Are you there?", "12:00")];
+  fakeServer({ ...SERVER, "GET /conversations/5/messages/": [status, { ...page, results: missed }] });
+  act(() => live.handler({ type: "reconnected" }));
+  expect(await screen.findByText("Are you there?")).toBeInTheDocument();
+  expect(screen.getAllByText("Hi!")).toHaveLength(1);
+});

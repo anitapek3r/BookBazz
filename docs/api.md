@@ -194,4 +194,5 @@ reopened (`books/alerts.py`); gone when either is sold, bought or deleted.
 | client → server | `{"type": "ping"}` → `{"type": "pong"}` (keep-alive) |
 
 Messages are **sent** through the REST API (`POST /api/conversations/<id>/messages/`), never through the socket.
-The socket closes with code **4001** when the token is missing or expired, or the session has ended: refresh the token and reconnect.
+The socket opens and then closes with code **4001** when the token is missing or expired, or the session has ended:
+refresh the token and reconnect.

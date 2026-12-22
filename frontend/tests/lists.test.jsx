@@ -1,0 +1,108 @@
+// Lists with filters and pages: the Market's search box and filters (pages/Market.jsx), my libraries (pages/Profile.jsx).
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { expect, test, vi } from "vitest";
+import Market from "../src/pages/Market";
+import Profile from "../src/pages/Profile";
+import { fakeServer } from "./server";
+
+vi.mock("../src/auth/AuthContext", () => ({
+  useAuth: () => ({ user: { id: 1, display_name: "Noa", gender: "F" }, logout() {} }),
+}));
+
+const book = (id, title) => ({
+  id,
+  title,
+  author: "Someone",
+  owner: { id: 2, display_name: "Dan", pickup_cities: [] },
+  library: "SELL",
+  status: "ACTIVE",
+  condition: "GOOD",
+  language: "EN",
+  price: "20.00",
+  genre_names: [],
+  photos: [],
+  translations: [],
+  bundle_items: [],
+});
+const page = (...books) => [200, { count: books.length, results: books }];
+const NO_PAGE = [404, { detail: "Invalid page." }];
+
+function open(path, element, answers) {
+  fakeServer({ "GET /genres/": [200, []], ...answers });
+  const router = createMemoryRouter([{ path: path.split("?")[0], element }], { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
+  return { router, user: userEvent.setup() };
+}
+
+test("a search that comes from a link shows in the box, and Clear filters removes it", async () => {
+  const { router, user } = open("/market", <Market />, {
+    "GET /market/?": page(book(1, "Emma")),
+    "GET /market/?search=dune&language=EN": page(book(2, "Dune")),
+  });
+  await screen.findByText("Emma");
+  await act(() => router.navigate("/market?search=dune&language=EN")); // e.g. "See all of them" in Bazz's chat
+  expect(await screen.findByText("Dune")).toBeInTheDocument();
+  const box = screen.getByLabelText("Search by title, series or author");
+  expect(box).toHaveValue("dune");
+  await user.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(await screen.findByText("Emma")).toBeInTheDocument();
+  expect(box).toHaveValue("");
+});
+
+test("typing in the box searches, and nothing typed gets lost", async () => {
+  const { router, user } = open("/market", <Market />, {
+    "GET /market/?": page(book(1, "Emma")),
+    "GET /market/?search=dune": page(book(2, "Dune")),
+  });
+  await screen.findByText("Emma");
+  await user.type(screen.getByLabelText("Search by title, series or author"), "dune");
+  expect(await screen.findByText("Dune")).toBeInTheDocument();
+  expect(router.state.location.search).toBe("?search=dune");
+});
+
+test("a slow answer to an earlier filter doesn't replace the newer one", async () => {
+  let answerSlowly;
+  const { user } = open("/market", <Market />, {
+    "GET /market/?": page(book(1, "Emma")),
+    "GET /market/?language=RU": () => new Promise((resolve) => (answerSlowly = resolve)),
+  });
+  await screen.findByText("Emma");
+  await user.click(screen.getByLabelText("Russian"));
+  await user.click(screen.getByLabelText("Russian"));
+  await act(async () => answerSlowly(page(book(3, "Anna Karenina"))));
+  expect(screen.queryByText("Anna Karenina")).not.toBeInTheDocument();
+  expect(screen.getByText("Emma")).toBeInTheDocument();
+});
+
+test("a Market page that doesn't exist opens the first page", async () => {
+  const { router } = open("/market?page=99", <Market />, {
+    "GET /market/?page=99": NO_PAGE,
+    "GET /market/?": page(book(1, "Emma")),
+  });
+  expect(await screen.findByText("Emma")).toBeInTheDocument();
+  expect(router.state.location.search).toBe("");
+});
+
+test("deleting the only book on the last page goes to the page before", async () => {
+  let deleted = false;
+  const { router, user } = open("/profile?page=2", <Profile />, {
+    "GET /profile/stats/": [200, {}],
+    "GET /profile/cities/": [200, []],
+    "GET /listings/": ({ params }) => {
+      if (params.page === 1) return [200, { count: 28, results: [book(1, "Emma")] }];
+      return deleted ? NO_PAGE : [200, { count: 29, results: [book(2, "Dune")] }];
+    },
+    "DELETE /listings/2/": () => {
+      deleted = true;
+      return [204, ""];
+    },
+  });
+  await screen.findByText("Dune");
+  await user.click(screen.getByRole("button", { name: "Delete" }));
+  await user.click(screen.getAllByRole("button", { name: "Delete" }).at(-1));
+  expect(await screen.findByText("Emma")).toBeInTheDocument();
+  await waitFor(() => expect(router.state.location.search).not.toContain("page"));
+  expect(screen.queryByText("Your selling library is empty")).not.toBeInTheDocument();
+});

@@ -142,7 +142,7 @@ export function refreshAccessToken() {
         }),
       )
       .catch((error) => {
-        if (error.response?.status === 401 || !tokens.refresh) {
+        if (isRefused(error) || !tokens.refresh) {
           tokens.clear();
           onLoggedOut();
         }
@@ -161,6 +161,19 @@ export function endSession() {
   tokens.clear();
   if (refresh) postRefresh("logout", refresh).catch(() => {});
 }
+
+/** Is the access token past its end time (or seconds from it)? The time is written in the token itself. */
+export function accessExpired() {
+  try {
+    const { exp } = JSON.parse(atob(tokens.access.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return exp * 1000 < Date.now() + 10000;
+  } catch {
+    return false; // not readable: let the server decide
+  }
+}
+
+/** Did the server end the session, rather than not answering, failing or asking to slow down? */
+export const isRefused = (error) => error?.response?.status === 401;
 
 // 401 from these means "wrong password" or similar, not "the access token expired"
 const NO_REFRESH = /^\/auth\/(login|register|demo|refresh|logout|password\/(forgot|reset)|email\/confirm)\/$/;

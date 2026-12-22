@@ -39,6 +39,7 @@ export default function AlertsBell() {
   }, [user, load]);
 
   useRealtime((event) => {
+    if (event.type === "reconnected") load().catch(() => {});
     if (event.type !== "alert") return;
     setAlerts((list) => [event.alert, ...list.filter((a) => a.id !== event.alert.id)]);
     setUnseen(event.unseen_count);

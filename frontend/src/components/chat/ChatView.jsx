@@ -86,8 +86,34 @@ export default function ChatView({ conversationId, onChanged }) {
     setMessages((list) => (list.some((m) => m.id === message.id) ? list : [...list, { ...message, fresh: true }]));
   }, []);
 
+  // the connection was lost for a while: add what was missed
+  async function catchUp() {
+    try {
+      const [c, m] = await Promise.all([
+        api.get(`/conversations/${conversationId}/`),
+        api.get(`/conversations/${conversationId}/messages/`),
+      ]);
+      const latest = m.data.results;
+      const known = new Set(messages.map((message) => message.id));
+      setChat(c.data);
+      setTrade(c.data.active_trade);
+      if (latest.every((message) => known.has(message.id))) return;
+      if (!stickToBottom.current) setUnseen(true);
+      if (latest.some((message) => known.has(message.id))) {
+        setMessages((list) => [...list.filter((message) => message.id < latest[0].id), ...latest]);
+      } else {
+        setMessages(latest); // more than a page was missed: "Load earlier messages" brings the rest
+        setHasMore(m.data.has_more);
+      }
+      refreshUnread();
+    } catch {
+      // still offline: the next reconnection tries again
+    }
+  }
+
   // ------------------------------------------------------------------ live events
   useRealtime((event) => {
+    if (event.type === "reconnected") return void catchUp();
     if (event.conversation_id !== Number(conversationId)) return;
     if (event.type === "message") {
       if (event.message.sender?.id === user.id) stickToBottom.current = true;

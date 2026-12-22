@@ -108,7 +108,8 @@ def post_system_message(conversation: Conversation, text: str, *, kind=Message.K
 
 def hide_conversation(conversation: Conversation, user) -> None:
     """'Delete chat' for one user: hide it and clear the history they see. The other user keeps theirs."""
-    conversation.participants.filter(user=user).update(hidden=True, cleared_at=timezone.now())
+    now = timezone.now()
+    conversation.participants.filter(user=user).update(hidden=True, cleared_at=now, last_read_at=now)
 
 
 def mark_read(conversation: Conversation, user) -> None:

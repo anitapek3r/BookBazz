@@ -366,6 +366,14 @@ class PhotoUploadSerializer(serializers.Serializer):
     image = PhotoField(max_mb=MAX_PHOTO_MB)
 
 
+class AlertIdsSerializer(serializers.Serializer):
+    """The body of POST /api/alerts/read/: some alerts, or all of mine without ids."""
+
+    ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1, max_value=2**63 - 1), required=False, allow_null=True, default=None
+    )
+
+
 class InsightsSerializer(StatsSerializer):
     genres_bought = GenreCountSerializer(many=True)
 

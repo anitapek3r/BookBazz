@@ -20,6 +20,8 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         user = self.scope.get("user")
         if user is None or not user.is_authenticated:
+            # accept first: a socket refused before that always closes with 1006 in a browser, never with our code
+            await self.accept()
             await self.close(code=UNAUTHORIZED)
             return
         self.group = user_group(user.id)

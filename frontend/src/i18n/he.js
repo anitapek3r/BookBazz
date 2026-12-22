@@ -456,6 +456,7 @@ export default {
   "Your conversations with buyers and sellers show up here, live.":
     "השיחות שלך עם קונים ומוכרים מופיעות כאן, בזמן אמת.",
   "Chat with {name}": "צ׳אט עם {name}",
+  "This chat doesn't exist or isn't yours.": "הצ׳אט הזה לא קיים או לא שייך לך.",
   "Back to your chats": "חזרה לצ׳אטים",
   "Your book:": "הספר שלך:",
   "About:": "בנושא:",
@@ -657,7 +658,6 @@ export default {
   "Removed by a moderator": "הוסר על ידי הנהלת האתר",
   "Nothing was removed": "שום ספר לא הוסר",
   "You blocked {name}.": "חסמת את {name}.",
-  "This chat doesn't exist or isn't yours.": "הצ'אט הזה לא קיים או לא שייך לך.",
   More: "עוד",
   "Report {name}": "דיווח על {name}",
   "Block {name}": "חסימת {name}",

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import api, { API_URL, refreshAccessToken, tokens } from "../api/client";
+import api, { accessExpired, API_URL, isRefused, refreshAccessToken, tokens } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 
 /**
@@ -7,12 +7,15 @@ import { useAuth } from "../auth/AuthContext";
  * The server pushes:
  *   {"type": "message", "conversation_id", "message"}   new chat message (also trade steps)
  *   {"type": "trade",   "conversation_id", "trade"}     a trade changed state
+ * and after a lost connection is back, pages get {"type": "reconnected"}: load again what was missed.
  * Pages subscribe with useRealtime(handler). The context also keeps the unread count for the top-bar badge.
- * Reconnects automatically (with back-off); an expired token (close code 4001) is refreshed first.
+ * Reconnects automatically (with back-off). An expired token is refreshed before connecting: the server also closes
+ * with code 4001 then, but on Render that answer gets lost and the connection hangs for 20 seconds.
  */
 const RealtimeContext = createContext(null);
 const WS_URL = (import.meta.env.VITE_WS_URL || API_URL.replace(/^http/, "ws")).replace(/\/$/, "");
 const UNAUTHORIZED = 4001;
+const STABLE_MS = 5000; // open for less than this = the server closed it right away
 
 export function RealtimeProvider({ children }) {
   const { user } = useAuth();
@@ -36,6 +39,8 @@ export function RealtimeProvider({ children }) {
     }
     let socket = null;
     let retry = 0;
+    let openedAt = 0;
+    let wasOpen = false;
     let stopped = false;
     let pingTimer = null;
     let retryTimer = null;
@@ -46,12 +51,31 @@ export function RealtimeProvider({ children }) {
       unreadTimer = setTimeout(refreshUnread, 300);
     };
 
-    const connect = () => {
+    const connectLater = () => {
+      retry += 1;
+      retryTimer = setTimeout(connect, Math.min(1000 * 2 ** (retry - 1), 15000));
+    };
+
+    /** true = there is a new token. If the server didn't answer it tries again later; if it refused, the login is over. */
+    const renewToken = async () => {
+      try {
+        await refreshAccessToken();
+        return !stopped;
+      } catch (err) {
+        if (!stopped && !isRefused(err)) connectLater();
+        return false;
+      }
+    };
+
+    const connect = async () => {
       if (stopped) return;
+      if (accessExpired() && !(await renewToken())) return;
       socket = new WebSocket(`${WS_URL}/ws/chat/?token=${encodeURIComponent(tokens.access || "")}`);
       socket.onopen = () => {
-        retry = 0;
+        openedAt = Date.now();
         setConnected(true);
+        if (wasOpen) listeners.current.forEach((fn) => fn({ type: "reconnected" }));
+        wasOpen = true;
         refreshUnread(); // catch up on anything missed while disconnected
         pingTimer = setInterval(() => socket.readyState === 1 && socket.send('{"type":"ping"}'), 25000);
       };
@@ -79,15 +103,9 @@ export function RealtimeProvider({ children }) {
         clearInterval(pingTimer);
         setConnected(false);
         if (stopped) return;
-        if (e.code === UNAUTHORIZED) {
-          try {
-            await refreshAccessToken();
-          } catch {
-            return; // logged out
-          }
-        }
-        retry += 1;
-        retryTimer = setTimeout(connect, Math.min(1000 * 2 ** (retry - 1), 15000));
+        if (Date.now() - openedAt > STABLE_MS) retry = 0; // it did work: start again with short waits
+        if (e.code === UNAUTHORIZED && !(await renewToken())) return;
+        connectLater();
       };
     };
 

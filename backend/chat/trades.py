@@ -162,6 +162,19 @@ def open_trades_between(a, b):
     )
 
 
+def _require_for_sale(*listings) -> None:
+    """Both books must still be for sale: one may have been sold or deleted since the trade started."""
+    for listing in listings:
+        if listing is None:
+            raise TradeError(_("A book in this trade was deleted, so it can't go on. Cancel the trade."))
+        if listing.status != Listing.Status.ACTIVE:
+            raise TradeError(
+                _("“{title}” is no longer for sale, so this trade can't go on. Cancel the trade.").format(
+                    title=listing.title
+                )
+            )
+
+
 # --------------------------------------------------------------------------- transitions
 
 
@@ -233,6 +246,7 @@ def respond(trade: TradeRequest, user, accept: bool) -> TradeRequest:
         _broadcast_trade(trade)
         return trade
 
+    _require_for_sale(trade.seller_listing)
     matches = find_matches(trade.buyer, trade.seller)
     if not matches:
         trade.status = TradeRequest.Status.CANCELLED
@@ -283,6 +297,7 @@ def select_book(trade: TradeRequest, user, listing_id: int) -> TradeRequest:
     trade = _locked(trade)
     _require(trade, user, status=TradeRequest.Status.MATCHING, actor_id=trade.seller_id, who="seller")
 
+    _require_for_sale(trade.seller_listing)
     listing = trade.matched_listings.filter(pk=listing_id).prefetch_related("photos").first()
     if listing is None:
         raise TradeError(_("Choose one of the matched books."))
@@ -328,14 +343,15 @@ def confirm(trade: TradeRequest, user, approve: bool) -> TradeRequest:
         _broadcast_trade(trade)
         return trade
 
+    _require_for_sale(trade.seller_listing, trade.selected_listing)
     trade.status = TradeRequest.Status.CONFIRMED
     trade.save(update_fields=["status", "updated_at"])
     seller_gives = trade.seller_listing
     buyer_gives = trade.selected_listing
     services.post_system_message(
         trade.conversation,
-        f"Trade agreed! {trade.seller.display_name} gives “{seller_gives.title if seller_gives else '(deleted)'}” "
-        f"and {trade.buyer.display_name} gives “{buyer_gives.title if buyer_gives else '(deleted)'}”.",
+        f"Trade agreed! {trade.seller.display_name} gives “{seller_gives.title}” "
+        f"and {trade.buyer.display_name} gives “{buyer_gives.title}”.",
         kind=Message.Kind.TRADE_CONFIRMED,
         payload={
             "trade_id": trade.id,

@@ -28,16 +28,21 @@ def start_and_send(buyer, listing, text):
     return conversation.id
 
 
+async def assert_closed_with_4001(ws):
+    """Opened first and then closed: a browser only gets to see our code (= "refresh your token") this way."""
+    connected, _ = await ws.connect()
+    assert connected
+    assert await ws.receive_output() == {"type": "websocket.close", "code": 4001}
+
+
 async def test_rejects_connection_without_token():
     ws = connect()
-    connected, code = await ws.connect()
-    assert not connected and code == 4001
+    await assert_closed_with_4001(ws)
 
 
 async def test_rejects_bad_token():
     ws = connect("not-a-real-token")
-    connected, code = await ws.connect()
-    assert not connected and code == 4001
+    await assert_closed_with_4001(ws)
 
 
 async def test_ping_pong(buyer):
@@ -104,5 +109,4 @@ async def test_logging_out_everywhere_closes_the_live_connection(buyer):
     assert (await ws.connect())[0]
     await database_sync_to_async(end_sessions)(buyer)
     assert (await ws.receive_output(timeout=2))["code"] == 4001
-    connected, code = await connect(token).connect()  # and the old token can't open a new one
-    assert not connected and code == 4001
+    await assert_closed_with_4001(connect(token))  # and the old token can't open a new one

@@ -389,3 +389,45 @@ def test_every_trade_note_carries_an_event_for_translation(setup, buyer, seller)
         ("request", {"name": "Sara", "gender": "F", "title": "Dune"}),
         ("cancelled", {"name": "Sara", "gender": "F"}),
     ]
+
+
+# ---------------------------------------------------------------- a book is sold or deleted in the middle
+
+
+def sell(listing):
+    listing.refresh_from_db()
+    book_services.close_listing(listing, Decimal("30"))
+
+
+def waiting_for_the_buyer(setup, buyer, seller):
+    trade_id = start(buyer, setup["conversation"]).data["id"]
+    post(seller, f"/api/trades/{trade_id}/respond/", {"accept": True})
+    assert post(seller, f"/api/trades/{trade_id}/select/", {"listing_id": setup["hobbit"].id}).status_code == 200
+    return trade_id
+
+
+@pytest.mark.parametrize("whose", ["seller", "buyer"])
+def test_cant_agree_on_a_book_that_was_sold_meanwhile(setup, buyer, seller, listing, whose):
+    trade_id = waiting_for_the_buyer(setup, buyer, seller)
+    sell(listing if whose == "seller" else setup["hobbit"])
+    res = post(buyer, f"/api/trades/{trade_id}/confirm/", {"approve": True})
+    assert res.status_code == 400 and "no longer for sale" in str(res.data)
+    assert TradeRequest.objects.get(pk=trade_id).status == "AWAITING_BUYER"
+    assert post(buyer, f"/api/trades/{trade_id}/confirm/", {"approve": False}).data["status"] == "REJECTED"
+
+
+def test_cant_agree_on_a_deleted_book(setup, buyer, seller):
+    trade_id = waiting_for_the_buyer(setup, buyer, seller)
+    setup["hobbit"].delete()
+    assert post(buyer, f"/api/trades/{trade_id}/confirm/", {"approve": True}).status_code == 400
+    assert post(seller, f"/api/trades/{trade_id}/cancel/").status_code == 200
+
+
+def test_cant_accept_or_choose_after_the_sellers_book_was_sold(setup, buyer, seller, listing):
+    trade_id = start(buyer, setup["conversation"]).data["id"]
+    sell(listing)
+    assert post(seller, f"/api/trades/{trade_id}/respond/", {"accept": True}).status_code == 400
+    book_services.reopen_listing(listing)
+    assert post(seller, f"/api/trades/{trade_id}/respond/", {"accept": True}).data["status"] == "MATCHING"
+    sell(listing)
+    assert post(seller, f"/api/trades/{trade_id}/select/", {"listing_id": setup["hobbit"].id}).status_code == 400

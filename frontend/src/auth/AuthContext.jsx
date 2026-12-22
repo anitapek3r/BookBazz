@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import api, { setLoggedOutHandler, tokens } from "../api/client";
+import api, { isRefused, setLoggedOutHandler, tokens } from "../api/client";
 import { setMyGender } from "../i18n";
 
 const AuthContext = createContext(null);
@@ -25,7 +25,7 @@ export function AuthProvider({ children }) {
     api
       .get("/auth/me/")
       .then((res) => setUser(res.data))
-      .catch(() => logout())
+      .catch((err) => isRefused(err) && logout()) // the server is down: stay logged in for the next visit
       .finally(() => setChecking(false));
   }, [logout, setUser]);
 

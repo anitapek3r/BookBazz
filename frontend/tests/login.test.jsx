@@ -1,8 +1,9 @@
 // Logging in and signing up (pages/Landing.jsx), and the pages that need a login (components/RequireAuth.jsx).
 import { render, screen } from "@testing-library/react";
+import axios, { AxiosError } from "axios";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { tokens } from "../src/api/client";
 import { AuthProvider } from "../src/auth/AuthContext";
 import RequireAuth from "../src/components/RequireAuth";
@@ -13,6 +14,8 @@ import { fakeServer, sent } from "./server";
 const NOA = { id: 1, display_name: "Noa", gender: "F" };
 const LOGGED_IN = { access: "access-1", refresh: "refresh-1", user: NOA };
 const NO_DEMO = { "GET /auth/demo/": [200, { available: false }] };
+
+afterEach(() => vi.restoreAllMocks());
 
 function open(address = "/") {
   render(
@@ -92,4 +95,36 @@ test("a visitor who isn't logged in is sent to the login page, and back after lo
   await user.type(screen.getByLabelText("Password"), "a-good-password");
   await user.click(submit("Log in"));
   expect(await screen.findByText("My profile")).toBeInTheDocument();
+});
+
+// Coming back later: the access token lives 30 minutes, the refresh token 7 days.
+const ME = "GET /auth/me/";
+const EXPIRED = [401, { detail: "Token is expired" }];
+const refused = (status) => new AxiosError("", "ERR", {}, null, { status, data: {} });
+
+test("coming back after the access token expired: still logged in", async () => {
+  tokens.save({ access: "old", refresh: "refresh-1" });
+  vi.spyOn(axios, "post").mockResolvedValue({ data: { access: "new" } });
+  fakeServer({ ...NO_DEMO, [ME]: (req) => (req.headers.Authorization === "Bearer new" ? [200, NOA] : EXPIRED) });
+  open("/profile");
+  expect(await screen.findByText("My profile")).toBeInTheDocument();
+  expect(tokens.access).toBe("new");
+});
+
+test("when the refresh token is refused too, the login page opens", async () => {
+  tokens.save({ access: "old", refresh: "too-old" });
+  vi.spyOn(axios, "post").mockRejectedValue(refused(401));
+  fakeServer({ ...NO_DEMO, [ME]: EXPIRED });
+  open("/profile");
+  expect(await screen.findByLabelText("Password")).toBeInTheDocument();
+  expect(tokens.refresh).toBeNull();
+});
+
+test("a server that is down doesn't end the login", async () => {
+  tokens.save({ access: "old", refresh: "refresh-1" });
+  vi.spyOn(axios, "post").mockRejectedValue(refused(502));
+  fakeServer({ ...NO_DEMO, [ME]: EXPIRED });
+  open("/profile");
+  expect(await screen.findByLabelText("Password")).toBeInTheDocument();
+  expect(tokens.refresh).toBe("refresh-1");
 });

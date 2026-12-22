@@ -116,6 +116,9 @@ export function refreshAccessToken() {
   return refreshing;
 }
 
+/** Did the server itself say no (4xx), rather than not answering or failing? */
+export const isRefused = (error) => error?.response?.status >= 400 && error.response.status < 500;
+
 let onLoggedOut = () => {};
 export function setLoggedOutHandler(fn) {
   onLoggedOut = fn;
@@ -137,15 +140,18 @@ api.interceptors.response.use(
         changeWaiting(-1);
       }
     }
-    const isAuthCall = original?.url?.startsWith("/auth/");
+    // a 401 from these is their own answer (e.g. a wrong password); /auth/me/ is a normal request
+    const isAuthCall = ["/auth/login/", "/auth/register/", "/auth/demo/"].includes(original?.url);
     if (error.response?.status === 401 && tokens.refresh && !original._retried && !isAuthCall) {
       original._retried = true;
       try {
         const access = await refreshAccessToken();
         original.headers.Authorization = `Bearer ${access}`;
         return api(original);
-      } catch {
-        tokens.clear();
+      } catch (refreshError) {
+        // no answer or a server fault: keep the login, the next request tries again
+        if (!isRefused(refreshError)) return Promise.reject(refreshError);
+        tokens.clear(); // refused: the login is over
         onLoggedOut();
       }
     }

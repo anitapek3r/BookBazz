@@ -34,8 +34,9 @@ API: https://bookbazz-api.onrender.com/api/health/
   book inside a bundle); adding a wish also finds books already for sale. Delete one alert or clear them all.
 - **Messages** — live chat with photos (camera on phones) and the **TRADE** workflow (below).
 - **Explore My Stats** — money earned/spent, books sold/bought, favorite genre, genre chart, history.
-- **Bazz, the book agent** — recommends books for sale right now (AI), or 3 random
-  books in a genre.
+- **Bazz, the book agent** — a little mascot in the corner of the pages that opens a chat: recommends books for sale
+  right now, finds a book you describe in your own words, answers questions about the site (AI), or picks 3 random books.
+- **Read the cover** — a photo of the front cover fills in the title, author, language and genres (AI).
 - **English or Hebrew** — one button in the top bar switches the whole site, right-to-left layout included; error
   messages, Bazz's answers and trade notes follow (each person in a chat sees them in their own language).
   Sign-up asks male / female, so Hebrew addresses each person correctly ("את מוכרת" / "אתה מוכר", "Noa דחתה")
@@ -219,7 +220,7 @@ Click the little Bazz in the corner of any page (or the waving one on **Explore 
 and in which language, then:
 
 ```
- your taste profile (wishlist titles/authors, genres you buy — no name or email)
+ your taste profile (wishlist titles/authors, genres you buy — no name or email) + up to 15 fitting books for sale
         │
         ▼
  the AI model ── calls the tool ──► search_market(text?, genre?)   runs a real Market search:
@@ -229,7 +230,7 @@ and in which language, then:
  recommend(message, picks[listing_id, reason])
         │
         ▼
- server check: every pick must have come from search_market, still be for sale, match the language,
+ server check: every pick must be one of the books it was given, still be for sale, match the language,
  and (new genre) bring a genre you haven't read — anything else is dropped. The AI can't invent a book.
         │
         ▼
@@ -237,3 +238,28 @@ and in which language, then:
 ```
 No key, no credits or no answer → Bazz says he can't answer right now (random books still work). All of it is tested with
 a fake AI (`backend/ai/tests/`), including "AI invented a book" and "no credits left".
+
+## How AI was used to build this project
+
+BookBazz was built with an AI coding agent (Claude Code), and this section says how.
+
+**What I did**
+- Chose the idea, who the site is for, what it does and what is out of scope ([`docs/framing.md`](docs/framing.md),
+  [`docs/BookBazzInfo.txt`](docs/BookBazzInfo.txt)).
+- Provided the mascot and logo drawings and the photos of the 62 demo books.
+- Decided how it should look and work: I tried the changes on the site, and asked to fix, change or remove what I
+  didn't like. For example, sales stay between users with no checkout, and only the AI answers in Bazz's chat.
+- Set up the accounts, the keys and the hosting.
+
+**What the agent did**
+- Wrote most of the code, the tests and the documentation from my requests, and suggested technical solutions.
+
+**How the work is kept under control**
+- [`CLAUDE.md`](CLAUDE.md) is the agent's context file: the stack, the rules, the data model and a log of decisions with
+  dates. It has been in the repository since the first commit and is updated with the project.
+- Automatic checks run on every push, and the live site updates only after they pass.
+- The frontend tests were tried against 9 bugs put in on purpose, and caught all 9.
+- AI makes mistakes. For example, on the live site Bazz once mixed up who chooses the book in a trade. His instructions
+  were corrected and he was asked again.
+
+The site also **uses** AI while it runs (Bazz and "Read the cover"); see [the section above](#bazz-the-ai-book-agent).

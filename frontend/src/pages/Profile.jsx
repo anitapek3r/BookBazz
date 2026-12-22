@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import MorphSelect from "../components/MorphSelect";
 import { Link, useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
@@ -34,13 +34,22 @@ export default function Profile() {
   const page = Number(params.get("page") || 1);
   const closedStatus = library === "SELL" ? "SOLD" : "BOUGHT";
 
+  const lastAsked = useRef(0); // only the answer to the newest request is shown
+
   const loadStats = useCallback(() => api.get("/profile/stats/").then((res) => setStats(res.data)), []);
   const loadBooks = useCallback(() => {
+    const asked = ++lastAsked.current;
     setBooks(null);
     return api
       .get("/listings/", { params: { library, ordering, page, status: show === "ACTIVE" ? "ACTIVE" : closedStatus } })
-      .then((res) => setBooks(res.data))
-      .catch(() => setBooks({ count: 0, results: [] }));
+      .then((res) => asked === lastAsked.current && setBooks(res.data))
+      .catch((err) => {
+        if (asked !== lastAsked.current) return; // another tab or sort was chosen meanwhile
+        if (err.response?.status === 404 && page !== 1)
+          setPage(1); // a page that no longer exists
+        else setBooks({ count: 0, results: [] });
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [library, ordering, page, show, closedStatus]);
 
   useEffect(() => {
@@ -60,7 +69,15 @@ export default function Profile() {
     if (!("page" in updates)) delete next.page;
     setParams(next);
   };
-  const refresh = () => Promise.all([loadStats(), loadBooks()]);
+  function setPage(p) {
+    setParams({ library, show, ordering, ...(p > 1 ? { page: p } : {}) }, { replace: true });
+  }
+  /** After a book left this list (sold, reopened, deleted). It was the last one on its page: go to the page before. */
+  function refresh() {
+    loadStats();
+    if (page > 1 && books?.results.length === 1) setPage(page - 1);
+    else loadBooks();
+  }
 
   async function reopen(listing) {
     try {

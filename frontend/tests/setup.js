@@ -6,6 +6,17 @@ import { afterEach, beforeEach, vi } from "vitest";
 window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} }); // = reduced motion
 window.scrollTo = () => {};
 Element.prototype.scrollIntoView = () => {};
+HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {} }); // drawing does nothing
+window.ResizeObserver = class {
+  observe() {}
+  disconnect() {}
+};
+HTMLDialogElement.prototype.showModal ??= function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function () {
+  this.open = false;
+};
 URL.createObjectURL = () => "blob:photo";
 URL.revokeObjectURL = () => {};
 

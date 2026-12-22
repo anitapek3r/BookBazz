@@ -44,11 +44,21 @@ export default function UserProfile() {
   }, [id]);
 
   useEffect(() => {
+    let stale = false; // something else was chosen before this answer came
     setBooks(null);
     api
       .get(`/users/${id}/listings/`, { params: { library, ordering, page } })
-      .then((res) => setBooks(res.data))
-      .catch(() => setBooks({ count: 0, results: [] }));
+      .then((res) => !stale && setBooks(res.data))
+      .catch((err) => {
+        if (stale) return;
+        if (err.response?.status === 404 && page !== 1)
+          setParams({ library, ordering }, { replace: true }); // no such page
+        else setBooks({ count: 0, results: [] });
+      });
+    return () => {
+      stale = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, library, ordering, page]);
 
   if (String(user.id) === id) return <Navigate to="/profile" replace />;

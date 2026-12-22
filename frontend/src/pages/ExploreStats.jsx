@@ -34,11 +34,21 @@ export default function ExploreStats() {
   }, []);
 
   useEffect(() => {
+    let stale = false; // something else was chosen before this answer came
     setHistory(null);
     api
       .get("/listings/", { params: { status: tab, ordering: "closed", page, page_size: HISTORY_PAGE_SIZE } })
-      .then((res) => setHistory(res.data))
-      .catch(() => setHistory({ count: 0, results: [] }));
+      .then((res) => !stale && setHistory(res.data))
+      .catch((err) => {
+        if (stale) return;
+        if (err.response?.status === 404 && page !== 1)
+          setParams({ history: tab }, { replace: true }); // no such page
+        else setHistory({ count: 0, results: [] });
+      });
+    return () => {
+      stale = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, page]);
 
   return (

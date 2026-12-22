@@ -1,7 +1,7 @@
 import Icon from "../components/Icon";
 import MorphSelect from "../components/MorphSelect";
 import LivingGradient from "../components/LivingGradient";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import BookStack from "../components/BookStack";
@@ -43,7 +43,9 @@ export default function Market() {
   const [genres, setGenres] = useState([]);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState(params.get("search") || "");
+  const searched = params.get("search") || "";
+  const [search, setSearch] = useState(searched);
+  const typed = useRef(searched); // the last search that came from the box
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const page = Number(params.get("page") || 1);
@@ -54,23 +56,42 @@ export default function Market() {
   }, []);
 
   useEffect(() => {
+    let stale = false; // the filters changed again before this answer came
     setError("");
     api
       .get(`/market/?${query}`)
-      .then((res) => setData(res.data))
-      .catch((err) => setError(errorMessage(err)));
+      .then((res) => !stale && setData(res.data))
+      .catch((err) => {
+        if (stale) return;
+        // a page that no longer exists (books were sold, or an old link): show the first one
+        if (err.response?.status === 404 && params.has("page")) change({}, { replace: true });
+        else setError(errorMessage(err));
+      });
+    return () => {
+      stale = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
+
+  // A search that didn't come from the box (a link from Bazz, Back, "Clear filters"): show it in the box.
+  useEffect(() => {
+    if (searched === typed.current) return;
+    typed.current = searched;
+    setSearch(searched);
+  }, [searched]);
 
   // Search as you type (after a short pause).
   useEffect(() => {
     const t = setTimeout(() => {
-      if ((params.get("search") || "") !== search.trim()) change({ search: search.trim() || null });
+      if (searched === search.trim()) return;
+      typed.current = search.trim();
+      change({ search: search.trim() || null });
     }, 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [search, query]);
 
-  function change(updates, keepPage = false) {
+  function change(updates, { keepPage = false, replace = false } = {}) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(updates)) {
       next.delete(key);
@@ -78,7 +99,7 @@ export default function Market() {
       else if (value !== null && value !== undefined && value !== "") next.set(key, value);
     }
     if (!keepPage) next.delete("page");
-    setParams(next);
+    setParams(next, { replace });
   }
 
   function toggle(key, value) {
@@ -291,6 +312,7 @@ export default function Market() {
               className="btn btn-small"
               onClick={() =>
                 change({
+                  search: null,
                   language: [],
                   condition: [],
                   genre: [],
@@ -329,7 +351,7 @@ export default function Market() {
                 page={page}
                 count={data.count}
                 onChange={(p) => {
-                  change({ page: p > 1 ? p : null }, true);
+                  change({ page: p > 1 ? p : null }, { keepPage: true });
                   window.scrollTo({ top: 0 });
                 }}
               />

@@ -1,4 +1,6 @@
-from django.db.models import Count, OuterRef, Prefetch, Q, Subquery
+from datetime import UTC, datetime
+
+from django.db.models import Count, OuterRef, Prefetch, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
@@ -21,6 +23,7 @@ from .serializers import (
 )
 
 MESSAGES_PAGE_SIZE = 50
+NEVER = datetime(1970, 1, 1, tzinfo=UTC)  # "cleared_at" of a chat the user hasn't deleted
 
 
 def trades_queryset():
@@ -34,24 +37,27 @@ def open_trades_queryset():
 
 
 def conversations_for(user, include_hidden=False):
-    """The user's chats, annotated with unread_count and last_message_id (one query, no N+1)."""
+    """The user's chats, annotated with unread_count and last_message_id (one query, no N+1). Messages from before
+    the user deleted the chat don't count."""
     mine = Participant.objects.filter(conversation=OuterRef("pk"), user=user)
     qs = Conversation.objects.filter(participants__user=user)
     if not include_hidden:
         qs = qs.filter(participants__user=user, participants__hidden=False)
 
+    visible = Message.objects.filter(conversation=OuterRef("pk"), created_at__gt=OuterRef("my_cleared"))
     unread = (
-        Message.objects.filter(conversation=OuterRef("pk"), created_at__gt=OuterRef("my_last_read"))
+        visible.filter(created_at__gt=OuterRef("my_last_read"))
         .exclude(sender=user)
         .values("conversation")
         .annotate(n=Count("id"))
         .values("n")
     )
-    last_message = Message.objects.filter(conversation=OuterRef("pk")).order_by("-created_at", "-id").values("id")[:1]
+    last_message = visible.order_by("-created_at", "-id").values("id")[:1]
 
     return (
         qs.distinct()
         .annotate(
+            my_cleared=Coalesce(Subquery(mine.values("cleared_at")[:1]), Value(NEVER)),
             my_last_read=Subquery(mine.values("last_read_at")[:1]),
             unread_count=Coalesce(Subquery(unread), 0),
             last_message_id=Subquery(last_message),

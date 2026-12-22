@@ -5,6 +5,7 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from books import services as book_services
+from chat import services
 from chat.models import Conversation, Message
 
 from .conftest import client_for, photo
@@ -209,3 +210,18 @@ def test_sending_broadcasts_to_both_users(buyer, seller, listing, django_capture
     assert event["type"] == "chat.message"
     assert event["conversation_id"] == cid
     assert event["message"]["text"] == "live!"
+
+
+def test_deleted_messages_dont_count_as_unread_or_show_in_the_list(buyer, seller, listing):
+    conversation = services.start_conversation(buyer, listing)[0]
+    for text in ("one", "two", "secret"):
+        services.post_message(conversation, buyer, text=text)
+    client_for(seller).delete(f"/api/conversations/{conversation.id}/")
+    services.post_message(conversation, buyer, text="four")
+    assert client_for(seller).get("/api/conversations/").data[0]["unread_count"] == 1
+
+    # the buyer deletes it too, then presses "Message Sara" again: the chat is back, empty
+    client_for(buyer).delete(f"/api/conversations/{conversation.id}/")
+    services.start_conversation(buyer, listing)
+    chat = client_for(buyer).get("/api/conversations/").data[0]
+    assert chat["last_message"] is None and chat["unread_count"] == 0

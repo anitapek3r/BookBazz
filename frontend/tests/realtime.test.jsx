@@ -79,3 +79,15 @@ test("the pages hear when a lost connection is back, not about the first one", a
   await opened();
   expect(events).toHaveBeenCalledWith({ type: "reconnected" });
 });
+
+test("a token that ran out is refreshed before connecting, without waiting for the server to refuse it", async () => {
+  const expired = `x.${btoa(JSON.stringify({ exp: Date.now() / 1000 - 60 }))}.x`;
+  const post = vi.spyOn(axios, "post").mockRejectedValueOnce(new AxiosError("Network Error"));
+  post.mockResolvedValue({ data: { access: "new" } });
+  await opened();
+  tokens.save({ access: expired });
+  await closed(1006); // the server doesn't answer the first refresh: no connection with the old token
+  expect(sockets).toHaveLength(1);
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  expect(sockets.map((s) => s.token)).toEqual(["old", "new"]);
+});

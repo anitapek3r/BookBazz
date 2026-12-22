@@ -116,6 +116,16 @@ export function refreshAccessToken() {
   return refreshing;
 }
 
+/** Is the access token past its end time (or seconds from it)? The time is written in the token itself. */
+export function accessExpired() {
+  try {
+    const { exp } = JSON.parse(atob(tokens.access.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return exp * 1000 < Date.now() + 10000;
+  } catch {
+    return false; // not readable: let the server decide
+  }
+}
+
 /** Did the server itself say no (4xx), rather than not answering or failing? */
 export const isRefused = (error) => error?.response?.status >= 400 && error.response.status < 500;
 

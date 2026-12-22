@@ -481,7 +481,8 @@ Market shows only `library=SELL, status=ACTIVE`.
 - 2026-12-22: **bug fixes**, each with a test. Reloading after 30 minutes logged people out (`/auth/me/` now refreshes the
   token like any request; only a refused refresh token ends a login, a server that is down doesn't). A trade can't be
   accepted, chosen or confirmed when one of its books was sold or deleted meanwhile (rejecting and cancelling still work).
-  The chat socket accepts before closing with 4001, because a browser sees 1006 otherwise; after a lost connection pages
+  The chat socket accepts before closing with 4001, because a browser sees 1006 otherwise. On Render even that gets lost,
+  so the page checks the token's end time itself before connecting. After a lost connection pages
   get `{"type": "reconnected"}` and load what they missed. Deleted chats: old messages no longer count as unread or
   show in the list. Market: the box follows the search in the address, Clear filters clears it, a slow old answer is ignored,
   a page that doesn't exist opens the first one. `i18n:check` also refuses text written straight into the page.

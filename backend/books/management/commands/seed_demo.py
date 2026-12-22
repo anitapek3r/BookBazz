@@ -18,6 +18,7 @@ from django.utils import timezone
 from books import alerts, covers
 from books.demo_books import BOOKS_FOR_SALE, PHOTOS_DIR
 from books.models import BundleItem, Genre, Listing, ListingPhoto, WishlistAlert, WishTranslation
+from safety.models import Block
 from users.models import PickupCity
 
 DEMO_PASSWORD = "bookbazz-demo"
@@ -165,6 +166,8 @@ class Command(BaseCommand):
             demo_users.delete()
             self.stdout.write(f"Deleted {count} demo readers.")
         elif demo_users.exists():
+            # everyone shares the demo reader: a block made while trying it out must not hide books from the next visitor
+            Block.objects.filter(blocker__in=demo_users).delete()
             # demo readers created before genders existed (2026-12-16) get theirs, so Hebrew addresses them right
             for key, _name, gender in READERS:
                 demo_users.filter(email=f"{key}@{DEMO_DOMAIN}", gender="").update(gender=gender)

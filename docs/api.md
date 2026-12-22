@@ -20,7 +20,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 - In development (`DEBUG=True`) you can also log in at `/admin/` and browse the API pages in the browser.
 - **Errors**: `400` with field errors (`{"price": ["This field is required."]}`) or `{"detail": "..."}`;
   `401` not logged in / expired token; `403` not allowed (e.g. not your turn in a trade); `404` not found
-  (also for other people's closed listings); `429` too many requests (AI agent 10/min, cover search 30/min);
+  (also for other people's closed listings); `429` too many requests (AI agent 10/min, cover search 30/min, reports 20/day);
   `503` an outside service (Open Library, OpenStreetMap) is down.
 - **Pages**: lists come as `{"count", "next", "previous", "results": [...]}` — 28 per page by default
   (`?page=2`; the history allows `?page_size=` up to 28). Chat messages page backwards: `?before=<message id>` →
@@ -42,7 +42,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 | GET | `/api/covers/search/?title=&author=` | Bearer | Open Library covers to choose from for a wishlist book |
 | GET | `/api/listings/?library=SELL\|BUY&ordering=title\|author\|-title\|-author\|newest&status=` | Bearer | My Selling or Buying library |
 | POST | `/api/listings/` | Bearer | Add a book or bundle (multipart form, see below) |
-| GET | `/api/listings/<id>/` | Bearer | One listing (mine, or anyone's active listing) |
+| GET | `/api/listings/<id>/` | Bearer | One listing (mine, or anyone's active listing, unless one of us blocked the other) |
 | PATCH / DELETE | `/api/listings/<id>/` | Owner | Edit / delete my listing |
 | POST | `/api/listings/<id>/photos/` | Owner | Add a photo (field `image`, max 10 per listing) |
 | PATCH | `/api/listings/<id>/photos/<photo_id>/` | Owner | Put another picture in its place (field `image`, e.g. a new background) → the photo |
@@ -81,6 +81,10 @@ In development the base URL is `http://127.0.0.1:8000`.
 | POST | `/api/trades/<id>/select/` | Seller | `{listing_id}` — pick one of the matched books |
 | POST | `/api/trades/<id>/confirm/` | Buyer | `{approve: true\|false}` |
 | POST | `/api/trades/<id>/cancel/` | Participant | Withdraw an open trade |
+| GET | `/api/blocks/` | Bearer | The readers I blocked: `[{id, display_name, created_at}]` |
+| POST | `/api/blocks/` | Bearer | `{user_id}` — block a reader (see below) |
+| DELETE | `/api/blocks/<user id>/` | Bearer | Unblock |
+| POST | `/api/reports/` | Bearer | `{kind: LISTING\|MESSAGE\|USER, id, reason: SPAM\|SCAM\|OFFENSIVE\|OTHER, details?}` — tell the moderators |
 | WS | `/ws/chat/?token=<access>` | JWT | Live events: `{"type": "message", ...}` and `{"type": "trade", ...}` |
 
 ## Details
@@ -149,6 +153,18 @@ reopened (`books/alerts.py`); gone when either is sold, bought or deleted.
   "in_bundle": true, "matched_title": "The Two Towers", "seen": false, "created_at": "2026-12-17T15:02:11Z"
 }
 ```
+
+## Blocking and reporting
+
+- **A block works both ways**: neither side sees the other's books (Market, profile, alerts, Bazz) or can write or trade,
+  and an open trade between them is cancelled. The blocked reader isn't told: the blocker's page is `404` for them, and a
+  message gets the same `400` for both. The chat disappears from the blocker's list. `can_message` on a conversation is
+  `false` then (also when the other account is suspended); `blocked_by_me` is on `/api/users/<id>/`.
+- **A report** can only be about something the reporter can see and that isn't theirs. It keeps a copy of what was
+  reported. Reporting the same thing again updates the open report.
+- **Moderators** work in `/admin/` → Reports: *hide the listing* (status `HIDDEN`: only its owner still sees it, and can
+  only delete it), *suspend the account* (can't log in, its books disappear) or *dismiss*. To let someone back in, tick
+  *Active* on the user again.
 
 ## WebSocket
 

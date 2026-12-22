@@ -19,6 +19,18 @@ class Genre(models.Model):
         return self.name
 
 
+class ListingQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        """Books this user may see: still active, owner not suspended, and no block between the two."""
+        from safety.models import Block
+
+        return (
+            self.filter(status=Listing.Status.ACTIVE, owner__is_active=True)
+            .exclude(owner__in=Block.objects.filter(blocker=user).values("blocked"))
+            .exclude(owner__in=Block.objects.filter(blocked=user).values("blocker"))
+        )
+
+
 class Listing(models.Model):
     """One book, or one bundle of books, in a user's Selling or Buying library."""
 
@@ -43,6 +55,7 @@ class Listing(models.Model):
         ACTIVE = "ACTIVE", "Active"
         SOLD = "SOLD", "Sold"
         BOUGHT = "BOUGHT", "Bought"
+        HIDDEN = "HIDDEN", "Removed by a moderator"  # safety/services.hide_listing
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="listings")
     library = models.CharField(max_length=4, choices=Library.choices)
@@ -75,6 +88,8 @@ class Listing(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = ListingQuerySet.as_manager()
 
     class Meta:
         ordering = ["-created_at"]

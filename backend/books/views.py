@@ -95,7 +95,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         if self.action != "list":
             # Detail views: all my own listings, plus anyone's ACTIVE listing (selling or wishlist —
             # libraries are public). Sold/bought history stays private to its owner.
-            return qs.filter(Q(owner=user) | Q(status=Listing.Status.ACTIVE))
+            return qs.filter(Q(owner=user) | Q(pk__in=Listing.objects.visible_to(user).values("pk")))
 
         qs = qs.filter(owner=user)
         params = self.request.query_params
@@ -109,7 +109,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         listing_status = params.get("status")
         if listing_status:
             if listing_status not in Listing.Status.values:
-                raise ValidationError({"status": _("Use ACTIVE, SOLD or BOUGHT.")})
+                raise ValidationError({"status": _("Use ACTIVE, SOLD, BOUGHT or HIDDEN.")})
             qs = qs.filter(status=listing_status)
 
         ordering = params.get("ordering", "newest")
@@ -272,7 +272,8 @@ class MarketView(generics.ListAPIView):
 
     def get_queryset(self):
         qs = (
-            Listing.objects.filter(library=Listing.Library.SELL, status=Listing.Status.ACTIVE)
+            Listing.objects.visible_to(self.request.user)
+            .filter(library=Listing.Library.SELL)
             .select_related("owner")
             .prefetch_related("genres", "photos", "bundle_items", "owner__pickup_cities")
         )
@@ -336,7 +337,8 @@ class UserLibraryView(generics.ListAPIView):
             raise ValidationError({"ordering": _("Use one of: {choices}.").format(choices=", ".join(LIBRARY_ORDERING))})
         owner = get_object_or_404(get_user_model(), pk=self.kwargs["user_id"], is_active=True)
         return (
-            Listing.objects.filter(owner=owner, library=library, status=Listing.Status.ACTIVE)
+            Listing.objects.visible_to(self.request.user)
+            .filter(owner=owner, library=library)
             .select_related("owner")
             .prefetch_related("genres", "photos", "bundle_items", "owner__pickup_cities")
             .order_by(*LIBRARY_ORDERING[ordering], "-id")

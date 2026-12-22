@@ -10,6 +10,9 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
+from safety.models import Block
+from safety.services import blocked_pairs
+
 from . import services, trades
 from .models import Conversation, Message, Participant, TradeRequest
 from .serializers import (
@@ -43,7 +46,9 @@ def conversations_for(user, include_hidden=False):
     mine = Participant.objects.filter(conversation=OuterRef("pk"), user=user)
     qs = Conversation.objects.filter(participants__user=user)
     if not include_hidden:
-        qs = qs.filter(participants__user=user, participants__hidden=False)
+        qs = qs.filter(participants__user=user, participants__hidden=False).exclude(
+            participants__user__in=Block.objects.filter(blocker=user).values("blocked")  # users I blocked
+        )
 
     visible = Message.objects.filter(conversation=OuterRef("pk"), created_at__gt=OuterRef("my_cleared"))
     unread = (
@@ -98,6 +103,7 @@ class ConversationViewSet(
     def get_serializer_context(self):
         context = super().get_serializer_context()
         context["last_messages"] = getattr(self, "_last_messages", {})
+        context["blocked_pairs"] = blocked_pairs(self.request.user)
         return context
 
     def _with_last_messages(self, conversations):
@@ -160,6 +166,10 @@ class ConversationViewSet(
     def _send(self, conversation):
         serializer = SendMessageSerializer(data=self.request.data)
         serializer.is_valid(raise_exception=True)
+        try:
+            services.check_can_talk(conversation, self.request.user)
+        except services.ChatError as e:
+            raise ValidationError({"detail": str(e)}) from e
         image = serializer.validated_data.get("image")
         message = services.post_message(
             conversation,

@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "books",
     "chat",
     "ai",
+    "safety",
 ]
 
 MIDDLEWARE = [

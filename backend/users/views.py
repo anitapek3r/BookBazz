@@ -9,6 +9,8 @@ from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from safety.services import blocked_by
+
 from . import places
 from .serializers import (
     EmailTokenObtainPairSerializer,
@@ -98,6 +100,7 @@ class PublicProfileView(generics.RetrieveAPIView):
         return (
             get_user_model()
             .objects.filter(is_active=True)
+            .exclude(pk__in=blocked_by(self.request.user))  # someone who blocked me: not found
             .annotate(
                 selling_count=Count("listings", filter=active & Q(listings__library="SELL")),
                 wishlist_count=Count("listings", filter=active & Q(listings__library="BUY")),

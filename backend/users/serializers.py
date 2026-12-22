@@ -2,7 +2,10 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.utils.translation import gettext as _
 from rest_framework import serializers
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+from safety.models import Block
 
 from .models import MAX_PICKUP_CITIES, PickupCity
 
@@ -63,7 +66,13 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
         attrs[self.username_field] = attrs.get(self.username_field, "").strip().lower()
-        data = super().validate(attrs)
+        try:
+            data = super().validate(attrs)
+        except AuthenticationFailed:
+            user = User.objects.filter(email=attrs[self.username_field], is_active=False).first()
+            if user and user.check_password(attrs["password"]):  # only its owner learns this
+                raise PermissionDenied(_("This account is suspended.")) from None
+            raise
         data["user"] = UserSerializer(self.user).data
         return data
 
@@ -96,7 +105,20 @@ class PublicProfileSerializer(serializers.ModelSerializer):
     selling_count = serializers.IntegerField(read_only=True)
     wishlist_count = serializers.IntegerField(read_only=True)
     pickup_cities = serializers.SlugRelatedField(slug_field="name", many=True, read_only=True)
+    blocked_by_me = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ("id", "display_name", "gender", "date_joined", "selling_count", "wishlist_count", "pickup_cities")
+        fields = (
+            "id",
+            "display_name",
+            "gender",
+            "date_joined",
+            "selling_count",
+            "wishlist_count",
+            "pickup_cities",
+            "blocked_by_me",
+        )
+
+    def get_blocked_by_me(self, obj) -> bool:
+        return Block.objects.filter(blocker=self.context["request"].user, blocked=obj).exists()

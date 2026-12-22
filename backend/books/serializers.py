@@ -221,6 +221,8 @@ class ListingSerializer(serializers.ModelSerializer):
         is_bundle = attrs.get("is_bundle", getattr(self.instance, "is_bundle", False))
 
         if not creating:
+            if self.instance.status == Listing.Status.HIDDEN:
+                raise serializers.ValidationError(_("A moderator removed this listing. You can only delete it."))
             if self.instance.status != Listing.Status.ACTIVE:
                 raise serializers.ValidationError(_("This listing is closed (sold/bought). Reopen it before editing."))
             # Moving a listing between libraries or bundle/single after creation is not allowed.

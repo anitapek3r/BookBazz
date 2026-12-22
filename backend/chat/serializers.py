@@ -128,6 +128,7 @@ class ConversationSerializer(serializers.ModelSerializer):
     last_message = serializers.SerializerMethodField()
     unread_count = serializers.IntegerField(read_only=True, default=0)
     active_trade = serializers.SerializerMethodField()
+    can_message = serializers.SerializerMethodField()
 
     class Meta:
         model = Conversation
@@ -139,6 +140,7 @@ class ConversationSerializer(serializers.ModelSerializer):
             "last_message",
             "unread_count",
             "active_trade",
+            "can_message",
             "created_at",
             "last_message_at",
         )
@@ -148,6 +150,11 @@ class ConversationSerializer(serializers.ModelSerializer):
 
     def get_other_user(self, obj):
         return user_summary(obj.other_user(self._me()))
+
+    def get_can_message(self, obj) -> bool:
+        """False: the other account is gone or suspended, or one of the two blocked the other."""
+        other = obj.other_user(self._me())
+        return other is not None and other.is_active and other.id not in self.context.get("blocked_pairs", ())
 
     def get_listing(self, obj):
         listing = obj.listing

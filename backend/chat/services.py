@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from books.models import Listing
+from safety.services import is_blocked
 
 from .models import Conversation, Message, Participant
 
@@ -40,6 +41,15 @@ def broadcast_message(message: Message) -> None:
     transaction.on_commit(send)
 
 
+def check_can_talk(conversation: Conversation, user) -> None:
+    """Raises ChatError if the other side left, is suspended, or one of the two blocked the other."""
+    other = conversation.other_user(user)
+    if other is None or not other.is_active:
+        raise ChatError(_("This account is no longer on BookBazz."))
+    if is_blocked(user.id, other.id):  # the same words for both, so nobody is told they were blocked
+        raise ChatError(_("You can't send messages in this chat."))
+
+
 @transaction.atomic
 def start_conversation(buyer, listing: Listing) -> tuple[Conversation, bool]:
     """Open (or reopen) the chat between `buyer` and the owner of an active Market listing."""
@@ -47,6 +57,8 @@ def start_conversation(buyer, listing: Listing) -> tuple[Conversation, bool]:
         raise ChatError(_("You can only message sellers about books that are for sale."))
     if listing.owner_id == buyer.id:
         raise ChatError(_("This is your own listing."))
+    if not listing.owner.is_active or is_blocked(buyer.id, listing.owner_id):
+        raise ChatError(_("You can only message sellers about books that are for sale."))
 
     existing = (
         Conversation.objects.filter(listing=listing, participants__user=buyer)

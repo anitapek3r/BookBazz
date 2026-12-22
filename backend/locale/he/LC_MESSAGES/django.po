@@ -200,8 +200,8 @@ msgstr "המודעה כבר פעילה."
 msgid "Use SELL or BUY."
 msgstr "יש להשתמש ב־SELL או BUY."
 
-msgid "Use ACTIVE, SOLD or BOUGHT."
-msgstr "יש להשתמש ב־ACTIVE, SOLD או BOUGHT."
+msgid "Use ACTIVE, SOLD, BOUGHT or HIDDEN."
+msgstr "יש להשתמש ב־ACTIVE, SOLD, BOUGHT או HIDDEN."
 
 msgid "Use one of: {choices}."
 msgstr "יש להשתמש באחד מאלה: {choices}."
@@ -437,3 +437,21 @@ msgstr "הספר „{title}” כבר לא למכירה, ולכן אי אפשר 
 
 msgid "Send the id of a message."
 msgstr "צריך לשלוח מזהה של הודעה."
+
+msgid "A moderator removed this listing. You can only delete it."
+msgstr "המודעה הוסרה על ידי הנהלת האתר. אפשר רק למחוק אותה."
+
+msgid "This account is suspended."
+msgstr "החשבון הזה מושעה."
+
+msgid "This account is no longer on BookBazz."
+msgstr "החשבון הזה כבר לא נמצא ב־BookBazz."
+
+msgid "You can't send messages in this chat."
+msgstr "אי אפשר לשלוח הודעות בצ׳אט הזה."
+
+msgid "You can't block yourself."
+msgstr "אי אפשר לחסום את עצמך."
+
+msgid "This is no longer here to report."
+msgstr "הפריט הזה כבר לא נמצא כאן ואי אפשר לדווח עליו."

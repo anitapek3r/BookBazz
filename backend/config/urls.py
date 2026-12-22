@@ -22,6 +22,7 @@ urlpatterns = [
     path("api/", include("ai.urls")),
     path("api/", include("books.urls")),
     path("api/", include("chat.urls")),
+    path("api/", include("safety.urls")),
 ]
 
 if settings.DEBUG:

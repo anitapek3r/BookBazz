@@ -65,6 +65,10 @@ for you ("Something I'll like", "Try a new genre", "Random books"), finds a book
 answers questions about the site, with AI.
 Try the demo: the login page has a button to look around as a demo reader, no sign-up.
 Account: sign up with email and password; you choose male or female (only so the Hebrew texts address you right).
+Report and block: in a chat, press "More" to report or block the other reader, or "Report" next to a message. A
+reader's page has both buttons too, and a book's page has a report button. Only the moderators see a report. After you
+block someone, neither of you can write to the other or see the other's books, and an open trade is cancelled; the other
+side isn't told. To undo it, press Unblock on your profile, under Blocked users.
 """
 
 # What the buttons say on the Hebrew site (frontend/src/i18n/he.js): Bazz must name them as the reader sees them
@@ -76,7 +80,8 @@ Market = שוק, Profile = פרופיל, Messages = הודעות, Selling librar
 Explore My Stats = הנתונים שלי, bundle = סדרה, Mark as sold = "סימון כנמכר", Mark as bought = "סימון כנקנה",
 Reopen = "פתיחה מחדש", Scan barcode = "סריקת ברקוד", Read the cover = "קריאת הכריכה", Background = "רקע",
 Delete chat = "מחיקת הצ׳אט", Near a city = "ליד עיר", Something I'll like = "משהו שאוהב",
-Try a new genre = "לנסות ז׳אנר חדש", Random books = "ספרים אקראיים", Try the demo = "לנסות את ההדגמה", Bazz = באז."""
+Try a new genre = "לנסות ז׳אנר חדש", Random books = "ספרים אקראיים", Try the demo = "לנסות את ההדגמה", More = "עוד",
+Report = "דיווח", Block = "חסימה", Unblock = "ביטול חסימה", Blocked users = "משתמשים חסומים", Bazz = באז."""
 
 SYSTEM_PROMPT = """You are Bazz, the friendly orange mascot of BookBazz. Decide what the reader's last message is:
 - kind "books": they want a book, or describe one ("a fantasy series in Hebrew under 50", "anything by Tolkien",

@@ -62,10 +62,10 @@ const en = {
         ["Neon", "keeps the database, in Frankfurt, Germany."],
         ["Cloudinary", "keeps and shows the photos."],
         ["Brevo", "sends our emails, so it gets your email address."],
-        ["Google Gemini", "the AI behind Bazz. See the next section."],
+        ["OpenRouter", "passes requests to the AI behind Bazz and “Read the cover”. See the next section."],
         [
           "Google Books and Open Library",
-          "find a book by its barcode or title. We don't tell them who is asking. Wishlist covers load straight from Open Library and the Internet Archive, so they can see your IP address, like any site you visit.",
+          "find a book by its barcode or title. We don't tell them who is asking. When you choose a cover for your wishlist, the pictures load straight from Open Library and the Internet Archive, so they can see your IP address, like any site you visit.",
         ],
         ["OpenStreetMap", "finds the cities you search for. We don't tell it who is asking."],
         ["Sentry", "tells us when something on the site breaks. These reports carry no personal information."],
@@ -74,10 +74,11 @@ const en = {
     {
       title: "Bazz and AI",
       text: [
-        "When you ask Bazz for books, we may send Google the titles and authors on your wishlist and of books you bought, your genres, what you asked for, and your gender if the answer is in Hebrew. We never send your name, email, messages or cities.",
-        "We use the free version of Google Gemini. Google may use what it receives to improve its products, and people who work for Google may read it. Nothing we send says who you are.",
-        "If you don't want this, don't ask Bazz, or choose “Random books”, which doesn't use AI.",
-        "When you scan a barcode, Google may also get the book's title, author and description to write the details. That says nothing about you.",
+        "When you use Bazz, we send the AI what you write or choose and the last few messages of your chat with Bazz. When you ask for suggestions, we also send the titles and authors on your wishlist and of books you bought, and your genres. For answers in Hebrew we add whether to write to you as a man or a woman.",
+        "“Read the cover” sends the AI the photo you choose, made smaller and without the location and camera details.",
+        "We never send your name, email, cities or your chats with other readers. Don't write personal details to Bazz.",
+        "The request goes through OpenRouter to a company that runs the AI model. We ask OpenRouter to use only companies that don't collect it to train AI. They may still keep it for a limited time, to prevent abuse.",
+        "If you don't want this, don't write to Bazz, choose “Random books”, which doesn't use AI, and type the book's details yourself.",
       ],
     },
     {
@@ -177,10 +178,10 @@ const he = {
         ["Neon", "שומרת את מסד הנתונים, בפרנקפורט שבגרמניה."],
         ["Cloudinary", "שומרת ומציגה את התמונות."],
         ["Brevo", "שולחת את האימיילים שלנו, ולכן מקבלת את כתובת האימייל שלכם."],
-        ["Google Gemini", "הבינה המלאכותית של באז. פרטים בסעיף הבא."],
+        ["OpenRouter", "מעבירה בקשות לבינה המלאכותית של באז ושל „קריאת הכריכה”. פרטים בסעיף הבא."],
         [
           "Google Books ו־Open Library",
-          "מוצאות ספר לפי ברקוד או שם. אנחנו לא אומרים להן מי מחפש. הכריכות ברשימת המשאלות נטענות ישירות מ־Open Library ומ־Internet Archive, ולכן הם רואים את כתובת ה־IP שלכם, כמו כל אתר שאתם מבקרים בו.",
+          "מוצאות ספר לפי ברקוד או שם. אנחנו לא אומרים להן מי מחפש. כשבוחרים כריכה לרשימת המשאלות, התמונות נטענות ישירות מ־Open Library ומ־Internet Archive, ולכן הם רואים את כתובת ה־IP שלכם, כמו כל אתר שאתם מבקרים בו.",
         ],
         ["OpenStreetMap", "מוצא את הערים שאתם מחפשים. אנחנו לא אומרים לו מי מחפש."],
         ["Sentry", "מודיעה לנו כשמשהו באתר מתקלקל. אין בדיווחים האלה מידע אישי."],
@@ -189,10 +190,11 @@ const he = {
     {
       title: "באז ובינה מלאכותית",
       text: [
-        "כשמבקשים ספרים מבאז, ייתכן שנשלח ל־Google את השמות והסופרים של הספרים ברשימת המשאלות ושל ספרים שקניתם, את הז׳אנרים שלכם, את מה שביקשתם, ואת המגדר אם התשובה בעברית. אנחנו אף פעם לא שולחים שם, אימייל, הודעות או ערים.",
-        "אנחנו משתמשים בגרסה החינמית של Google Gemini. Google רשאית להשתמש במה שהיא מקבלת כדי לשפר את המוצרים שלה, ואנשים שעובדים עבורה עשויים לקרוא אותו. שום דבר ממה שאנחנו שולחים לא אומר מי אתם.",
-        "אם זה לא מתאים לכם, אפשר לא להשתמש בבאז, או לבחור ב„ספרים אקראיים”, שלא משתמש בבינה מלאכותית.",
-        "כשסורקים ברקוד, ייתכן ש־Google תקבל גם את שם הספר, הסופר והתיאור כדי לכתוב את הפרטים. זה לא אומר עליכם דבר.",
+        "כשמשתמשים בבאז, אנחנו שולחים לבינה המלאכותית את מה שכתבתם או בחרתם ואת ההודעות האחרונות בצ׳אט שלכם עם באז. כשמבקשים המלצות, נשלחים גם השמות והסופרים של הספרים ברשימת המשאלות ושל ספרים שקניתם, והז׳אנרים שלכם. לתשובות בעברית אנחנו מוסיפים אם לפנות אליכם בלשון זכר או נקבה.",
+        "„קריאת הכריכה” שולחת לבינה המלאכותית את התמונה שבחרתם, מוקטנת ובלי פרטי המיקום והמצלמה.",
+        "אנחנו אף פעם לא שולחים את השם, האימייל, הערים או הצ׳אטים שלכם עם משתמשים אחרים. אל תכתבו לבאז פרטים אישיים.",
+        "הבקשה עוברת דרך OpenRouter לחברה שמפעילה את מודל הבינה המלאכותית. אנחנו מבקשים מ־OpenRouter להשתמש רק בחברות שלא אוספות את המידע לאימון בינה מלאכותית. ייתכן שהן ישמרו אותו לזמן מוגבל, כדי למנוע שימוש לרעה.",
+        "אם זה לא מתאים לכם, אפשר לא לכתוב לבאז, לבחור ב„ספרים אקראיים”, שלא משתמש בבינה מלאכותית, ולהקליד את פרטי הספר בעצמכם.",
       ],
     },
     {

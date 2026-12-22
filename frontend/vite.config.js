@@ -1,4 +1,5 @@
-import { defineConfig, loadEnv } from "vite";
+import { loadEnv } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 /**
@@ -11,13 +12,14 @@ function contentSecurityPolicy(env) {
   const socket = new URL(env.VITE_WS_URL || api.replace(/^http/, "ws")).origin;
   const rules = {
     "default-src": "'self'",
-    "script-src": "'self'",
+    "script-src": "'self' 'wasm-unsafe-eval'", // WebAssembly: cutting a book out of its photo (src/background)
     "style-src": "'self' 'unsafe-inline'", // the barcode scanner sets styles itself
     "font-src": "'self' data:",
     // photos: Cloudinary (or the API's own /media/); covers: Open Library, which forwards to archive.org
     "img-src": `'self' data: blob: ${api} https://res.cloudinary.com https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com`,
     "media-src": "'self' blob:",
-    "connect-src": `'self' ${api} ${socket}`,
+    // Cloudinary: a saved photo is read again to change its background
+    "connect-src": `'self' ${api} ${socket} https://res.cloudinary.com`,
     "object-src": "'none'",
     "base-uri": "'none'",
     "form-action": "'self'",
@@ -36,5 +38,7 @@ function contentSecurityPolicy(env) {
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), contentSecurityPolicy(loadEnv(mode, process.cwd(), "VITE_"))],
+  worker: { format: "es" }, // src/background/worker.js
   server: { port: 5173 },
+  test: { environment: "jsdom", setupFiles: "tests/setup.js", include: ["tests/**/*.test.jsx"] }, // npm test
 }));

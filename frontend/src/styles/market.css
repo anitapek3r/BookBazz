@@ -10,6 +10,9 @@
   border-radius: var(--radius);
   background: var(--green);
   color: var(--on-green);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
 }
 .market-intro {
   align-self: center;
@@ -18,12 +21,12 @@
 .market-head h1 {
   margin: 0 0 0.5rem;
   font-size: clamp(2.25rem, 4vw, 3.25rem);
-  color: var(--on-green);
+  color: #fff;
 }
 .market-intro p {
   margin-bottom: 1.5rem;
   max-width: 34rem;
-  color: var(--on-green-muted);
+  color: rgba(255, 255, 255, 0.94);
 }
 .market-search {
   position: relative;
@@ -69,9 +72,8 @@
   gap: 0.6rem;
   align-items: center;
 }
-.market-tools select {
+.market-tools .morph-select {
   width: auto;
-  border-radius: var(--radius-sm);
 }
 .filters-toggle {
   display: none;
@@ -176,7 +178,7 @@
   .market-tools {
     width: 100%;
   }
-  .market-tools select {
+  .market-tools .morph-select {
     flex: 1;
     min-width: 0;
   }

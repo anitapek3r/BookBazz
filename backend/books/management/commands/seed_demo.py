@@ -16,7 +16,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from books import alerts
+from books import alerts, covers
 from books.demo_books import BOOKS_FOR_SALE, PHOTOS_DIR
 from books.models import BundleItem, Genre, Listing, ListingPhoto, WishlistAlert, WishTranslation
 from users.models import PickupCity
@@ -181,6 +181,7 @@ class Command(BaseCommand):
             if not WishlistAlert.objects.exists():
                 self.stdout.write(f"Created {alerts.rebuild_all()} wishlist alerts.")
             self.stdout.write("Demo data already exists (use --reset to recreate it).")
+            self.warm_covers()
             return
 
         users = {}
@@ -248,6 +249,13 @@ class Command(BaseCommand):
                 f"Log in as e.g. noa@{DEMO_DOMAIN} / {DEMO_PASSWORD}"
             )
         )
+        self.warm_covers()
+
+    def warm_covers(self) -> None:
+        """Live site: let Cloudinary copy every Open Library cover now (books/covers.py), so no visitor waits ~3 s.
+        Runs on each start; covers it already has come back in a moment. Does nothing without Cloudinary."""
+        urls = Listing.objects.exclude(cover_url="").values_list("cover_url", flat=True)
+        covers.warm(list(urls), wait=True)
 
     def seed_chats(self, users) -> int:
         """

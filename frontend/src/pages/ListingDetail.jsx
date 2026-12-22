@@ -9,6 +9,7 @@ import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
 import { conditionLabel, formatDate, formatPrice, genreLabel, languageLabel } from "../lib/labels";
 import "../styles/listing.css";
+import { fillFrom } from "../lib/originFill";
 import { translate as t } from "../i18n";
 
 export default function ListingDetail() {
@@ -64,7 +65,7 @@ export default function ListingDetail() {
         ) : (
           <div className="listing-photo">
             <BookCover
-              src={listing.cover_url}
+              src={listing.cover_shown || listing.cover_url}
               size={120}
               alt={t("Cover of {title}", { title: listing.title })}
               loading="eager"
@@ -198,7 +199,14 @@ export default function ListingDetail() {
             </div>
           ) : (
             !wishlist && (
-              <button type="button" className="btn btn-primary" onClick={messageSeller} disabled={busy}>
+              <button
+                type="button"
+                className="btn btn-primary origin-fill"
+                onPointerEnter={fillFrom}
+                onPointerDown={fillFrom}
+                onClick={messageSeller}
+                disabled={busy}
+              >
                 {busy ? t("Opening chat…") : t("Message {name}", { name: listing.owner.display_name })}
               </button>
             )

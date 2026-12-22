@@ -120,7 +120,9 @@ class Listing(models.Model):
         if photos:
             url = photos[0].image.url
             return request.build_absolute_uri(url) if request else url
-        return self.cover_url or None
+        from .covers import fast_url
+
+        return fast_url(self.cover_url) or None
 
     @property
     def book_count(self):

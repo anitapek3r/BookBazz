@@ -80,7 +80,7 @@ class ListingViewSet(viewsets.ModelViewSet):
     /api/listings/<id>/     GET   = one listing (mine, or anyone's active listing)
                             PATCH = edit my listing     DELETE = delete my listing
     /api/listings/<id>/photos/            POST   = add a photo (field: image)
-    /api/listings/<id>/photos/<photo_id>/ DELETE = remove a photo
+    /api/listings/<id>/photos/<photo_id>/ PATCH  = replace its picture (field: image)   DELETE = remove a photo
     /api/listings/<id>/photos/<photo_id>/cover/   POST = make it the cover (first photo)
     /api/listings/<id>/photos/<photo_id>/rotate/  POST = turn it a quarter to the right
     /api/listings/<id>/close/   POST {final_price} = mark Sold (Selling) / Bought (Buying)
@@ -94,6 +94,8 @@ class ListingViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_throttles(self):
+        if self.action == "change_photo" and self.request.method == "PATCH":  # another background
+            return [PhotoThrottle()]
         limits = {"create": NewListingThrottle, "add_photo": PhotoThrottle, "rotate_photo": PhotoThrottle}
         return [limits[self.action]()] if self.action in limits else []
 
@@ -135,6 +137,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         listing = serializer.save(owner=self.request.user)
         if not listing.cover_url and not listing.photos.exists():
             services.refresh_cover(listing)  # wishlist book, no cover picked: use Open Library's best match
+        covers.warm([listing.cover_url])
         alerts.sync_listing(listing)  # a wished book is now for sale / a new wish is already for sale
 
     def perform_update(self, serializer):
@@ -143,6 +146,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         picked = "cover_url" in serializer.validated_data
         if not picked and (listing.title, listing.author, listing.isbn) != before:
             services.refresh_cover(listing)
+        covers.warm([listing.cover_url])
         alerts.sync_listing(listing)  # the title or the books in the bundle may have changed
 
     # ------------------------------------------------------------------ sold / bought
@@ -190,10 +194,15 @@ class ListingViewSet(viewsets.ModelViewSet):
             ListingPhotoSerializer(photo, context={"request": request}).data, status=status.HTTP_201_CREATED
         )
 
-    @action(detail=True, methods=["delete"], url_path=r"photos/(?P<photo_id>\d+)")
-    def delete_photo(self, request, pk=None, photo_id=None):
+    @action(detail=True, methods=["patch", "delete"], url_path=r"photos/(?P<photo_id>\d+)")
+    def change_photo(self, request, pk=None, photo_id=None):
         listing = self.get_object()
         photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=listing)
+        if request.method == "PATCH":  # the same photo with another background: keeps its place in the list
+            serializer = PhotoUploadSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            services.replace_photo(photo, serializer.validated_data["image"])
+            return Response(ListingPhotoSerializer(photo, context={"request": request}).data)
         if listing.photos.count() <= listing.min_photos:
             raise ValidationError({"image": _("A book for sale must keep at least one photo.")})
         photo.delete()  # books/signals.py deletes the file

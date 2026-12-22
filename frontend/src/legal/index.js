@@ -10,7 +10,7 @@ export { default as terms } from "./terms";
 
 // The date of the texts. After a change that matters, set a new date here and in backend/config/settings.py
 // (TERMS_VERSION): everyone is then asked to accept them again.
-export const TERMS_VERSION = "2026-12-19";
+export const TERMS_VERSION = "2026-12-22";
 
 // Where readers can write to us. Set VITE_CONTACT_EMAIL when the site is built; needed before the site opens.
 export const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || "";

@@ -1,0 +1,412 @@
+/* The chat with Bazz (components/BazzChat.jsx) and the little Bazz in the corner of the pages (BazzPet.jsx).
+   The panel on Explore My Stats that opens the same chat is in stats.css. */
+.agent-panel {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 32rem;
+  max-height: 80vh;
+}
+.agent-panel:focus {
+  outline: none;
+}
+.agent-privacy {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-bottom: var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.agent-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+  border-bottom: var(--line);
+  background: var(--green);
+}
+.agent-head h2 {
+  margin: 0;
+  font-size: var(--t-lg);
+  color: var(--on-green);
+}
+.agent-head p {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--on-green);
+}
+.agent-head .btn-ghost {
+  color: var(--on-green);
+}
+.agent-log {
+  overflow-y: auto;
+  padding: 0.9rem 0.9rem 0.4rem;
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+}
+.agent-msg {
+  max-width: 92%;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: var(--t-sm);
+}
+.agent-msg p {
+  margin: 0;
+}
+.agent-msg.from-bazz {
+  justify-self: start;
+  background: var(--mint);
+  border-bottom-left-radius: 2px;
+}
+.agent-msg.from-me {
+  justify-self: end;
+  background: var(--green);
+  color: var(--on-green);
+  border-bottom-right-radius: 2px;
+}
+.agent-typing span {
+  display: inline-block;
+  animation: agent-dots 1s steps(4) infinite;
+  overflow: hidden;
+  vertical-align: bottom;
+  width: 1em;
+}
+@keyframes agent-dots {
+  from {
+    width: 0;
+  }
+}
+.agent-picks {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.agent-pick {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.5rem;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.agent-pick:hover,
+.agent-pick:focus-visible {
+  box-shadow: var(--shadow);
+}
+.agent-pick-cover {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-cover);
+  overflow: hidden;
+  background: var(--mint);
+}
+.agent-pick-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.agent-pick-info {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.agent-reason {
+  font-size: var(--t-sm);
+}
+.agent-pick-price {
+  font-weight: 700;
+  color: var(--green);
+}
+.agent-more {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: var(--green);
+  font-size: var(--t-sm);
+  font-weight: 500;
+}
+.agent-source {
+  margin: 0.5rem 0 0 !important;
+  font-size: 0.75rem;
+}
+.agent-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border-top: var(--line);
+}
+.agent-mode {
+  position: relative;
+}
+/* what each button does, above it on hover / keyboard focus */
+.agent-tip {
+  position: absolute;
+  z-index: 5;
+  inset-block-end: calc(100% + 0.5rem);
+  inset-inline-start: 0;
+  width: max-content;
+  max-width: 15rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--green);
+  color: var(--on-green);
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  translate: 0 0.25rem;
+  pointer-events: none;
+  transition:
+    opacity 0.15s var(--ease-out),
+    translate 0.15s var(--ease-out);
+}
+/* the last button sits near the panel's edge: its note opens towards the inside */
+.agent-mode:last-of-type .agent-tip {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+.agent-mode:hover .agent-tip,
+.agent-mode:focus-within .agent-tip {
+  opacity: 1;
+  translate: 0 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-tip {
+    transition: none;
+  }
+}
+.agent-ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  width: 100%;
+}
+.agent-ask input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.agent-genre-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+}
+.agent-genre-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-height: 9.5rem; /* 24 genres: scroll inside the panel instead of pushing the chat away */
+  overflow-y: auto;
+  padding: 2px;
+}
+.agent-chip {
+  font: inherit;
+  font-size: var(--t-sm);
+  padding: 0.25rem 0.55rem;
+  border: var(--line-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.agent-chip:hover {
+  background: var(--mint);
+}
+.agent-chip.is-on {
+  background: var(--green);
+  color: var(--on-green);
+}
+.agent-chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.agent-genre-picker > .btn {
+  align-self: flex-start;
+}
+.agent-genre-select {
+  flex: 1 1 12rem;
+}
+.agent-genre-select .morph-trigger {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.9rem;
+}
+.agent-choices:empty {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   The pet: stands at the bottom corner, above the page and below pop-up messages
+   -------------------------------------------------------------------------- */
+.bazz-pet {
+  position: fixed;
+  z-index: 40;
+  inset-block-end: 0.75rem;
+  inset-inline-end: 1rem;
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+  pointer-events: none; /* only Bazz and his chat catch clicks, not the space around them */
+}
+.bazz-pet[hidden],
+.bazz-pet-chat[hidden] {
+  display: none;
+}
+.bazz-pet-btn,
+.bazz-pet-chat {
+  pointer-events: auto;
+}
+.bazz-pet-btn {
+  position: relative;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  line-height: 0;
+  cursor: pointer;
+  filter: drop-shadow(0 3px 4px rgba(20, 56, 47, 0.3));
+  transition: translate 0.2s var(--ease-out);
+}
+.bazz-pet-btn:hover {
+  translate: 0 -4px;
+}
+.bazz-pet-btn:active {
+  translate: 0 0;
+}
+.bazz-pet-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.bazz-pet-tip {
+  position: absolute;
+  inset-inline-end: calc(100% + 0.4rem);
+  inset-block-start: 0.9rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--green);
+  color: var(--on-green);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.15s var(--ease-out);
+}
+.bazz-pet-btn:hover .bazz-pet-tip,
+.bazz-pet-btn:focus-visible .bazz-pet-tip {
+  opacity: 1;
+}
+.bazz-pet-chat {
+  width: min(25rem, calc(100vw - 2rem));
+  overflow: hidden;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.bazz-pet-chat .agent-panel {
+  height: min(32rem, calc(100dvh - 11rem));
+  max-height: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bazz-pet .waving-mascot {
+    transform-origin: 50% 100%;
+    animation: pet-breathe 3.2s ease-in-out infinite;
+  }
+  /* a hello every 14 seconds: the two arm drawings take turns for about 2 seconds */
+  .bazz-pet .waving-mascot:not(:hover) .arm-a {
+    animation: pet-wave-a 14s step-end infinite;
+  }
+  .bazz-pet .waving-mascot:not(:hover) .arm-b {
+    animation: pet-wave-b 14s step-end infinite;
+  }
+  .bazz-pet-chat .agent-panel {
+    animation: pet-chat-in 0.2s var(--ease-out);
+  }
+}
+@keyframes pet-breathe {
+  50% {
+    transform: scale(1.015, 0.975);
+  }
+}
+@keyframes pet-wave-a {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  80%,
+  84%,
+  88%,
+  92% {
+    opacity: 1;
+  }
+  82%,
+  86%,
+  90%,
+  94% {
+    opacity: 0;
+  }
+}
+@keyframes pet-wave-b {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  82%,
+  86%,
+  90% {
+    opacity: 1;
+  }
+  84%,
+  88%,
+  92% {
+    opacity: 0;
+  }
+}
+@keyframes pet-chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (max-width: 640px) {
+  .bazz-pet {
+    inset-block-end: 0.5rem;
+    inset-inline-end: 0.5rem;
+  }
+  .bazz-pet-btn .mascot {
+    height: 3.5rem !important; /* smaller than the size set on the picture */
+  }
+  .bazz-pet-chat {
+    width: calc(100vw - 1rem);
+  }
+  .bazz-pet-chat .agent-panel {
+    height: min(34rem, calc(100dvh - 9.5rem));
+  }
+}
+/* In the narrow chat the buttons wrap, so every note opens in the same place: above the buttons, full width */
+.bazz-pet .agent-choices {
+  position: relative;
+}
+.bazz-pet .agent-mode {
+  position: static;
+}
+.bazz-pet .agent-mode .agent-tip,
+.bazz-pet .agent-mode:last-of-type .agent-tip {
+  inset-block-end: calc(100% + 0.4rem);
+  inset-inline: 0.75rem;
+  width: auto;
+  max-width: none;
+}
+.agent-ask input {
+  text-overflow: ellipsis;
+}

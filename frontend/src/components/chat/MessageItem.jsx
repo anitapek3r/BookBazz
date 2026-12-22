@@ -6,30 +6,44 @@ import { translate as t, N_ } from "../../i18n";
 
 /**
  * One item in the chat timeline. Text/photo bubbles for people, centred notes for system messages,
- * and cards for the TRADE steps. A trade card shows its buttons only when it is the current step of
+ * and cards for the TRADE steps. joinsAbove / joinsBelow: the same person also wrote the message before / after it. A trade card shows its buttons only when it is the current step of
  * the open trade AND it's this user's turn (`trade.waiting_for`) — the server checks this again anyway.
  */
-export default function MessageItem({ message, me, trade, onTrade, onReport, busy }) {
+export default function MessageItem({
+  message,
+  me,
+  trade,
+  onTrade,
+  onReport,
+  busy,
+  joinsAbove = false,
+  joinsBelow = false,
+}) {
   const mine = message.sender?.id === me.id;
   const time = formatChatTime(message.created_at);
+  const fresh = message.fresh ? "fresh" : "";
   const live = trade && message.payload?.trade_id === trade.id && trade.is_open;
   const myTurn = live && trade.waiting_for === me.id;
 
   if (message.kind === "TEXT" || message.kind === "IMAGE") {
     return (
-      <li className={`bubble-row ${mine ? "mine" : ""}`}>
-        <div className="bubble">
-          {message.image && (
-            <a href={mediaUrl(message.image)} target="_blank" rel="noreferrer" className="bubble-photo">
-              <img src={mediaUrl(message.image)} alt={t("Photo sent in the chat")} loading="lazy" />
-            </a>
-          )}
-          {message.text && <p dir="auto">{message.text}</p>}
-          <time>{time}</time>
+      <li
+        className={`bubble-row ${mine ? "mine" : ""} ${joinsAbove ? "joins-above" : ""} ${joinsBelow ? "joins-below" : ""} ${fresh}`}
+      >
+        <div className="bubble-line">
+          <div className="bubble">
+            <span className="visually-hidden">{mine ? t("Me:") : `${message.sender?.display_name ?? ""}:`}</span>
+            {message.image && (
+              <a href={mediaUrl(message.image)} target="_blank" rel="noreferrer" className="bubble-photo">
+                <img src={mediaUrl(message.image)} alt={t("Photo sent in the chat")} loading="lazy" />
+              </a>
+            )}
+            {message.text && <p dir="auto">{message.text}</p>}
+          </div>
           {!mine && message.sender && (
             <button
               type="button"
-              className="text-button"
+              className="text-button bubble-report"
               aria-label={t("Report this message")}
               onClick={() => onReport({ kind: "MESSAGE", id: message.id })}
             >
@@ -37,13 +51,14 @@ export default function MessageItem({ message, me, trade, onTrade, onReport, bus
             </button>
           )}
         </div>
+        {!joinsBelow && <time>{time}</time>}
       </li>
     );
   }
 
   if (message.kind === "SYSTEM") {
     return (
-      <li className="system-note">
+      <li className={`system-note ${fresh}`}>
         <p dir={noteDir(message)}>{noteText(message.kind, message.text, message.payload)}</p>
         <time>{time}</time>
       </li>
@@ -87,12 +102,18 @@ export default function MessageItem({ message, me, trade, onTrade, onReport, bus
     );
   }
 
+  // the green light runs around a request, for both people, until it is answered or cancelled
+  const waiting = live && message.kind === "TRADE_REQUEST" && trade.status === "PENDING" ? "waiting" : "";
+
   return (
-    <li className={`trade-card trade-${message.kind.toLowerCase()}`}>
+    <li className={`trade-card trade-${message.kind.toLowerCase()} ${waiting} ${fresh}`}>
       <p className="trade-card-label">{t(TRADE_LABELS[message.kind])}</p>
-      <p dir={noteDir(message)} className="trade-card-text">
-        {noteText(message.kind, message.text, message.payload)}
-      </p>
+      {/* the agreed trade shows only the two books and who gives each */}
+      {message.kind !== "TRADE_CONFIRMED" && (
+        <p dir={noteDir(message)} className="trade-card-text">
+          {noteText(message.kind, message.text, message.payload)}
+        </p>
+      )}
 
       {message.kind === "TRADE_MATCHES" && (
         <ul className="trade-matches">

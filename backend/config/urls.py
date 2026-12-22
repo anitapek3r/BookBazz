@@ -19,7 +19,7 @@ urlpatterns = [
     path("api/profile/cities/", PickupCityListView.as_view(), name="pickup-cities"),
     path("api/profile/cities/<int:pk>/", PickupCityDeleteView.as_view(), name="pickup-city-delete"),
     path("api/places/search/", PlaceSearchView.as_view(), name="place-search"),
-    path("api/", include("ai.urls")),  # before books.urls: isbn/<isbn>/details/ must win over isbn/<isbn>/
+    path("api/", include("ai.urls")),
     path("api/", include("books.urls")),
     path("api/", include("chat.urls")),
     path("api/", include("safety.urls")),

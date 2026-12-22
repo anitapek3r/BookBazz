@@ -18,7 +18,7 @@ export default function BookCover({ src, size = 70, alt = "", loading = "lazy", 
   return <img src={mediaUrl(src)} alt={alt} loading={loading} className={className} onError={() => setFailed(true)} />;
 }
 
-/** The cover of a full listing object (photos[] + cover_url). */
+/** The cover of a full listing object (photos[], else the Open Library cover: cover_shown loads faster on the live site). */
 export function coverOf(listing) {
-  return listing?.photos?.[0]?.image || listing?.cover_url || null;
+  return listing?.photos?.[0]?.image || listing?.cover_shown || listing?.cover_url || null;
 }

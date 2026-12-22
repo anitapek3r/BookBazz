@@ -10,7 +10,7 @@ from books.isbn import match_genres
 def test_manga_is_in_the_genre_list():
     names = [g["name"] for g in APIClient().get("/api/genres/").data]
     assert names.count("Manga") == 1
-    assert len(names) == 24
+    assert len(names) == 25
 
 
 @pytest.mark.django_db

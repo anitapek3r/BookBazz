@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useRealtimeState } from "../realtime/RealtimeContext";
 import AlertsBell from "./AlertsBell";
+import BazzPet from "./BazzPet";
 import ConfirmEmailBanner from "./ConfirmEmailBanner";
 import Footer from "./Footer";
 import { GenderQuestion } from "./GenderSetting";
@@ -9,6 +10,9 @@ import LanguageSwitch from "./LanguageSwitch";
 import TermsQuestion from "./TermsQuestion";
 import Wordmark from "./Wordmark";
 import { translate as t } from "../i18n";
+import { fillFrom } from "../lib/originFill";
+
+const fill = { className: "origin-fill", onPointerEnter: fillFrom, onPointerDown: fillFrom };
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -25,11 +29,13 @@ export default function Layout() {
             <Wordmark placement="end" />
           </Link>
           <nav className="nav" aria-label={t("Main")}>
-            <NavLink to="/market">{t("Market")}</NavLink>
-            <NavLink to="/profile" title={user?.display_name}>
+            <NavLink to="/market" {...fill}>
+              {t("Market")}
+            </NavLink>
+            <NavLink to="/profile" title={user?.display_name} {...fill}>
               {t("Profile")}
             </NavLink>
-            <NavLink to="/messages" title={t("Messages")}>
+            <NavLink to="/messages" title={t("Messages")} {...fill}>
               <svg className="nav-icon" viewBox="0 0 24 24" width="1.25rem" height="1.25rem" aria-hidden="true">
                 <path
                   d="M4 5h16v11H9l-5 4V5Z"
@@ -47,8 +53,8 @@ export default function Layout() {
               )}
             </NavLink>
             <AlertsBell />
-            <LanguageSwitch />
-            <button type="button" className="btn btn-ghost btn-small nav-logout" onClick={logout}>
+            <LanguageSwitch fill />
+            <button type="button" {...fill} className="btn btn-ghost btn-small nav-logout origin-fill" onClick={logout}>
               {t("Log out")}
             </button>
           </nav>
@@ -59,6 +65,7 @@ export default function Layout() {
         <Outlet />
       </main>
       {!inChat && <Footer />}
+      <BazzPet />
       <TermsQuestion />
       <GenderQuestion />
     </div>

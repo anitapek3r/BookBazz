@@ -3,16 +3,23 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { errorMessage, mediaUrl } from "../api/client";
 import CoverPicker from "../components/CoverPicker";
+import GenreTags from "../components/GenreTags";
+import MorphSelect from "../components/MorphSelect";
 import Spinner from "../components/Spinner";
 import { chosenLanguages, LanguageChips, OtherLanguages, toggleLanguage } from "../components/WishLanguages";
 import NotFound from "./NotFound";
-import { CONDITIONS, LANGUAGES, conditionLabel, genreLabel, languageLabel, sortGenres } from "../lib/labels";
+import { CONDITIONS, LANGUAGES, conditionLabel, languageLabel } from "../lib/labels";
 import "../styles/form.css";
 import { N_, translate as t } from "../i18n";
 import { rotatePhoto } from "../lib/rotatePhoto";
 
 // The barcode library is big (~370 KB): only download it when someone opens the scanner.
 const IsbnScanner = lazy(() => import("../components/IsbnScanner"));
+const BackgroundPicker = lazy(() => import("../components/BackgroundPicker"));
+
+/** Start on the photos already, so the background window opens with the book cut out. Nothing to say if it fails. */
+const getBackgroundsReady = (photos) =>
+  import("../background").then((background) => background.getReady(photos)).catch(() => {});
 
 const MAX_PHOTOS = 10;
 const MAX_MB = 5;
@@ -55,14 +62,11 @@ export default function ListingForm() {
   const [genres, setGenres] = useState([]);
   const [newPhotos, setNewPhotos] = useState([]); // [{id, original, degrees, file, url}] — adding
   const [savedPhotos, setSavedPhotos] = useState([]); // [{id, image}] — editing
+  const [backgroundOf, setBackgroundOf] = useState(null); // index of the photo in the background window
   const [loading, setLoading] = useState(editing);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState("");
-  const [detailsNote, setDetailsNote] = useState("");
-  const formRef = useRef(form); // latest form, read by the async ISBN-details callback
-  useEffect(() => {
-    formRef.current = form;
-  }, [form]);
+  const [reading, setReading] = useState(false); // "Read the cover": waiting for the AI
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -97,6 +101,7 @@ export default function ListingForm() {
           owner: l.owner,
         });
         setSavedPhotos(l.photos);
+        if (l.library === "SELL") getBackgroundsReady([]);
       })
       .catch(() => setMissing(true))
       .finally(() => setLoading(false));
@@ -131,27 +136,45 @@ export default function ListingForm() {
     setNotice(
       t("Filled in from the barcode: “{title}”. Check the details and add your own photos.", { title: book.title }),
     );
-    // Then ask for a short "Details" text written from the book's description (AI if available).
-    setDetailsNote(t("Writing the details from the book's description…"));
-    api
-      .get(`/isbn/${book.isbn}/details/`)
-      .then(({ data }) => {
-        if (!data.details) {
-          setDetailsNote("");
-          return;
-        }
-        if (formRef.current.details.trim()) {
-          setDetailsNote(""); // never overwrite what the user already wrote
-          return;
-        }
-        setForm((f) => ({ ...f, details: data.details }));
-        setDetailsNote(
-          data.source === "gemini"
-            ? t("Written by AI from the book's description. Edit it as you like.")
-            : t("Taken from the book's description. Edit it as you like."),
-        );
-      })
-      .catch(() => setDetailsNote(""));
+  }
+
+  // "Read the cover": the AI reads the title, author, language and genres from a photo of the front cover. The photo
+  // also becomes the listing's first photo if it has none yet.
+  async function readCover(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    setNotice("");
+    setReading(true);
+    try {
+      const data = new FormData();
+      data.append("image", file);
+      const { data: book } = await api.post("/ai/read-cover/", data);
+      setForm((f) => ({
+        ...f,
+        title: f.is_bundle ? book.series || book.title : book.title,
+        author: book.author || f.author,
+        language: book.language || f.language,
+        genres: book.genre_ids.length ? book.genre_ids : f.genres,
+      }));
+      const addIt = !editing && photoCount === 0 && file.size <= MAX_MB * 1024 * 1024;
+      if (addIt) {
+        setNewPhotos((p) => [...p, newPhoto(file)]);
+        getBackgroundsReady([file]);
+      }
+      setNotice(
+        addIt
+          ? t("Read from the cover: “{title}”. The photo was added too. Check what the AI filled in.", {
+              title: book.title,
+            })
+          : t("Read from the cover: “{title}”. Check what the AI filled in.", { title: book.title }),
+      );
+    } catch (err) {
+      setError(errorMessage(err, t("Couldn't read the cover.")));
+    } finally {
+      setReading(false);
+    }
   }
 
   // ---------------------------------------------------------------- bundle books
@@ -186,6 +209,7 @@ export default function ListingForm() {
     setError("");
     if (!editing) {
       setNewPhotos((p) => [...p, ...files.map((file) => newPhoto(file))]);
+      if (!wishlist) getBackgroundsReady(files);
       return;
     }
     // editing: upload right away
@@ -233,7 +257,7 @@ export default function ListingForm() {
     setBusy(true);
     try {
       const { data } = await api.post(`/listings/${id}/photos/${savedPhotos[index].id}/cover/`);
-      setSavedPhotos(data);
+      setSavedPhotos((p) => data.map((photo) => ({ source: p.find((o) => o.id === photo.id)?.source, ...photo })));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -250,18 +274,50 @@ export default function ListingForm() {
         const { data } = await api.post(`/listings/${id}/photos/${savedPhotos[index].id}/rotate/`);
         setSavedPhotos((p) => p.map((photo) => (photo.id === data.id ? data : photo)));
       } else {
-        const photo = newPhotos[index];
+        const photo = newPhotos[index]; // turned: the photo from before the new background no longer fits it
         const degrees = (photo.degrees + 90) % 360;
         const file = await rotatePhoto(photo.original, degrees);
-        const turned = { ...photo, degrees, file, url: URL.createObjectURL(file) };
+        const turned = { ...photo, degrees, file, source: null, url: URL.createObjectURL(file) };
         setNewPhotos((p) => p.map((other) => (other.id === photo.id ? turned : other)));
         URL.revokeObjectURL(photo.url);
+        if (!wishlist) getBackgroundsReady([file]);
       }
     } catch (err) {
       setError(errorMessage(err, t("Couldn't rotate this photo.")));
     } finally {
       setBusy(false);
     }
+  }
+
+  /** The photo for the background window: the one from before an earlier change, so nothing is cut out twice. */
+  async function photoForBackground(index) {
+    const photo = editing ? savedPhotos[index] : newPhotos[index];
+    if (photo.source) return photo.source;
+    if (!editing) return photo.file;
+    // not from the browser's cache: that copy may lack the permission to be read by a script
+    const res = await fetch(mediaUrl(photo.image), { cache: "reload" });
+    if (!res.ok) throw new Error(`photo ${res.status}`);
+    return res.blob();
+  }
+
+  async function replacePhoto(index, blob, source) {
+    const file = new File([blob], "book.jpg", { type: blob.type });
+    const swap = (changes) => (photos) => photos.map((p, i) => (i === index ? { ...p, ...changes } : p));
+    setError("");
+    try {
+      if (editing) {
+        const data = new FormData();
+        data.append("image", file);
+        const res = await api.patch(`/listings/${id}/photos/${savedPhotos[index].id}/`, data);
+        setSavedPhotos(swap({ ...res.data, source }));
+      } else {
+        URL.revokeObjectURL(newPhotos[index].url);
+        setNewPhotos(swap({ file, original: file, degrees: 0, source, url: URL.createObjectURL(file) }));
+      }
+    } catch (err) {
+      setError(errorMessage(err, t("Couldn't upload the photo.")));
+    }
+    setBackgroundOf(null);
   }
 
   // ---------------------------------------------------------------- submit
@@ -431,10 +487,22 @@ export default function ListingForm() {
         <section className="panel form-section">
           <div className="section-head">
             <h2>{form.is_bundle ? t("The series") : t("The book")}</h2>
-            {!form.is_bundle && !wishlist && (
-              <button type="button" className="btn btn-small" onClick={() => setScannerOpen(true)}>
-                {t("Scan barcode")}
-              </button>
+            {!wishlist && (
+              <div className="book-fill-buttons">
+                <label
+                  className={`btn btn-small${reading ? " is-busy" : ""}`}
+                  aria-disabled={reading}
+                  title={t("The photo you choose is sent to an AI service.")}
+                >
+                  {reading ? t("Reading the cover…") : t("Read the cover")}
+                  <input type="file" accept="image/*" onChange={readCover} disabled={reading} hidden />
+                </label>
+                {!form.is_bundle && (
+                  <button type="button" className="btn btn-small" onClick={() => setScannerOpen(true)}>
+                    {t("Scan barcode")}
+                  </button>
+                )}
+              </div>
             )}
           </div>
 
@@ -526,25 +594,23 @@ export default function ListingForm() {
             <div className="field-row">
               <div className="field">
                 <label htmlFor="condition">{t("Condition")}</label>
-                <select id="condition" name="condition" value={form.condition} onChange={onField}>
-                  <option value="">{t("Choose…")}</option>
-                  {CONDITIONS.map(([v]) => (
-                    <option key={v} value={v}>
-                      {conditionLabel(v)}
-                    </option>
-                  ))}
-                </select>
+                <MorphSelect
+                  id="condition"
+                  value={form.condition}
+                  placeholder={t("Choose…")}
+                  options={CONDITIONS.map(([v]) => [v, conditionLabel(v)])}
+                  onChange={(v) => set("condition", v)}
+                />
               </div>
               <div className="field">
                 <label htmlFor="language">{t("Language")}</label>
-                <select id="language" name="language" value={form.language} onChange={onField}>
-                  <option value="">{t("Choose…")}</option>
-                  {LANGUAGES.map(([v]) => (
-                    <option key={v} value={v}>
-                      {languageLabel(v)}
-                    </option>
-                  ))}
-                </select>
+                <MorphSelect
+                  id="language"
+                  value={form.language}
+                  placeholder={t("Choose…")}
+                  options={LANGUAGES.map(([v]) => [v, languageLabel(v)])}
+                  onChange={(v) => set("language", v)}
+                />
               </div>
               <div className="field">
                 <label htmlFor="price">{t("Price (₪)")}</label>
@@ -564,30 +630,8 @@ export default function ListingForm() {
 
           <fieldset className="field">
             <legend>{t("Genres (choose at least one)")}</legend>
-            <div className="genre-chips">
-              {sortGenres(genres).map((g) => (
-                <label key={g.id} className={`chip ${genreSet.has(g.id) ? "on" : ""}`}>
-                  <input type="checkbox" checked={genreSet.has(g.id)} onChange={() => toggleGenre(g.id)} />
-                  {genreLabel(g.name)}
-                </label>
-              ))}
-            </div>
+            <GenreTags genres={genres} chosen={form.genres} onToggle={toggleGenre} />
           </fieldset>
-
-          {!form.is_bundle && !wishlist && (
-            <div className="field">
-              <label htmlFor="isbn">{t("ISBN (optional)")}</label>
-              <input
-                id="isbn"
-                name="isbn"
-                type="text"
-                inputMode="numeric"
-                maxLength={20}
-                value={form.isbn}
-                onChange={onField}
-              />
-            </div>
-          )}
 
           {!wishlist && (
             <div className="field">
@@ -603,13 +647,7 @@ export default function ListingForm() {
                 }
                 value={form.details}
                 onChange={onField}
-                aria-describedby={detailsNote ? "details-note" : undefined}
               />
-              {detailsNote && (
-                <p id="details-note" className="field-hint">
-                  {detailsNote}
-                </p>
-              )}
             </div>
           )}
         </section>
@@ -636,48 +674,58 @@ export default function ListingForm() {
           <p className="hint">
             {wishlist
               ? t("Optional, if none of the covers above fit. Max {mb} MB.", { mb: MAX_MB })
-              : t("At least 1, up to {max}. Choose which photo is the cover. Max {mb} MB each.", {
-                  max: MAX_PHOTOS,
-                  mb: MAX_MB,
-                })}
+              : t("At least one photo is needed. Press Background to change a photo's background.")}
           </p>
           <div className="photo-grid">
             {photos.map((p, i) => (
-              <figure key={p.key} className="photo-tile">
-                <img src={p.url} alt={t("Photo {n}", { n: i + 1 })} />
-                {i === 0 ? (
-                  <figcaption className="tag">{t("Cover")}</figcaption>
-                ) : (
+              <div key={p.key} className="photo-item">
+                <figure className="photo-tile">
+                  <img src={p.url} alt={t("Photo {n}", { n: i + 1 })} />
+                  {i === 0 ? (
+                    <figcaption className="tag">{t("Cover")}</figcaption>
+                  ) : (
+                    <button
+                      type="button"
+                      className="photo-cover"
+                      aria-label={t("Make photo {n} the cover", { n: i + 1 })}
+                      onClick={() => makeCover(i)}
+                      disabled={busy}
+                    >
+                      {t("Set as cover")}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="photo-cover"
-                    aria-label={t("Make photo {n} the cover", { n: i + 1 })}
-                    onClick={() => makeCover(i)}
+                    className="photo-tool photo-rotate"
+                    aria-label={t("Rotate photo {n}", { n: i + 1 })}
+                    title={t("Rotate")}
+                    onClick={() => rotate(i)}
                     disabled={busy}
                   >
-                    {t("Set as cover")}
+                    <Icon name="rotate" size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="photo-tool photo-remove"
+                    aria-label={t("Remove photo {n}", { n: i + 1 })}
+                    onClick={() => removePhoto(i)}
+                    disabled={busy}
+                  >
+                    <Icon name="close" size={16} />
+                  </button>
+                </figure>
+                {!wishlist && (
+                  <button
+                    type="button"
+                    className="btn btn-small photo-background"
+                    aria-label={t("Change the background of photo {n}", { n: i + 1 })}
+                    onClick={() => setBackgroundOf(i)}
+                    disabled={busy}
+                  >
+                    {t("Background")}
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="photo-tool photo-rotate"
-                  aria-label={t("Rotate photo {n}", { n: i + 1 })}
-                  title={t("Rotate")}
-                  onClick={() => rotate(i)}
-                  disabled={busy}
-                >
-                  <Icon name="rotate" size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="photo-tool photo-remove"
-                  aria-label={t("Remove photo {n}", { n: i + 1 })}
-                  onClick={() => removePhoto(i)}
-                  disabled={busy}
-                >
-                  <Icon name="close" size={16} />
-                </button>
-              </figure>
+              </div>
             ))}
             {photoCount < MAX_PHOTOS && (
               <label className="photo-add">
@@ -698,6 +746,16 @@ export default function ListingForm() {
           </button>
         </div>
       </form>
+
+      {backgroundOf !== null && (
+        <Suspense fallback={null}>
+          <BackgroundPicker
+            load={() => photoForBackground(backgroundOf)}
+            onUse={(blob, source) => replacePhoto(backgroundOf, blob, source)}
+            onClose={() => setBackgroundOf(null)}
+          />
+        </Suspense>
+      )}
 
       {scannerOpen && (
         <Suspense fallback={null}>

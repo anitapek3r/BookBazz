@@ -128,6 +128,96 @@ fieldset.field legend {
   font-size: var(--t-base);
 }
 
+/* genre tags (components/GenreTags.jsx): the chosen ones in the box on top, the others in the panel below */
+.genre-tags {
+  display: grid;
+  gap: 0.6rem;
+}
+.tags-chosen,
+.tags-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.tags-chosen {
+  min-height: 3.25rem;
+  border: var(--line-control);
+}
+.tags-choices {
+  gap: 0.45rem;
+  padding: 0.55rem;
+  box-shadow: var(--shadow);
+}
+.tags-empty {
+  padding-inline: 0.5rem;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--mint);
+  color: var(--green);
+  font: 500 var(--t-sm) / 1.2 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+button.tag:hover {
+  border-color: var(--mint-line);
+  background: #dcebe3;
+}
+.tag-chosen {
+  padding-block: 0.2rem;
+  padding-inline: 0.8rem 0.2rem;
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--on-green);
+  box-shadow: 0 2px 6px -2px rgba(20, 56, 47, 0.45);
+  cursor: default;
+}
+.tag-chosen button {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--on-green-muted);
+  cursor: pointer;
+}
+.tag-chosen button:hover {
+  background: var(--green-mid);
+  color: var(--on-green);
+}
+.genre-tags :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .tag {
+    min-height: 2.75rem;
+  }
+  .tag-chosen button {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
 /* bundle books */
 .bundle-row {
   display: grid;
@@ -157,6 +247,17 @@ fieldset.field legend {
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--surface);
+}
+/* a photo and the button under it */
+.photo-grid {
+  align-items: start;
+}
+.photo-item {
+  display: grid;
+  gap: 0.4rem;
+}
+.photo-background {
+  justify-content: center;
 }
 .photo-tile img {
   width: 100%;
@@ -225,6 +326,188 @@ fieldset.field legend {
 }
 .photo-add:focus-within {
   outline: 2px solid var(--focus);
+}
+
+/* the background window: the photo, and what to put the book on */
+.bg-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.bg-photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--mint);
+}
+.bg-photo img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.bg-side .btn-small {
+  margin-top: 0.25rem;
+}
+/* marking the corners: the photo at its own shape, so the corners' places are parts of it */
+.corner-hint {
+  margin-top: 0;
+}
+.corner-editor {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+  touch-action: none;
+  user-select: none;
+}
+.corner-editor img {
+  display: block;
+  max-width: 100%;
+  max-height: 56vh;
+}
+.corner-editor svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.corner-editor .dim {
+  fill: rgba(13, 34, 28, 0.5);
+}
+.corner-editor polygon.hole {
+  fill: #000;
+  stroke: none;
+}
+.corner-editor polygon.chosen {
+  pointer-events: none;
+}
+.corner-editor polygon {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+/* the books whose corners aren't being moved now: press one to choose it */
+.corner-editor polygon.other {
+  stroke: #fff;
+  fill: transparent;
+  cursor: pointer;
+}
+.corner-editor polygon.other:hover {
+  fill: rgba(255, 255, 255, 0.2);
+}
+.corner-editor polygon.other:focus-visible {
+  outline: none;
+  stroke: var(--gold);
+  stroke-dasharray: 6 4;
+}
+.corner-books {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+/* a big area to press, with a small ring in it: the corner itself stays visible */
+.corner {
+  position: absolute;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+}
+.corner::before {
+  content: "";
+  position: absolute;
+  inset: 0.75rem;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--green);
+}
+.corner.held {
+  cursor: grabbing;
+}
+.corner:focus-visible {
+  outline: none;
+}
+.corner:focus-visible::before,
+.corner.held::before {
+  border-color: var(--gold);
+}
+.bg-choices {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.bg-choices legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 500;
+}
+.bg-choices label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.bg-choices label:hover {
+  background: var(--mint);
+}
+.bg-choices label.on {
+  border-color: var(--green);
+  background: var(--mint);
+  font-weight: 500;
+}
+.bg-choices label:focus-within {
+  outline: 2px solid var(--focus);
+}
+.bg-choices input {
+  position: absolute;
+  opacity: 0;
+}
+.bg-swatch {
+  flex: none;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+}
+.bg-swatch img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 560px) {
+  .bg-picker {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .bg-photo {
+    width: min(100%, 13rem);
+    margin-inline: auto;
+  }
+  .bg-choices {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .form-actions {
@@ -361,4 +644,18 @@ fieldset.field legend {
   .wish-language {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* "Read the cover" and "Scan barcode" next to the section title */
+.book-fill-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.book-fill-buttons .btn {
+  cursor: pointer;
+}
+.book-fill-buttons .is-busy {
+  cursor: progress;
+  opacity: 0.7;
 }

@@ -48,7 +48,7 @@ export default {
   Genres: "ז׳אנרים",
   Price: "מחיר",
   "Final price": "מחיר סופי",
-  Details: "פרטים",
+  Details: "פירוט",
   ISBN: "ISBN",
   Photo: "תמונה",
   Message: "הודעה",
@@ -74,6 +74,7 @@ export default {
   Classics: "קלאסיקות",
   "Comics & Graphic Novels": "קומיקס ורומנים גרפיים",
   Manga: "מנגה",
+  Fiction: "סיפורת",
   Cooking: "בישול",
   Fantasy: "פנטזיה",
   "Historical Fiction": "סיפורת היסטורית",
@@ -249,6 +250,8 @@ export default {
   // pickup cities
   "Pickup cities": "ערי איסוף",
   "Remove {city}": "הסרת {city}",
+  "Remove {genre}": "הסרת {genre}",
+  "Choose from the list below": "יש לבחור מהרשימה שלמטה",
   "Add city": "הוספת עיר",
   "Add where buyers can pick up your books, so they find you with “Near a city” in the Market.":
     "כדאי להוסיף איפה אפשר לאסוף ממך ספרים, כדי שימצאו אותך עם “ליד עיר” בשוק.",
@@ -258,7 +261,6 @@ export default {
   "Type at least 2 letters.": "יש להקליד לפחות 2 אותיות.",
   "Type a city, e.g. Haifa": "למשל חיפה",
   "Finding…": "מחפשים…",
-  Find: "חיפוש",
   "No city found. Check the spelling.": "לא נמצאה עיר. כדאי לבדוק את האיות.",
   "City search © OpenStreetMap contributors": "חיפוש ערים © התורמים של OpenStreetMap",
 
@@ -285,10 +287,7 @@ export default {
   "Ask Bazz for help": "לבקש עזרה מבאז",
   "Bazz will pick and recommend you books from the market": "באז יבחר וימליץ לך על ספרים מהשוק",
   Bazz: "באז",
-  "Finds books for sale in the Market": "מוצא ספרים למכירה בשוק",
   "Close the chat": "סגירת הצ׳אט",
-  "Hi, I'm Bazz! I can find you a book that's for sale in the Market right now. What are you in the mood for?":
-    "היי, אני באז! אני יכול למצוא לך ספר שמוצע למכירה בשוק כרגע. למה מתחשק לך?",
   "Something I'll like": "משהו שאוהב",
   "Try a new genre": "לנסות ז׳אנר חדש",
   "Random books": "ספרים אקראיים",
@@ -306,9 +305,7 @@ export default {
   "Try again": "לנסות שוב",
   "Oops, something went wrong: {error}": "אופס, משהו השתבש: {error}",
   "bundle of {count}": "סדרה של {count} ספרים",
-  "Picked by Gemini AI from the Market": "נבחר מהשוק על ידי Gemini AI",
   "Picked at random from the Market": "נבחר באקראי מהשוק",
-  "Picked by Bazz's built-in matcher": "נבחר על ידי ההתאמה המובנית של באז",
 
   // ------------------------------------------------------------------ add / edit a book
   "Your profile": "הפרופיל שלך",
@@ -339,15 +336,14 @@ export default {
   "Add another book": "הוספת ספר נוסף",
   "Price (₪)": "מחיר (₪)",
   "Genres (choose at least one)": "ז׳אנרים (לפחות אחד)",
-  "ISBN (optional)": "ISBN (לא חובה)",
-  "Details (optional)": "פרטים (לא חובה)",
+  "Details (optional)": "פירוט (לא חובה)",
   "Edition, cover, anything you're looking for": "מהדורה, כריכה, כל מה שמחפשים",
   "Edition, marks, missing pages, signed copy…": "מהדורה, סימנים, דפים חסרים, עותק חתום…",
   "Or upload your own cover photo": "או להעלות תמונת כריכה משלך",
   "{n} of {max}": "{n} מתוך {max}",
   "Optional, if none of the covers above fit. Max {mb} MB.": "לא חובה, אם אף כריכה למעלה לא מתאימה. עד {mb} MB.",
-  "At least 1, up to {max}. Choose which photo is the cover. Max {mb} MB each.":
-    "לפחות 1, עד {max}. אפשר לבחור איזו תמונה היא הכריכה. עד {mb} MB לכל תמונה.",
+  "At least one photo is needed. Press Background to change a photo's background.":
+    "חייב תמונה אחת לפחות ובלחיצה על ״רקע״ אפשר לשנות את רקע התמונה",
   "Photo {n}": "תמונה {n}",
   "Set as cover": "קביעה ככריכה",
   "Make photo {n} the cover": "קביעת תמונה {n} ככריכה",
@@ -361,12 +357,42 @@ export default {
   "Put up for sale": "פרסום למכירה",
   "Filled in from the barcode: “{title}”. Check the details and add your own photos.":
     "מולא לפי הברקוד: “{title}”. כדאי לבדוק את הפרטים ולהוסיף תמונות משלך.",
-  "Writing the details from the book's description…": "כותבים את הפרטים מתוך תיאור הספר…",
-  "Written by AI from the book's description. Edit it as you like.":
-    "נכתב על ידי AI מתוך תיאור הספר. אפשר לערוך כרצונך.",
-  "Taken from the book's description. Edit it as you like.": "נלקח מתיאור הספר. אפשר לערוך כרצונך.",
   "“{name}” is bigger than {mb} MB.": "“{name}” גדול מ־{mb} MB.",
   "A listing can have at most {max} photos.": "אפשר להעלות עד {max} תמונות למודעה.",
+  Background: "רקע",
+  "Change the background": "החלפת הרקע",
+  "Change the background of photo {n}": "החלפת הרקע של תמונה {n}",
+  "Put the book on": "הנחת הספר על",
+  White: "לבן",
+  Wood: "עץ",
+  Marble: "שיש",
+  "Blue linen": "בד כחול",
+  Stone: "אבן",
+  "My own photo": "התמונה שלי",
+  "How the photo will look": "איך התמונה תיראה",
+  "Cutting out the book…": "גוזרים את הספר…",
+  "This takes a few seconds, and a little longer the first time.": "זה לוקח כמה שניות, ובפעם הראשונה קצת יותר.",
+  "Check that the whole book is there. Buyers should see its real condition.":
+    "כדאי לוודא שרואים את הספר כולו. קונים צריכים לראות את המצב האמיתי שלו.",
+  "Use this photo": "שימוש בתמונה הזו",
+  "The book fills the whole photo, so there is no background to change. If that's wrong, mark the corners of the book yourself.":
+    "הספר ממלא את כל התמונה, ולכן אין רקע להחליף. אם זו טעות, אפשר לסמן לבד את הפינות של הספר.",
+  "We couldn't tell the book from the background. You can mark the corners of the book yourself.":
+    "לא הצלחנו להבדיל בין הספר לרקע. אפשר לסמן לבד את הפינות של הספר.",
+  "Mark the corners of the book": "סימון הפינות של הספר",
+  "Mark the corners": "סימון הפינות",
+  "Cut it wrong? Fix the corners": "הגזירה לא טובה? תיקון הפינות",
+  "Drag each circle to a corner of the book.": "יש לגרור כל עיגול לפינה של הספר.",
+  "Drag each circle to a corner of the book. Press another book to move its corners.":
+    "יש לגרור כל עיגול לפינה של הספר. לחיצה על ספר אחר מאפשרת להזיז את הפינות שלו.",
+  "Choose book {n}": "בחירת ספר {n}",
+  "Remove this book": "הסרת הספר הזה",
+  "Corner {n} of the book: drag it or use the arrow keys": "פינה {n} של הספר: אפשר לגרור או להזיז עם מקשי החיצים",
+  "Cut out the book": "גזירת הספר",
+  "Your photo": "התמונה שלך",
+  Back: "חזרה",
+  "Couldn't change the background of this photo. Your photo hasn't changed.":
+    "לא הצלחנו להחליף את הרקע של התמונה הזו. התמונה שלך לא השתנתה.",
   "Couldn't upload the photo.": "לא הצלחנו להעלות את התמונה.",
   "A book for sale needs at least one photo. Add another before removing this one.":
     "לספר למכירה צריכה להיות לפחות תמונה אחת. יש להוסיף תמונה אחרת לפני שמסירים את זו.",
@@ -444,6 +470,8 @@ export default {
   "waiting for {name}": "ממתינים ל־{name}",
   "Cancel trade": "ביטול ההחלפה",
   "Load earlier messages": "טעינת הודעות קודמות",
+  "New message": "הודעה חדשה",
+  "Me:": "אני:",
   "Say hello to {name}.": "אפשר להגיד שלום ל־{name}.",
   "Or press TRADE to see if you have a book they want.": {
     m: "או ללחוץ על החלפה כדי לבדוק אם יש לך ספר שהוא רוצה.",
@@ -547,8 +575,9 @@ export default {
   "You can change your email and password, download your information or delete your account yourself.":
     "אפשר לשנות אימייל וסיסמה, להוריד את המידע או למחוק את החשבון באופן עצמאי.",
   "Can't log in?": "אי אפשר להתחבר?",
-  "Bazz may send the books on your lists to Google's AI, never your name or email.":
-    "ייתכן שבאז ישלח את הספרים שברשימות שלך לבינה המלאכותית של Google, אבל אף פעם לא את השם או האימייל.",
+  "What you write and the books on your lists may be sent to an AI service, never your name or email.":
+    "מה שכותבים כאן והספרים שברשימות שלך עשויים להישלח לשירות בינה מלאכותית, אבל אף פעם לא השם או האימייל.",
+  "The photo you choose is sent to an AI service.": "התמונה שבוחרים נשלחת לשירות בינה מלאכותית.",
 
   // accounts and safety
   "Account settings": "הגדרות חשבון",
@@ -634,4 +663,32 @@ export default {
   "Block {name}": "חסימת {name}",
   "You can't send messages in this chat.": "אי אפשר לשלוח הודעות בצ'אט הזה.",
   "This account is no longer on BookBazz.": "החשבון הזה כבר לא נמצא ב־BookBazz.",
+
+  // AI helpers: read the cover, ask Bazz about the site, search in plain words (2026-12-21)
+  "Searching the Market": "מחפש בשוק",
+  Thinking: "חושב",
+  "Read from the cover: “{title}”. The photo was added too. Check what the AI filled in.":
+    "נקרא מהכריכה: “{title}”. גם התמונה נוספה. כדאי לבדוק מה הבינה המלאכותית מילאה.",
+  "Read from the cover: “{title}”. Check what the AI filled in.":
+    "נקרא מהכריכה: “{title}”. כדאי לבדוק מה הבינה המלאכותית מילאה.",
+  "Couldn't read the cover.": "לא הצלחנו לקרוא את הכריכה.",
+  "Reading the cover…": "קוראים את הכריכה…",
+  "Read the cover": "קריאת הכריכה",
+  "{min} to {max}": "{min} עד {max}",
+  "from {min}": "מ־{min}",
+  "up to {max}": "עד {max}",
+  "Stop filtering by price": "הסרת הסינון לפי מחיר",
+  "Books for sale that fit your taste, in the genres you choose.": "ספרים למכירה שמתאימים לטעם שלך, בז׳אנרים שבוחרים.",
+  "Books from a genre you haven't read yet that may still suit you.": "ספרים מז׳אנר שעוד לא קראת, שעשויים להתאים לך.",
+  "Three books for sale picked at random, from any genre or one you choose.":
+    "שלושה ספרים למכירה שנבחרים באקראי, מכל ז׳אנר או מז׳אנר שבוחרים.",
+  "Write to Bazz": "כתיבה ל־Bazz",
+  "Hi, I'm Bazz! Press a button and I'll find you a book that's for sale in the Market right now, or write to me: describe a book, or ask about the site.":
+    "היי, אני Bazz! בלחיצה על כפתור אמצא ספר שמוצע עכשיו למכירה בשוק, ואפשר גם לכתוב לי: לתאר ספר שמחפשים, או לשאול על האתר.",
+  "Or write, e.g. a fantasy book in Hebrew up to 50 ₪": "או לכתוב, למשל: ספר פנטזיה בעברית עד 50 ₪",
+  "See all of them in the Market": "לכל הספרים האלה בשוק",
+  Find: "חיפוש",
+  "AI helper: finds books and answers questions about the site": "עוזר AI: מוצא ספרים ועונה על שאלות על האתר",
+  "Picked by AI from the Market": "נבחר מהשוק על ידי בינה מלאכותית",
+  "Chat with Bazz": "צ׳אט עם באז",
 };

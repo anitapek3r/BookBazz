@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from config.images import PhotoField
 
+from . import covers
 from .covers import COVER_HOST
 from .models import (
     MAX_PHOTO_MB,
@@ -105,6 +106,7 @@ def owner_summary(obj):
 
 class ListingSerializer(serializers.ModelSerializer):
     owner = serializers.SerializerMethodField()
+    cover_shown = serializers.SerializerMethodField()
     genres = serializers.PrimaryKeyRelatedField(queryset=Genre.objects.all(), many=True)
     genre_names = serializers.SlugRelatedField(source="genres", slug_field="name", many=True, read_only=True)
     photos = ListingPhotoSerializer(many=True, read_only=True)
@@ -137,6 +139,7 @@ class ListingSerializer(serializers.ModelSerializer):
             "details",
             "isbn",
             "cover_url",
+            "cover_shown",
             "photos",
             "uploaded_photos",
             "bundle_items",
@@ -155,6 +158,10 @@ class ListingSerializer(serializers.ModelSerializer):
             "price": {"required": False},
             "cover_url": {"required": False},
         }
+
+    def get_cover_shown(self, obj):
+        """cover_url as the browser should load it (books/covers.fast_url); cover_url itself is what the form sends."""
+        return covers.fast_url(obj.cover_url)
 
     def get_owner(self, obj):
         return owner_summary(obj)

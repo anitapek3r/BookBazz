@@ -38,8 +38,16 @@ def make_cover(photo: ListingPhoto) -> list[ListingPhoto]:
     return photos
 
 
+def replace_photo(photo: ListingPhoto, image) -> ListingPhoto:
+    """Put another picture in the photo's place. Saved as a new file, so no browser keeps showing the old one."""
+    old_name = photo.image.name
+    photo.image.save(image.name, image)
+    delete_file_after_commit(FieldFile(photo, photo.image.field, old_name))
+    return photo
+
+
 def rotate_photo(photo: ListingPhoto) -> ListingPhoto:
-    """Turn a photo a quarter to the right. Saved as a new file, so no browser keeps showing the old one."""
+    """Turn a photo a quarter to the right."""
     old_name = photo.image.name
     with photo.image.open("rb") as file, Image.open(file) as original:
         image_format = original.format if original.format in ("JPEG", "PNG", "WEBP") else "PNG"
@@ -48,9 +56,7 @@ def rotate_photo(photo: ListingPhoto) -> ListingPhoto:
     turned.save(buffer, image_format, quality=92)
     root, _extension = posixpath.splitext(posixpath.basename(old_name))
     extension = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[image_format]
-    photo.image.save(f"{root[:60]}.{extension}", ContentFile(buffer.getvalue()))
-    delete_file_after_commit(FieldFile(photo, photo.image.field, old_name))
-    return photo
+    return replace_photo(photo, ContentFile(buffer.getvalue(), name=f"{root[:60]}.{extension}"))
 
 
 @transaction.atomic

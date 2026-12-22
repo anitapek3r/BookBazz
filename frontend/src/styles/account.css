@@ -176,9 +176,29 @@
 .menu-items button:hover {
   background: var(--mint);
 }
-.bubble .text-button {
-  margin-inline-start: 0.6rem;
+/* "Report" beside each message of the other person: with a mouse only when pointing at it, so a chat stays calm */
+.bubble-line {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 0.6rem;
+}
+.mine .bubble-line {
+  justify-content: flex-end;
+}
+.bubble-report {
+  flex: none;
   font-size: 0.75rem;
+}
+@media (hover: hover) {
+  .bubble-report {
+    opacity: 0;
+    transition: opacity 0.15s ease-out;
+  }
+  .bubble-row:hover .bubble-report,
+  .bubble-report:focus-visible {
+    opacity: 1;
+  }
 }
 
 @media (max-width: 640px) {

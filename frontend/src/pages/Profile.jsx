@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
+import MorphSelect from "../components/MorphSelect";
 import { Link, useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import BookCover, { coverOf } from "../components/BookCover";
 import Modal from "../components/Modal";
+import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
 import { GenderSetting } from "../components/GenderSetting";
 import Icon from "../components/Icon";
 import PickupCities from "../components/PickupCities";
 import Spinner from "../components/Spinner";
+import { fillFrom } from "../lib/originFill";
 import { conditionLabel, formatDate, formatPrice, languageLabel } from "../lib/labels";
 import { LIBRARY_SORTS } from "./UserProfile";
 import profilePic from "../assets/profile-pic.png";
@@ -77,7 +80,12 @@ export default function Profile() {
         <div className="profile-id">
           <h1 dir="auto">{user.display_name}</h1>
           <div className="profile-actions">
-            <Link to="/profile/stats" className="btn btn-small explore-btn">
+            <Link
+              to="/profile/stats"
+              className="btn btn-small explore-btn origin-fill fill-green"
+              onPointerEnter={fillFrom}
+              onPointerDown={fillFrom}
+            >
               {t("Explore My Stats")}
             </Link>
             <Link
@@ -99,34 +107,44 @@ export default function Profile() {
       <GenderSetting />
 
       <div className="library-bar">
-        <div className="library-tabs" role="tablist" aria-label={t("Libraries")}>
-          <button type="button" role="tab" aria-selected={library === "SELL"} onClick={() => set({ library: "SELL" })}>
-            {t("Selling library")} {stats && <span className="count">{stats.active_selling}</span>}
-          </button>
-          <button type="button" role="tab" aria-selected={library === "BUY"} onClick={() => set({ library: "BUY" })}>
-            {t("Wishlist")} {stats && <span className="count">{stats.active_wishlist}</span>}
-          </button>
-        </div>
+        <PixelTabs
+          label={t("Libraries")}
+          value={library}
+          onChange={(v) => set({ library: v })}
+          tabs={[
+            { value: "SELL", label: t("Selling library"), count: stats?.active_selling },
+            { value: "BUY", label: t("Wishlist"), count: stats?.active_wishlist },
+          ]}
+        />
         <div className="library-tools">
           <label htmlFor="show" className="visually-hidden">
             {t("Show")}
           </label>
-          <select id="show" value={show} onChange={(e) => set({ show: e.target.value })}>
-            <option value="ACTIVE">{library === "SELL" ? t("For sale") : t("Still wanted")}</option>
-            <option value="CLOSED">{library === "SELL" ? t("Sold") : t("Bought")}</option>
-            <option value="HIDDEN">{t("Removed by a moderator")}</option>
-          </select>
+          <MorphSelect
+            id="show"
+            value={show}
+            options={[
+              ["ACTIVE", library === "SELL" ? t("For sale") : t("Still wanted")],
+              ["CLOSED", library === "SELL" ? t("Sold") : t("Bought")],
+              ["HIDDEN", t("Removed by a moderator")],
+            ]}
+            onChange={(v) => set({ show: v })}
+          />
           <label htmlFor="my-sort" className="visually-hidden">
             {t("Sort")}
           </label>
-          <select id="my-sort" value={ordering} onChange={(e) => set({ ordering: e.target.value })}>
-            {LIBRARY_SORTS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {t(label)}
-              </option>
-            ))}
-          </select>
-          <Link to={`/profile/add?library=${library}`} className="btn btn-primary">
+          <MorphSelect
+            id="my-sort"
+            value={ordering}
+            options={LIBRARY_SORTS.map(([value, label]) => [value, t(label)])}
+            onChange={(v) => set({ ordering: v })}
+          />
+          <Link
+            to={`/profile/add?library=${library}`}
+            className="btn btn-primary origin-fill"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+          >
             {library === "SELL" ? t("Add a book to sell") : t("Add to wishlist")}
           </Link>
         </div>
@@ -155,7 +173,12 @@ export default function Profile() {
                   ? t("Put up the books that collect dust at home.")
                   : t("Add the books you're looking for. When you trade, we match them with other readers' shelves.")}
               </p>
-              <Link to={`/profile/add?library=${library}`} className="btn btn-primary">
+              <Link
+                to={`/profile/add?library=${library}`}
+                className="btn btn-primary origin-fill"
+                onPointerEnter={fillFrom}
+                onPointerDown={fillFrom}
+              >
                 {library === "SELL" ? t("Add a book to sell") : t("Add to wishlist")}
               </Link>
             </>
@@ -252,7 +275,13 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
       <div className="my-book-actions">
         {active ? (
           <>
-            <button type="button" className="btn btn-small btn-green" onClick={onClose}>
+            <button
+              type="button"
+              className="btn btn-small btn-green origin-fill fill-green"
+              onPointerEnter={fillFrom}
+              onPointerDown={fillFrom}
+              onClick={onClose}
+            >
               {listing.library === "SELL" ? t("Sold") : t("Bought")}
             </button>
             <Link to={`/listings/${listing.id}/edit`} className="btn btn-small">
@@ -266,7 +295,13 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
             </button>
           )
         )}
-        <button type="button" className="btn btn-small btn-danger" onClick={onDelete}>
+        <button
+          type="button"
+          className="btn btn-small btn-danger origin-fill fill-red"
+          onPointerEnter={fillFrom}
+          onPointerDown={fillFrom}
+          onClick={onDelete}
+        >
           {t("Delete")}
         </button>
       </div>
@@ -359,8 +394,11 @@ function DeleteDialog({ listing, onDone }) {
 
   return (
     <Modal open onClose={() => onDone()} title={t("Delete this book?")}>
-      <p dir="auto">
-        <strong>{listing.title}</strong> {t("and its photos will be deleted for good. This can't be undone.")}
+      <p>
+        <strong>
+          <bdi>{listing.title}</bdi>
+        </strong>{" "}
+        {t("and its photos will be deleted for good. This can't be undone.")}
       </p>
       {listing.status !== "ACTIVE" && <p className="muted">{t("It also won't count in your stats anymore.")}</p>}
       {error && <p className="form-error">{error}</p>}
@@ -368,7 +406,14 @@ function DeleteDialog({ listing, onDone }) {
         <button type="button" className="btn btn-ghost" onClick={() => onDone()}>
           {t("Keep it")}
         </button>
-        <button type="button" className="btn btn-danger" onClick={remove} disabled={busy}>
+        <button
+          type="button"
+          className="btn btn-danger origin-fill fill-red"
+          onPointerEnter={fillFrom}
+          onPointerDown={fillFrom}
+          onClick={remove}
+          disabled={busy}
+        >
           {t("Delete")}
         </button>
       </div>

@@ -1,9 +1,10 @@
-"""Choosing the cover and turning photos of a listing (/api/listings/<id>/photos/<photo_id>/cover|rotate/)."""
+"""Choosing the cover, turning and replacing photos of a listing (/api/listings/<id>/photos/<photo_id>/...)."""
 
 import io
 
 import pytest
 from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 from rest_framework.test import APIClient
 
@@ -85,6 +86,27 @@ def test_rotate_starts_from_what_the_browser_shows(dana, listing):
     photo.refresh_from_db()
     with Image.open(photo.image) as turned:
         assert turned.size == (20, 10) and turned.getexif().get(0x0112, 1) == 1
+
+
+def test_replace_keeps_the_place_and_checks_the_file(dana, listing, django_capture_on_commit_callbacks):
+    first, second = (add_photo(listing, i) for i in range(2))
+    old_name, storage = first.image.name, first.image.storage
+    buffer = io.BytesIO()
+    Image.new("RGB", (30, 40), "white").save(buffer, "JPEG")
+    address = f"/api/listings/{listing.id}/photos/{first.id}/"
+    new = SimpleUploadedFile("book.jpg", buffer.getvalue(), content_type="image/jpeg")
+    with django_capture_on_commit_callbacks(execute=True):
+        res = client(dana).patch(address, {"image": new}, format="multipart")
+    assert res.status_code == 200 and res.data["id"] == first.id
+    first.refresh_from_db()
+    assert (first.image.width, first.image.height) == (30, 40)
+    assert first.image.name != old_name and not storage.exists(old_name)
+    assert list(listing.photos.all()) == [first, second]  # still the cover
+
+    fake = SimpleUploadedFile("book.jpg", b"not a photo", content_type="image/jpeg")
+    assert client(dana).patch(address, {"image": fake}, format="multipart").status_code == 400
+    other = User.objects.create_user(email="omer@example.com", password="x-Strong-pass-1", display_name="Omer")
+    assert client(other).patch(address, {"image": fake}, format="multipart").status_code == 403
 
 
 @pytest.mark.parametrize("action", ["cover", "rotate"])

@@ -103,3 +103,16 @@ def test_search_open_library_down(api, monkeypatch):
 
     monkeypatch.setattr(covers, "_get_json", down)
     assert api.get(SEARCH, {"title": "dune"}).status_code == 503
+
+
+def test_fast_url_goes_through_cloudinary_only_on_the_live_site(settings):
+    url = "https://covers.openlibrary.org/b/isbn/9780316556347-L.jpg?default=false"
+    settings.CLOUDINARY_URL = ""
+    assert covers.fast_url(url) == url  # local: Open Library as it is
+    settings.CLOUDINARY_URL = "cloudinary://key:secret@mycloud"
+    assert covers.fast_url(url) == (
+        "https://res.cloudinary.com/mycloud/image/fetch/f_auto,q_auto,w_800,c_limit/"
+        "https://covers.openlibrary.org/b/isbn/9780316556347-L.jpg%3Fdefault%3Dfalse"
+    )
+    assert covers.fast_url("https://example.com/x.jpg") == "https://example.com/x.jpg"  # only Open Library covers
+    assert covers.fast_url("") == ""

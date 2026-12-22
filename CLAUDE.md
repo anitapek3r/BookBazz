@@ -38,9 +38,9 @@ Original spec: `docs/BookBazzInfo.txt`.
 | CORS | `django-cors-headers` |
 | Frontend | **React + Vite** (JavaScript), `react-router-dom`, `axios` |
 | Barcode scanner | `html5-qrcode` (camera, EAN-13) → ISBN → backend `/api/isbn/` → **Open Library Books API** (`/api/books?bibkeys=ISBN:…&jscmd=data`), **Google Books API** as backup |
-| AI (optional, free) | **Google Gemini API** free tier (`generateContent` over REST, stdlib only — no SDK), model `GEMINI_MODEL` (default `gemini-3.5-flash`): tool-calling **book agent** + ISBN **Details writer**; always a built-in fallback |
+| AI | **OpenRouter** (`OPENROUTER_API_KEY`, paid from prepaid credits, model `OPENROUTER_MODEL`, default `anthropic/claude-haiku-5.5`), else **Google Gemini API** free tier (`GEMINI_API_KEY`, `GEMINI_MODEL`); REST with the stdlib only, no SDK: tool-calling **book agent**, **site questions** and **books described in plain words** (Bazz), **read a cover photo**. Only the AI answers: without it Bazz says he can't answer right now (503) |
 | Maps (free) | **OpenStreetMap Nominatim** city search (pickup cities), proxied + cached by the backend, ≤1 req/s |
-| Tests | `pytest` + `pytest-django` (backend), Vitest (frontend, optional) |
+| Tests | `pytest` + `pytest-django` (backend), Vitest + Testing Library (frontend, `npm test`) |
 | Lint/format | `ruff` + `black` (Python), ESLint + Prettier (JS) |
 | Languages | **English + Hebrew** (RTL). Frontend: own tiny gettext-style `src/i18n` (`t("English text")`, `tn`, `N_`; Hebrew in `src/i18n/he.js`; `npm run i18n:check`). Backend: Django gettext + `LocaleMiddleware` (`Accept-Language`), `locale/he/LC_MESSAGES/django.po` → `.mo` via `scripts/compile_translations.py` (polib; .mo committed) |
 | Hosting | **Render** (free, region Frankfurt), Blueprint `render.yaml`: `bookbazz-api` web service (Daphne), `bookbazz` static site, `bookbazz-redis` Key Value |
@@ -83,9 +83,11 @@ bookbazz/
 │   │                         # text.py (search keys), alerts.py (wishlist alerts)
 │   ├── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
 │   ├── safety/               # Block, Report; moderation in Django admin
-│   └── ai/                   # gemini.py (client), agent.py (book agent), details.py (ISBN → Details text)
+│   └── ai/                   # gemini.py (client), openrouter.py (the same calls through OpenRouter), agent.py (book agent), site_help.py (questions about the site), cover.py
+│                             # (read a cover photo), market_query.py (books described in plain words)
 └── frontend/
-    ├── package.json          # scripts: dev, build, lint, format, format:check
+    ├── package.json          # scripts: dev, build, test, lint, format, format:check
+    ├── tests/                # Vitest: login, add-book, trade, chat; server.js = pretend API (only its answers are fake)
     ├── eslint.config.js      # ESLint 9 flat config + react-hooks; Prettier: .prettierrc.json (width 120)
     ├── scripts/i18n-check.mjs  # every t()/tn()/N_() text has Hebrew in src/i18n/he.js (part of npm run lint)
     ├── .env.example          # VITE_API_URL, VITE_WS_URL
@@ -118,11 +120,22 @@ bookbazz/
   - **Selling library**: Title, Author, Condition, Language, Genre(s), Price, Photos (**min 1, max 10**); optional Details.
   - **Photo buttons** (add + edit): *Set as cover* and *Rotate* (a quarter to the right each press). New photos are
     turned in the browser (`lib/rotatePhoto.js`, always from the original), saved ones on the server.
+  - **Background** button under each photo of a book for sale (optional, not for the wishlist): `BackgroundPicker.jsx` cuts
+    the book out and puts it on white or one of the owner's four pictures (wood, marble, blue linen, stone), with a
+    preview; "My own photo" keeps it as it is. Runs in the browser (`src/background/`: U²-Net "u2netp" model with
+    `onnxruntime-web` in a Web Worker, about 8 MB on first use), so it's free and no outside service gets the photo.
+    Fast because: the model gets a 192px copy (3x faster than 320, same cuts on all demo photos; 320 only when its own
+    shape is used), the work starts when a photo is added (`getReady`), and all backgrounds are made in advance.
+    The model alone picked drawings on a cover instead of the book, so `edges.js` looks for the book's four straight
+    sides around what the model saw (Hough lines; `findBooks` finds each book in a photo of several); `shape.js` uses the model's shape only when there are none (e.g. an
+    open book). Wrong cut → "Fix the corners" (`CornerEditor.jsx`): the seller drags the four corners of each book, adds
+    or removes one.
   - **Wishlist**: only **cover, Title, Author, Genre(s), Language(s)**. One or more languages (chips); each extra language
     has its own optional Title + Author (`components/WishLanguages.jsx`; empty = the main ones). The cover is **chosen** from Open Library: typing the
     title (+ author) lists covers (`CoverPicker.jsx` → `GET /api/covers/search/`), click one; or upload your own photo.
     No price, condition, details, ISBN field or bundle option.
 - **ISBN barcode scanner** (only for books for sale; removed from the wishlist form, owner 2026-12-19): scan with device camera → look up ISBN → pre-fill title/author (and genre if available).
+  The form has no typed ISBN field (owner, 2026-12-21); the ISBN comes from the scanner only.
 - **Bundle upload**: several books listed as one set (e.g. a full series), **cannot be bought separately**.
   Choosing "Bundle" asks for **Series Name** + the list of individual titles in it.
 - **Library management**: open the full Selling or Buying library, sort **A–Z by Title or by Author**, delete listings.
@@ -150,7 +163,7 @@ bookbazz/
 - Small **"Explore My Stats"** button under the name on my profile → `/profile/stats`. The profile header shows only
   the mascot + name; the stats bar moved to this page.
 - Stats bar, **"Genres you've bought"** chart (books per genre, bundle = N) and next to it the **agent panel**,
-  **history** tabs Bought / Sold (final price + date, newest first, **10 per page** with ← Previous / Next → arrows).
+  **history** tabs Bought / Sold (final price + date, newest first, **10 per page**, numbered pages).
 - **Bazz, the AI book agent**: the waving mascot (`design/agent_mascot_wave.png`, "find me a book") sits in its own
   panel next to the genre chart; pressing it opens the chat in that same panel.
   Chat: *Something I'll like* (→ *which genres?* one or more, toggle chips + Next) / *Try a new genre* /
@@ -169,7 +182,7 @@ bookbazz/
   date is redrawn; `<html lang dir>` is set, and Hebrew mirrors the whole layout (CSS logical properties).
 - What is translated: every UI text, condition/language/genre labels (genres are stored in English and translated
   when shown, sorted in the site language, "Other" last), dates (`he-IL` / `en-GB`), server errors (Accept-Language),
-  Bazz's built-in answers, Gemini (`reply_language` in the request), OpenStreetMap city names, trade notes.
+  Bazz's texts, the AI (`reply_language` in the request), OpenStreetMap city names, trade notes.
 - **Trade/system notes** are stored with English `text` **plus** `payload.event` + `payload.values`; the browser
   writes the sentence in the reader's language (`components/chat/systemText.js`) — two people in one chat may use
   different languages. Old notes without `event` show their stored text.
@@ -205,7 +218,7 @@ bookbazz/
 - Road map: **`docs/real-site-roadmap.md`** (checklists per phase; tick them as work lands). Phase 0 setup → 1 accounts (email verification,
   password reset, login limits, token rotation, delete account) → 2 safety (block, report, moderation, rate limits,
   photo checks) → 3 hardening (HTTP-only refresh cookie, headers, `check --deploy`, audits, monitoring, backups);
-  alongside: 4 privacy/legal (terms, privacy policy, 18+ because of the Gemini terms) and 5 hosting (always-on
+  alongside: 4 privacy/legal (terms, privacy policy, 18+, first chosen because of the Gemini terms) and 5 hosting (always-on
   server, domain, Brevo email); then 6 beta + launch.
 - **Phase 0 (done):** `DEMO_MODE` (settings; default = DEBUG, so off in production unless set; render.yaml sets
   `true`): `seed_demo --auto` (the start command) only seeds with it, and `/api/auth/demo/` only works with it.
@@ -238,13 +251,33 @@ bookbazz/
   the code does: a new outside service, or new data about a user, means changing the privacy policy in the same commit.**
   `TERMS_VERSION` (settings + `legal/index.js`, a test compares them): a new date asks everyone again (`TermsQuestion.jsx`,
   `User.needs_terms`; never for demo accounts). Sign-up needs `accept_terms`. Contact address = `VITE_CONTACT_EMAIL`.
+- **AI on the real site** (2026-12-22, with the merge of `main`): OpenRouter only, with `data_collection: deny`; no Gemini key
+  there. The privacy policy describes exactly this. The website's CSP allows WebAssembly and reading photos from Cloudinary
+  (the background tool needs both).
 - **Still the owner's to do**: the contact email, a legal check of the texts, Brevo account + SMTP login (entered in Render, never in the repo or a chat), Sentry
   account, then domain.
 
-### 4.7 ISBN → Details text (owner's addition)
-- After an ISBN lookup the form asks `/api/isbn/<isbn>/details/`: Gemini writes 2–3 spoiler-free sentences from the
-  book's description (Google Books, else Open Library work); without AI the start of the description is used.
-  Never overwrites text the user already typed; a note says where it came from.
+### 4.7 More AI (owner, 2026-12-21; the ISBN "Details writer" was removed the same day)
+- **Read the cover** (Add Book, books for sale): a photo of the front cover → `POST /api/ai/read-cover/` → Gemini
+  reads title, author, language, series (used for a bundle's name) and up to 3 of our genres. The photo is made smaller
+  (≤1024 px JPEG) first; it also becomes the first photo if the listing has none. Needs AI: 503 without it.
+- **Write to Bazz**: a chat box under Bazz's three buttons (each button explains itself on hover/focus), for two things
+  (owner, 2026-12-22: the plain-words search moved here from the Market). `POST /api/agent/ask/` {question, history} →
+  one Gemini request decides:
+  - a **question about the site** → answered from `ai/site_help.SITE_GUIDE` (true facts only; keep it current).
+  - a **book described in plain words** ("a fantasy series in Hebrew under 50") → Market filters, checked in
+    `ai/market_query.clean` and run by the server: up to 3 books + a link to the same search in the Market.
+  Only the AI answers (owner, 2026-12-22: the keyword FAQ and the built-in matcher were removed). No key / no credits /
+  no answer → 503 "Bazz can't answer right now"; *Random books* never needs AI. The Market shows a price filter from
+  such a link as a chip in Filters.
+- **The Bazz pet** (owner, 2026-12-22; `components/BazzPet.jsx`): a little Bazz in the bottom corner of the logged-in
+  pages; he breathes, waves every 14 s and on hover, and a click opens the chat (`BazzChat.jsx`, the same one as in the
+  Explore My Stats panel) above him. The chat stays open from page to page; on phones it closes when a page opens. Not
+  on Messages (Send button) nor on Explore My Stats (own panel there).
+- **Services** (`ai/gemini.py`): all code speaks Gemini's format; when `OPENROUTER_API_KEY` is set, `ai/openrouter.py`
+  translates to OpenRouter's chat format. Claude Haiku there can't be *forced* to call a tool (404 with
+  `require_parameters`), so the agent reminds it and stops after `MAX_STEPS` requests. The model must support tools, images and structured outputs, and reasoning off.
+  Tests never use the keys in `.env` (`conftest.no_real_ai`).
 
 ---
 
@@ -388,6 +421,7 @@ GET    /api/listings/?library=SELL|BUY&status=&ordering=title|-title|author|-aut
 POST   /api/listings/                            multipart (fields + uploaded_photos[] + bundle_items JSON string)
 POST   /api/listings/{id}/photos/                {image}  (max 10)
 DELETE /api/listings/{id}/photos/{photo_id}/     (min 1 must remain)
+PATCH  /api/listings/{id}/photos/{photo_id}/     {image}  another picture in the same place (new background) -> the photo
 POST   /api/listings/{id}/photos/{photo_id}/cover/    make it the first photo (= cover) -> all photos in order
 POST   /api/listings/{id}/photos/{photo_id}/rotate/   a quarter to the right, saved as a new file -> the photo
 GET    /api/listings/{id}/
@@ -400,14 +434,17 @@ GET    /api/isbn/{isbn}/                         Open Library lookup -> {isbn, t
 GET    /api/genres/
 GET    /api/covers/search/?title=&author=        Open Library covers to choose from (wishlist form) -> {results: [{cover_url,
                                                  thumb_url, title, author, year}]} (max 12); 503 if Open Library is down
-GET    /api/isbn/{isbn}/details/                 {details, source: gemini|description|none}   (ai app)
+POST   /api/ai/read-cover/                       multipart {image} -> {title, series, author, language, genre_ids,
+                                                 genre_names}; 422 no cover read, 503 no AI          (ai app)
+POST   /api/agent/ask/                           {question, history?} -> {answer,                (503 = no AI)
+                                                 suggestions: [{listing, reason}], market_query}
 GET    /api/profile/insights/                    stats + genres_bought [{genre, books}]
 GET    /api/listings/?status=SOLD|BOUGHT&ordering=closed&page_size=10   history, newest first (page_size max 28)
 GET    /api/profile/cities/   POST {name, full_name, latitude, longitude}   DELETE /api/profile/cities/{id}/   (max 5)
 GET    /api/places/search/?q=                    OpenStreetMap cities [{name, full_name, latitude, longitude}]; 503 if down
 POST   /api/agent/suggest/                       {mode: like|new|random, language: EN|HE|RU|OTHER|ANY,
                                                   genres?: [ids] (like), genre?: id|null (random only), exclude?: [ids]}
-                                                 -> {source: gemini|builtin|random, ai_enabled, message, suggestions: [{listing, reason}]}
+                                                 -> {source: ai|random, message, suggestions: [{listing, reason}]}
                                                  throttled 10/min per user
 ```
 Wishlist alerts
@@ -465,7 +502,8 @@ Market shows only `library=SELL, status=ACTIVE`.
 
 - Photos: books **for sale** need **1–10** photos; **wishlist** books 0–10 — their cover is found on Open Library
   (`search.json` by ISBN, else title + author → `cover_i` → `https://covers.openlibrary.org/b/id/<id>-L.jpg`), on create
-  and whenever title/author/ISBN change; "" if none. Shown cover = first photo, else `cover_url`, else the mascot
+  and whenever title/author/ISBN change; "" if none. Shown cover = first photo, else `cover_url` (served as `cover_shown`: on the live site through
+  Cloudinary's fetch cache, `books/covers.fast_url`, because Open Library takes ~3 s per cover), else the mascot
   (`BookCover.jsx` also falls back to the mascot if the image fails to load). Images only, max ~5 MB each.
 - Price ≥ 0 (books for sale; wishlist books have none). Genres ≥ 1. Bundle needs a series name + ≥ 2 titles.
 - **Open Library covers are only for the wishlist** (BUY). Books for sale always show the seller's own photos.
@@ -482,22 +520,40 @@ Market shows only `library=SELL, status=ACTIVE`.
 - **Sold / Bought is manual only.** Nothing (not a confirmed trade, not a chat) changes a listing's status
   automatically — the deal may still be cancelled. Only the listing's owner presses **Sold** / **Bought**
   on their own listing and enters the final price.
-- Market pagination: `PageNumberPagination`, `page_size = 28`. Frontend `Pagination.jsx`: ← Previous, page numbers
-  (first, last, and a window of 5 that follows the current page, "…" for gaps: `1 2 3 4 5 … 10`, `1 … 4 5 6 7 8 … 10`),
-  Next →; shown whenever a list has items.
+- Market pagination: `PageNumberPagination`, `page_size = 28`. Frontend `Pagination.jsx` (owner, 2026-12-20): plain
+  numbers in a row, ‹ › arrows at the ends, page numbers between (first, last, and the pages next to the current one, "…" for gaps,
+  always 7 places: `1 2 3 4 5 … 10`, `1 … 5 6 7 … 10`), the current page green; shown whenever a list
+  has items.
 - Gender: only for Hebrew grammar (section 4.8); never a slash form like "את/ה".
 - Hebrew text: render user content with `dir="auto"` so Hebrew titles display right-to-left (translated texts — UI,
   trade notes written from an event, Bazz — follow the page direction instead; see 4.8).
-- **AI book agent safety**: Gemini only gets book data (wishlist/bought titles + authors, genre counts) — never name
-  or email. It may call `search_market` (language + "not my own books" enforced by the server) up to 4 times, then must
-  call `recommend`. Every pick must be an id returned by `search_market` in that conversation, still ACTIVE in someone
+- **AI book agent safety**: the AI only gets book data (wishlist/bought titles + authors, genre counts) — never name
+  or email. It starts with up to 15 fitting books for sale (`agent.starting_books`). It may call `search_market` (language + "not my own books" enforced by the server) up to 4 times, then must
+  call `recommend`. Every pick must be one of those books or an id returned by `search_market` in that conversation, still ACTIVE in someone
   else's Selling library, in the chosen language (and, mode `like`, one of the chosen genres — enforced in
   `market_candidates`, so the search tool never returns others), not already bought by the user, and (mode `new`) carry a genre the
-  user hasn't got in their Buying library. Max 3. No valid pick / no key / 429 / network error → `builtin_suggest`.
+  user hasn't got in their Buying library. Max 3. No valid pick → "I couldn't find…"; no key / 402 / 429 / network error → 503.
 - **Pickup cities**: max 5 per user, unique name per user; Market "near" = bounding box in SQL, then haversine.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-22: owner — **chat look** (after 21st.dev's "Chat thread", plain CSS): my bubbles green, the other's soft orange
+  (`--orange-soft`), round orange send button. Messages of one person within 5 minutes join into one block with one time
+  (`sameRun` in `ChatView.jsx`); a "New message" button when one arrives while reading older ones. Round shapes are
+  wanted here only. No "Online" or typing dots: the server doesn't know either.
+  A trade request has the Market's green beam running all the time until it is answered (`.trade-card.waiting`).
+- 2026-12-22: owner — **a green beam runs around a Market book on hover** (after 21st.dev's Shine Border, plain CSS:
+  `.book-card::before` in `global.css`, colour `--beam`). Market only, not on readers' shelves; still frame with reduced motion.
+- 2026-12-22: owner — **Bazz answers only with AI**, through **OpenRouter** (cheap paid model, one key; the live site keeps
+  using the Gemini key until `OPENROUTER_API_KEY` is set on Render). **Bazz is also a little pet** in the corner of the
+  pages that opens the chat. The plain-words search moved from the Market into that chat.
+- 2026-12-21: owner — **site style, part 2**: TRADE = orange button with rising dots (after 21st.dev's Floating Dots
+  CTA, plain CSS); delete buttons fill red and Sold/Bought fill green from the pointer (origin-fill); the loading
+  spinner = three gooey green blobs; library tabs = `PixelTabs.jsx` (a line of 40 dots that streams to the chosen
+  tab); the agreed-trade card shows only the two books; no typed ISBN in the form. **Wishlist covers were slow**
+  (Open Library ~3 s each) → shown through Cloudinary fetch (`cover_shown`), warmed on save and by `seed_demo`.
+- 2026-12-20: owner — **change the background of a sale photo**: white or the owner's four pictures
+  (`design/books background/`, small copies in `frontend/src/background/pictures/`).
 - 2026-12-20: owner — **the demo sells 62 real books with the owner's photos** (`books/demo_books.py`, photos resized into
   `books/demo_photos/`, named person<n>_book<n>_<n>.jpg = which of the 8 demo readers sells it). The old demo books with
   drawn covers are gone: `seed_demo` rebuilds the demo readers once on a database that still has them (other people's
@@ -668,7 +724,7 @@ Market shows only `library=SELL, status=ACTIVE`.
 - **Calm bookshop look (owner, 2026-12-19; on `main` and live, the earlier cartoon look is kept in the branch `original-design`)** — after
   `design/desgin_idea2.jpg`, look only, no features changed. Tokens in `frontend/src/styles/global.css`:
   - Green `#14382f` (headings, main buttons, top bar, stats strip, Market banner, footer, login side), hover `#23594a`, mint `#eaf3ee`
-    (quiet surfaces), page `#fdfcf9`, white cards, gold `#eeb044` (the accent: TRADE, badges, active tab/page line).
+    (quiet surfaces), page `#fdfcf9`, white cards, gold `#eeb044` (the accent: badges, the tabs' dot line; TRADE is orange `#ec9b36`).
   - Thin 1px lines (`--line`; `--line-control` for inputs/buttons, 3:1), soft shadows (`--shadow`, `--shadow-lg`).
     Corners: `--radius` 10px (panels), `--radius-sm` 6px (controls), 3px covers; **no pill shapes** (owner).
   - Fonts, self-hosted via `@fontsource`: headings **Frank Ruhl Libre** (Latin + Hebrew; Lora for Cyrillic), text
@@ -706,17 +762,18 @@ Market shows only `library=SELL, status=ACTIVE`.
   `services.py` per app (and `chat/trades.py`, `books/isbn.py`), not in views — keeps it testable.
 - Every API view has permission classes; default `IsAuthenticated`, except register/login.
 - In DEBUG, SessionAuthentication is also on (log in at /admin/, then browse the API); production = JWT only.
-- Write tests for: auth, listing validation, market filters/pagination, stats, **every trade transition**.
+- Write tests for: auth, listing validation, market filters/pagination, stats, **every trade transition**. Frontend tests (`frontend/tests/`):
+  what a user does and sees; when adding one, break the code on purpose once to see that it fails.
 - **Every visible text goes through translation**: frontend `t("…")` / `tn()` / `N_()` for labels in constant lists
   (then add the Hebrew to `src/i18n/he.js`); backend `_("…")` / `ngettext` with `.format(...)` placeholders (never
   f-strings in a translated text), then add it to `locale/he/LC_MESSAGES/django.po` and run
   `python scripts/compile_translations.py`. Hebrew prefixes before a name/city get a maqaf: `ל־{name}`.
   A Hebrew text about a person uses `{ m, f }` and the right gender (4.8), never "x/y".
-- **Lint/format before pushing** (CI fails otherwise): backend `ruff check .` + `black .`; frontend `npm run lint`
-  + `npm run format`. Line length 120 everywhere. `react-hooks/set-state-in-effect` is off (our data-loading
+- **Lint/format before pushing** (CI fails otherwise): backend `ruff check .` + `black .`; frontend `npm test`
+  + `npm run lint` + `npm run format`. Line length 120 everywhere. `react-hooks/set-state-in-effect` is off (our data-loading
   effects reset loading/error state on purpose).
 - Commits: small, descriptive, present tense ("Add listing photo validation"). Every push to `main` goes live
-  (Render deploys it), so do bigger changes on a branch first.
+  once CI passes (Render waits for it: `autoDeployTrigger: checksPass`), so do bigger changes on a branch first.
 - Never commit: `.env`, `db.sqlite3`, `media/`, `node_modules/`, `venv/`, `__pycache__/`, `dist/`.
 - Owner is on **Windows** (PowerShell) — give Windows commands (`py`, `.\venv\Scripts\activate`).
 
@@ -733,7 +790,7 @@ pip install -r requirements-dev.txt
 copy .env.example .env
 python manage.py migrate
 python manage.py seed_demo        # demo readers, books, cities, history, chats (password bookbazz-demo); --reset
-# optional: GEMINI_API_KEY=... in backend/.env (free key from aistudio.google.com) for the AI features
+# optional: OPENROUTER_API_KEY=... (or GEMINI_API_KEY=...) in backend/.env for Bazz and Read the cover
 python manage.py runserver        # http://127.0.0.1:8000  (admin at /admin)
 
 # frontend (new terminal)
@@ -749,7 +806,7 @@ npm run dev                       # http://localhost:5173
 
 - [x] **Step 1** — Check Git/Python/Node, create public GitHub repo, first push
 - [x] **Step 2** — Django project skeleton, custom User (email login), JWT auth endpoints (register/login/refresh/me), 8 tests, `.gitignore`, README
-- [x] **Step 3** — Books app: Genre (24 seeded via migrations, Manga added in 0009), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
+- [x] **Step 3** — Books app: Genre (24 seeded via migrations, Manga added in 0009, Fiction in 0010), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
   photos (1–10, add/remove endpoints), bundles (`bundle_items` JSON, ≥2), libraries + A–Z sorting; 28 tests (36 total)
 - [x] **Step 4** — `books/services.py`: close (Sold/Bought + final price), reopen (undo), user stats;
   `POST /api/listings/{id}/close/`, `/reopen/`, `GET /api/profile/stats/`; closed listings can't be edited; 14 tests (50 total)
@@ -816,7 +873,9 @@ npm run dev                       # http://localhost:5173
   (`WishlistAlert`, `books/alerts.py`, `/api/alerts/`, `AlertsBell.jsx`, WS `alert`), phone top bar. 286 tests.
   + delete alerts (✕ / Clear all, `dismissed_at`), 290 tests.
 - [ ] **Real site** (branch `real-site`, section 4.10): [x] Phase 0, [x] Phase 1 (accounts), [x] Phase 2 (safety;
-  ratings left out, optional), [x] Phase 3 (hardening), [x] Phase 4 (privacy, terms). 380 tests. Next: Phase 5 (hosting, domain, email).
+  ratings left out, optional), [x] Phase 3 (hardening), [x] Phase 4 (privacy, terms). 380 tests.
+  2026-12-22: `main` merged in (OpenRouter, Bazz the pet, backgrounds, new chat); migration `books/0011` only joins the two
+  branches. 402 backend + 26 frontend tests. Next: Phase 5 (hosting, domain, email).
 - [x] **Step 14** (owner's additions) — new design (section 9), About page + footer, wishlist books in several languages
   (`WishTranslation`, `books/wishes.py`), Manga genre, waving mascots; merged into `main`. 311 tests.
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at

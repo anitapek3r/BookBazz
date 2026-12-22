@@ -1,14 +1,20 @@
 import { LANGUAGES, useT } from "../i18n";
+import { fillFrom } from "../lib/originFill";
 
-/** One button that switches to the other language (English ⇄ עברית). */
-export default function LanguageSwitch({ className = "" }) {
+/**
+ * One button that switches to the other language (English ⇄ עברית).
+ * fill: in the top bar, the button fills from where the mouse came in.
+ */
+export default function LanguageSwitch({ className = "", fill = false }) {
   const { lang, setLanguage, t } = useT();
   const other = lang === "he" ? "en" : "he";
   return (
     <button
       type="button"
-      className={`btn btn-ghost btn-small lang-switch ${className}`}
+      className={`btn btn-ghost btn-small lang-switch ${fill ? "origin-fill" : ""} ${className}`}
       onClick={() => setLanguage(other)}
+      onPointerEnter={fill ? fillFrom : undefined}
+      onPointerDown={fill ? fillFrom : undefined}
       lang={other}
       aria-label={t("Change the site language to {language}", { language: LANGUAGES[other].label })}
     >

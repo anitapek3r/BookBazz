@@ -228,7 +228,7 @@ REFRESH_COOKIE = env.bool("REFRESH_COOKIE", default=not DEMO_MODE)
 # --------------------------------------------------------------------------- terms of use and privacy policy
 # The date of the current texts (frontend/src/legal/, which shows the same date). Sign-up saves which version was
 # agreed to. After a change that matters, set the new date in both places: everyone is asked again.
-TERMS_VERSION = "2026-12-19"
+TERMS_VERSION = "2026-12-22"
 
 # --------------------------------------------------------------------------- the admin (config/admin_site.py)
 
@@ -239,8 +239,10 @@ OTP_TOTP_ISSUER = "BookBazz admin"
 
 # --------------------------------------------------------------------------- outside APIs (all free, all optional)
 
-# Google Gemini (free tier, no billing): the AI book agent and the ISBN "Details" writer (ai app).
-# Without a key everything still works with the built-in recommender / the book's own description.
+# The AI behind Bazz and "Read the cover" (ai app). OpenRouter is used when its key is set (paid per use), else Google
+# Gemini's free tier. Without either, the rest of the site works and Bazz says he can't answer right now.
+OPENROUTER_API_KEY = env("OPENROUTER_API_KEY", default="")
+OPENROUTER_MODEL = env("OPENROUTER_MODEL", default="anthropic/claude-haiku-5.5")
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-3.5-flash")
 # Google Books works without a key; a key only raises the daily limit.

@@ -6,8 +6,10 @@ import { useAuth } from "../auth/AuthContext";
 import Bookshelf from "../components/Bookshelf";
 import LanguageSwitch from "../components/LanguageSwitch";
 import LegalLinks from "../components/LegalLinks";
+import LivingGradient from "../components/LivingGradient";
 import Wordmark from "../components/Wordmark";
 import "../styles/account.css";
+import { fillFrom } from "../lib/originFill";
 import "../styles/landing.css";
 import { translate as t } from "../i18n";
 
@@ -80,6 +82,7 @@ export default function Landing() {
   return (
     <div className="landing">
       <section className="landing-hero">
+        <LivingGradient />
         <div className="landing-hero-inner">
           <h1 className="landing-title">
             <Wordmark hiding={passwordFocused || passwordHovered} />
@@ -208,7 +211,13 @@ export default function Landing() {
             </div>
           )}
 
-          <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
+          <button
+            type="submit"
+            className="btn btn-primary auth-submit origin-fill"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+            disabled={busy}
+          >
             {busy ? t("One moment…") : signingUp ? t("Create account") : t("Log in")}
           </button>
 

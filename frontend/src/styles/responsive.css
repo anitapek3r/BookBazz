@@ -115,7 +115,7 @@
     padding-inline: 1rem;
   }
   .nav {
-    gap: 0;
+    gap: 0.35rem;
   }
   .nav > a,
   .nav .btn-small {

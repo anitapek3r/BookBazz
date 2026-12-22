@@ -10,11 +10,20 @@ A wishlist book is one you don't own yet, so instead of asking for a photo we fi
   2. the cover image URL is https://covers.openlibrary.org/b/id/<cover id>-L.jpg
 Covers by id are the way Open Library asks apps to link covers (ISBN-based cover URLs are rate limited).
 Lookups are cached for a day; if Open Library is down or has no cover we store "" and the site shows the mascot.
+
+Open Library is slow to send a cover (about 3 s: it unpacks each picture from an archive). On the live site the
+covers are therefore shown through Cloudinary's "fetch" (fast_url): Cloudinary downloads the cover once, keeps it on
+its servers and sends it to everyone after that in a fraction of a second. warm() asks for new covers right away, so
+even the first visitor gets them fast. The saved cover_url stays the Open Library address.
 """
 
 import hashlib
+import logging
 import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
+from django.conf import settings
 from django.core.cache import cache
 
 from .isbn import LookupUnavailable, _get_json
@@ -23,6 +32,45 @@ SEARCH_URL = "https://openlibrary.org/search.json"
 COVER_HOST = "https://covers.openlibrary.org/"
 COVER_URL = "https://covers.openlibrary.org/b/id/{cover_id}-L.jpg"
 CACHE_SECONDS = 60 * 60 * 24
+FETCH_OPTIONS = "f_auto,q_auto,w_800,c_limit"  # a format the browser can show, sensible quality, at most 800px wide
+
+logger = logging.getLogger(__name__)
+
+
+def _cloud_name() -> str:
+    """The Cloudinary account from CLOUDINARY_URL (cloudinary://<key>:<secret>@<cloud name>), "" when not set."""
+    if not settings.CLOUDINARY_URL:
+        return ""
+    return urllib.parse.urlsplit(settings.CLOUDINARY_URL).hostname or ""
+
+
+def fast_url(url: str) -> str:
+    """The address to show an Open Library cover with: through Cloudinary's cache on the live site, else as it is."""
+    cloud = _cloud_name()
+    if not cloud or not url.startswith(COVER_HOST):
+        return url
+    return f"https://res.cloudinary.com/{cloud}/image/fetch/{FETCH_OPTIONS}/{urllib.parse.quote(url, safe=':/')}"
+
+
+def _ask(url: str) -> None:
+    try:
+        with urllib.request.urlopen(url, timeout=20) as response:  # noqa: S310 (our own Cloudinary address)
+            response.read()
+    except Exception as e:  # warming is only a speed-up: never let it break anything
+        logger.info("Cover warm-up failed for %s: %s", url, e)
+
+
+def warm(urls, *, wait: bool = False) -> None:
+    """Let Cloudinary copy these covers now, so no visitor waits for Open Library. In the background unless wait."""
+    if not _cloud_name():
+        return
+    links = [fast_url(u) for u in dict.fromkeys(urls) if u and u.startswith(COVER_HOST)]
+    if not links:
+        return
+    pool = ThreadPoolExecutor(max_workers=8)
+    for link in links:
+        pool.submit(_ask, link)
+    pool.shutdown(wait=wait)
 
 
 def _search_cover_id(params: dict) -> int | None:

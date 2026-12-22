@@ -108,6 +108,18 @@
   font-size: var(--t-xl);
   text-decoration: none;
 }
+.chat-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--orange-soft);
+  color: var(--green);
+  font-size: var(--t-lg);
+  font-weight: 500;
+}
 .chat-head-text {
   display: grid;
   min-width: 0;
@@ -135,16 +147,161 @@
   align-items: center;
   gap: 0.5rem;
 }
-/* TRADE is the site's signature action: the only gold button */
-.trade-btn,
-.trade-btn:hover {
-  border-color: var(--gold);
-  background: var(--gold);
-  color: var(--ink);
-  font-weight: 700;
+/* TRADE is the site's signature action: an orange button lit from below, with small dots rising through it
+   (after 21st.dev's "Floating Dots CTA"). */
+.trade-btn {
+  --trade-fill:
+    radial-gradient(65% 65% at 50% 100%, rgba(255, 226, 160, 0.9), rgba(255, 226, 160, 0)),
+    linear-gradient(var(--orange), var(--orange));
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.1rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--trade-fill);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease-out);
 }
-.trade-btn:hover {
-  background: #e3a233;
+.trade-btn::before,
+.trade-btn::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  transition: opacity 0.5s ease-in-out;
+}
+/* a thin light edge, then the same fill again just inside it */
+.trade-btn::before {
+  inset: 1px;
+  border-radius: calc(var(--radius-sm) - 1px);
+  background: linear-gradient(178deg, rgba(255, 255, 255, 0.19), rgba(255, 255, 255, 0));
+}
+.trade-btn::after {
+  inset: 2px;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: var(--trade-fill);
+}
+.trade-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.trade-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.trade-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.trade-points {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.trade-points i {
+  position: absolute;
+  bottom: -10px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fff;
+  animation: trade-rise 2.2s ease-in-out infinite;
+}
+/* each dot: where it rises, how bright, how fast, when it starts (as in the original) */
+.trade-points i:nth-child(1) {
+  left: 10%;
+  opacity: 1;
+  animation-duration: 2.35s;
+  animation-delay: 0.2s;
+}
+.trade-points i:nth-child(2) {
+  left: 30%;
+  opacity: 0.7;
+  animation-duration: 2.5s;
+  animation-delay: 0.5s;
+}
+.trade-points i:nth-child(3) {
+  left: 25%;
+  opacity: 0.8;
+  animation-duration: 2.2s;
+  animation-delay: 0.1s;
+}
+.trade-points i:nth-child(4) {
+  left: 44%;
+  opacity: 0.6;
+  animation-duration: 2.05s;
+}
+.trade-points i:nth-child(5) {
+  left: 50%;
+  opacity: 1;
+  animation-duration: 1.9s;
+}
+.trade-points i:nth-child(6) {
+  left: 75%;
+  opacity: 0.5;
+  animation-duration: 1.5s;
+  animation-delay: 1.5s;
+}
+.trade-points i:nth-child(7) {
+  left: 88%;
+  opacity: 0.9;
+  animation-duration: 2.2s;
+  animation-delay: 0.2s;
+}
+.trade-points i:nth-child(8) {
+  left: 58%;
+  opacity: 0.8;
+  animation-duration: 2.25s;
+  animation-delay: 0.2s;
+}
+.trade-points i:nth-child(9) {
+  left: 98%;
+  opacity: 0.6;
+  animation-duration: 2.6s;
+  animation-delay: 0.1s;
+}
+.trade-points i:nth-child(10) {
+  left: 65%;
+  opacity: 1;
+  animation-duration: 2.5s;
+  animation-delay: 0.2s;
+}
+.trade-inner {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+.trade-inner:lang(en) {
+  font-size: 0.95rem; /* capitals look bigger than the Hebrew word */
+}
+@keyframes trade-rise {
+  0% {
+    transform: translateY(0);
+  }
+  85% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-55px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trade-points {
+    display: none;
+  }
 }
 .trade-status {
   display: flex;
@@ -157,45 +314,83 @@
 }
 
 /* timeline */
+.timeline-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
 .timeline {
   scrollbar-width: thin;
-  flex: 1;
+  height: 100%;
+  overscroll-behavior: contain;
   overflow-y: auto;
   list-style: none;
   margin: 0;
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.725rem;
   background: var(--bg);
 }
 .load-earlier {
   align-self: center;
 }
+/* Bubbles: mine green, the other person's soft orange. Corners are open (20px) and tighten where two messages of the
+   same person meet, so a run reads as one block (after 21st.dev's "Chat thread"). */
 .bubble-row {
+  --open: 1.25rem;
+  --joined: 0.375rem;
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transform-origin: bottom left;
 }
 .bubble-row.mine {
-  justify-content: flex-end;
+  align-items: flex-end;
+  transform-origin: bottom right;
+}
+[dir="rtl"] .bubble-row {
+  transform-origin: bottom right;
+}
+[dir="rtl"] .bubble-row.mine {
+  transform-origin: bottom left;
+}
+.bubble-row.joins-above {
+  margin-top: -0.6rem; /* 2px instead of the timeline's gap */
 }
 .bubble {
-  max-width: min(70%, 32.5rem);
-  padding: 0.55rem 0.8rem 0.35rem;
-  border: var(--line);
-  border-radius: var(--radius) var(--radius) var(--radius) 3px;
-  background: var(--surface);
+  max-width: min(78%, 32.5rem);
+  padding: 0.55rem 0.95rem;
+  border-radius: var(--open);
+  background: var(--orange-soft);
+  color: var(--ink);
+  line-height: 1.4;
+  transition: border-radius 0.2s ease-out;
 }
 .mine .bubble {
-  border-color: transparent;
-  background: #d8e9df;
-  border-radius: var(--radius) var(--radius) 3px var(--radius);
+  background: var(--green);
+  color: var(--on-green);
+}
+.joins-above .bubble {
+  border-start-start-radius: var(--joined);
+}
+.joins-below .bubble {
+  border-end-start-radius: var(--joined);
+}
+.mine.joins-above .bubble {
+  border-start-start-radius: var(--open);
+  border-start-end-radius: var(--joined);
+}
+.mine.joins-below .bubble {
+  border-end-start-radius: var(--open);
+  border-end-end-radius: var(--joined);
 }
 .bubble p {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.bubble time,
+.bubble-row > time,
 .system-note time,
 .trade-card > time {
   display: block;
@@ -204,10 +399,73 @@
   color: var(--muted);
   text-align: end;
 }
+.bubble-row > time {
+  padding-inline: 0.5rem;
+}
+.bubble-photo {
+  display: block;
+  margin: -0.2rem -0.6rem; /* the photo nearly fills its bubble */
+}
 .bubble-photo img {
+  display: block;
   max-height: 17.5rem;
-  border-radius: var(--radius-sm);
-  margin-bottom: 0.3rem;
+  border-radius: 0.95rem;
+}
+.bubble-photo + p {
+  margin-top: 0.55rem;
+}
+
+/* a message that arrives while the chat is open: mine rises from the writing box, the other's comes into focus */
+@media (prefers-reduced-motion: no-preference) {
+  .fresh {
+    animation: message-in 0.25s var(--ease-out) backwards;
+  }
+  .fresh.mine {
+    animation-name: message-out;
+  }
+}
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+    filter: blur(4px);
+  }
+}
+@keyframes message-out {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.95);
+  }
+}
+
+/* shown when a message arrives while the reader is further up */
+.new-message {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0 0.95rem 0 0.75rem;
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--orange);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  opacity: 0;
+  transform: translate(-50%, 0.25rem);
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0.2s var(--ease-out);
+}
+.new-message.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 .system-note {
   align-self: center;
@@ -339,15 +597,55 @@
 .composer textarea {
   min-height: 2.75rem;
   max-height: 8.75rem;
+  padding: 0.65rem 1.1rem;
+  border-color: transparent;
+  border-radius: 1.375rem;
+  background: var(--mint);
+  line-height: 1.4;
   resize: none;
+  scrollbar-width: none;
+  field-sizing: content; /* grows with the text, then scrolls */
 }
 .composer textarea::placeholder {
   white-space: nowrap;
 }
-.composer-icon {
-  min-height: 2.75rem;
-  font-size: 1.15rem;
+.composer-icon,
+.composer-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease-out,
+    opacity 0.15s ease-out,
+    transform 0.15s ease-out;
+}
+.composer-icon {
+  background: var(--green);
+  color: #fff;
+}
+.composer-icon:hover {
+  background: var(--green-mid);
+}
+.composer-send {
+  background: var(--orange);
+  color: var(--ink);
+}
+.composer-send:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.composer-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.composer-send:focus-visible,
+.new-message:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 .composer-photo {
   position: relative;
@@ -388,6 +686,9 @@
   }
   .bubble {
     max-width: 85%;
+  }
+  .chat-avatar {
+    display: none; /* the name, TRADE and Delete need the room */
   }
   .timeline {
     padding: 0.9rem;

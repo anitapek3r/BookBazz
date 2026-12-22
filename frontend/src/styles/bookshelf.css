@@ -81,6 +81,7 @@
   background: none;
 }
 .on-shelves .book-card .cover {
+  min-height: 0; /* without the box's overflow, a tall picture would make its cover taller and its shelf lower */
   margin-bottom: 0.4rem; /* the shelf */
   background: none;
   overflow: visible;

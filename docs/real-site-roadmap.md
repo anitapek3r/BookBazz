@@ -70,7 +70,8 @@ Israel's Privacy Protection Law (Amendment 13 in force since 14 Aug 2025) applie
 - [x] Terms of use, `/terms`
 - [x] Agreement checkbox at sign-up; the version and date are saved. Everyone is asked again when `TERMS_VERSION` changes
 - [x] Minimum age 18 (Gemini API terms), confirmed with the same checkbox
-- [x] Gemini data: Bazz says what is sent before you use it; the gender is sent only for Hebrew answers
+- [x] AI data: Bazz and Read the cover say that an AI service gets it; the gender is sent only for Hebrew answers;
+      OpenRouter may only use companies that don't collect the data (`data_collection: deny`)
 - [x] Contact page, `/contact`; no tracking, so no cookie notice
 
 Left for the owner, before the site opens:
@@ -78,8 +79,8 @@ Left for the owner, before the site opens:
 - [ ] The contact email: `VITE_CONTACT_EMAIL` when building the website
 - [ ] Is "Nitush" enough as the name of who runs the site, or should it be a full name?
 - [ ] Someone who knows Israeli law reads both texts (also: is a database registration or a privacy officer needed?)
-- [ ] Google allows the free Gemini only outside the EU, Switzerland and the UK. Open the site for Israel only, use the
-      paid tier, or turn the AI off (Bazz then uses its built-in matcher)
+- [ ] Set `OPENROUTER_API_KEY` on the real site and no `GEMINI_API_KEY`: the free Gemini may use what it gets and isn't
+      allowed for users in the EU, Switzerland or the UK. Keep input and output logging off in the OpenRouter account
 - [ ] The company list in the policy matches the services really used at launch (Brevo and Sentry aren't connected yet)
 
 ## Phase 5: hosting, domain, email and costs (alongside)

@@ -9,7 +9,16 @@ import { translate as t, N_ } from "../../i18n";
  * and cards for the TRADE steps. joinsAbove / joinsBelow: the same person also wrote the message before / after it. A trade card shows its buttons only when it is the current step of
  * the open trade AND it's this user's turn (`trade.waiting_for`) — the server checks this again anyway.
  */
-export default function MessageItem({ message, me, trade, onTrade, busy, joinsAbove = false, joinsBelow = false }) {
+export default function MessageItem({
+  message,
+  me,
+  trade,
+  onTrade,
+  onReport,
+  busy,
+  joinsAbove = false,
+  joinsBelow = false,
+}) {
   const mine = message.sender?.id === me.id;
   const time = formatChatTime(message.created_at);
   const fresh = message.fresh ? "fresh" : "";
@@ -21,14 +30,26 @@ export default function MessageItem({ message, me, trade, onTrade, busy, joinsAb
       <li
         className={`bubble-row ${mine ? "mine" : ""} ${joinsAbove ? "joins-above" : ""} ${joinsBelow ? "joins-below" : ""} ${fresh}`}
       >
-        <div className="bubble">
-          <span className="visually-hidden">{mine ? t("Me:") : `${message.sender?.display_name ?? ""}:`}</span>
-          {message.image && (
-            <a href={mediaUrl(message.image)} target="_blank" rel="noreferrer" className="bubble-photo">
-              <img src={mediaUrl(message.image)} alt={t("Photo sent in the chat")} loading="lazy" />
-            </a>
+        <div className="bubble-line">
+          <div className="bubble">
+            <span className="visually-hidden">{mine ? t("Me:") : `${message.sender?.display_name ?? ""}:`}</span>
+            {message.image && (
+              <a href={mediaUrl(message.image)} target="_blank" rel="noreferrer" className="bubble-photo">
+                <img src={mediaUrl(message.image)} alt={t("Photo sent in the chat")} loading="lazy" />
+              </a>
+            )}
+            {message.text && <p dir="auto">{message.text}</p>}
+          </div>
+          {!mine && message.sender && (
+            <button
+              type="button"
+              className="text-button bubble-report"
+              aria-label={t("Report this message")}
+              onClick={() => onReport({ kind: "MESSAGE", id: message.id })}
+            >
+              {t("Report")}
+            </button>
           )}
-          {message.text && <p dir="auto">{message.text}</p>}
         </div>
         {!joinsBelow && <time>{time}</time>}
       </li>

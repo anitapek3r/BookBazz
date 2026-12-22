@@ -26,7 +26,7 @@ const message = (id, sender, text, time) => ({
 });
 
 const SERVER = {
-  "GET /conversations/5/": [200, { id: 5, other_user: DANIEL, listing: null, active_trade: null }],
+  "GET /conversations/5/": [200, { id: 5, other_user: DANIEL, listing: null, active_trade: null, can_message: true }],
   "GET /conversations/5/messages/": [
     200,
     {

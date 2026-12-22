@@ -7,6 +7,7 @@ import EmptyState from "../components/EmptyState";
 import ListingCard from "../components/ListingCard";
 import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
+import { BlockDialog, ReportDialog } from "../components/Safety";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
 import { formatDate } from "../lib/labels";
@@ -31,6 +32,8 @@ export default function UserProfile() {
   const [profile, setProfile] = useState(null);
   const [missing, setMissing] = useState(false);
   const [books, setBooks] = useState(null);
+  const [dialog, setDialog] = useState(""); // "report" | "block"
+  const blocked = Boolean(profile?.blocked_by_me);
 
   const library = params.get("library") === "BUY" ? "BUY" : "SELL";
   const ordering = params.get("ordering") || "newest";
@@ -59,13 +62,24 @@ export default function UserProfile() {
       stale = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, library, ordering, page]);
+  }, [id, library, ordering, page, blocked]);
 
   if (String(user.id) === id) return <Navigate to="/profile" replace />;
   if (missing) return <NotFound />;
   if (!profile) return <Spinner />;
 
   const set = (updates) => setParams({ library, ordering, ...updates });
+
+  const loadProfile = () =>
+    api
+      .get(`/users/${id}/`)
+      .then((res) => setProfile(res.data))
+      .catch(() => {});
+  const unblock = () =>
+    api
+      .delete(`/blocks/${id}/`)
+      .then(loadProfile)
+      .catch(() => {});
 
   return (
     <div className="page">
@@ -81,10 +95,40 @@ export default function UserProfile() {
               <strong>{t("Pickup:")}</strong> <span dir="auto">{profile.pickup_cities.join(", ")}</span>
             </p>
           )}
+          <div className="profile-safety">
+            <button type="button" className="text-button" onClick={() => setDialog("report")}>
+              {t("Report")}
+            </button>
+            {!blocked && (
+              <button type="button" className="text-button" onClick={() => setDialog("block")}>
+                {t("Block")}
+              </button>
+            )}
+          </div>
         </div>
       </header>
+      <ReportDialog
+        target={dialog === "report" ? { kind: "USER", id: profile.id } : null}
+        onClose={() => setDialog("")}
+      />
+      <BlockDialog
+        person={dialog === "block" ? profile : null}
+        onClose={() => setDialog("")}
+        onBlocked={() => {
+          setDialog("");
+          loadProfile();
+        }}
+      />
+      {blocked && (
+        <p className="notice blocked-notice">
+          {t("You blocked {name}.", { name: profile.display_name })}{" "}
+          <button type="button" className="btn btn-small" onClick={unblock}>
+            {t("Unblock")}
+          </button>
+        </p>
+      )}
 
-      <div className="library-bar">
+      <div className="library-bar" hidden={blocked}>
         <PixelTabs
           label={t("Libraries")}
           value={library}
@@ -105,7 +149,7 @@ export default function UserProfile() {
         />
       </div>
 
-      {!books ? (
+      {blocked ? null : !books ? (
         <Spinner />
       ) : books.results.length === 0 ? (
         <EmptyState title={library === "SELL" ? t("Nothing for sale right now") : t("Their wishlist is empty")}>

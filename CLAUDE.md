@@ -77,6 +77,7 @@ bookbazz/
 │   ├── users/                # custom User, register/login/me, profile stats
 │   ├── books/                # demo_books.py + demo_photos/ = the demo's 62 real books; Listing, Photo, BundleItem, Genre, WishlistAlert; libraries + market;
 │   │                         # text.py (search keys), alerts.py (wishlist alerts)
+│   ├── safety/               # Block, Report; blocking, reporting, the moderators' screen in /admin/
 │   ├── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
 │   └── ai/                   # gemini.py (client), openrouter.py (the same calls through OpenRouter), agent.py (book agent), site_help.py (questions about the site), cover.py
 │                             # (read a cover photo), market_query.py (books described in plain words)
@@ -206,6 +207,17 @@ bookbazz/
 - In Hebrew, placeholders with Latin letters are wrapped in Unicode isolates (FSI/PDI, `i18n/index.jsx` `isolate`),
   so an English title inside a Hebrew sentence keeps its quotes in place.
 
+### 4.10 Block and report (owner, 2026-12-22)
+- `safety/` app. **Block** (chat → More, or a reader's page): works both ways — no messages or trades, neither sees the
+  other's books, an open trade is cancelled, the chat leaves the blocker's list. The other side isn't told. Unblock on their
+  page or on my profile (*Blocked users*, shown only when there are any).
+- **Report** a reader, a book or a message (`components/Safety.jsx`). Handled in `/admin/` → Reports: hide the book
+  (`HIDDEN`), suspend the account (`is_active=False`), or dismiss. A report keeps a snapshot of what was reported.
+- **Anything that lists books for a user goes through `Listing.objects.visible_to(user)`**; chat and trades call
+  `chat/services.check_can_talk`. No emails (the site has none yet): an owner sees "Removed by a moderator" on their
+  profile. `seed_demo` (runs at every start) lifts the demo readers' blocks, because visitors share that account.
+- Brought over from the branch `real-site`; the migrations are the same files, so the branches can still be merged.
+
 ### 4.7 More AI (owner, 2026-12-21; the ISBN "Details writer" was removed the same day)
 - **Read the cover** (Add Book, books for sale): a photo of the front cover → `POST /api/ai/read-cover/` → Gemini
   reads title, author, language, series (used for a bundle's name) and up to 3 of our genres. The photo is made smaller
@@ -259,7 +271,7 @@ Listing                               # one row per book OR bundle
   title_key      str, indexed        # search key of the title alone ("thehobbit"), set in save()
   cover_url      url, blank           # wishlist (BUY): Open Library cover picked by the user (only covers.openlibrary.org
                                       # URLs accepted; rejected for SELL); if none picked + no photo, best match on save
-  status         "ACTIVE" | "SOLD" | "BOUGHT"
+  status         "ACTIVE" | "SOLD" | "BOUGHT" | "HIDDEN" (removed by a moderator)
   final_price    Decimal, nullable    # set when marked SOLD/BOUGHT
   closed_at      datetime, nullable
   created_at, updated_at
@@ -304,6 +316,14 @@ TradeRequest                           # chat/models.py; logic in chat/trades.py
   selected_listing  FK Listing, nullable  # what the buyer gives
   UniqueConstraint: one open (PENDING/MATCHING/AWAITING_BUYER) trade per conversation
   created_at, updated_at
+
+Block                                 # safety/models.py
+  blocker FK User, blocked FK User, created_at      UniqueConstraint (blocker, blocked); not yourself
+
+Report
+  reporter FK, reported_user FK, kind "LISTING"|"MESSAGE"|"USER", listing FK, message FK (all SET_NULL)
+  reason "SPAM"|"SCAM"|"OFFENSIVE"|"OTHER", details, snapshot JSON (what it looked like)
+  status "OPEN"|"ACTED"|"DISMISSED", handled_at, handled_by
 ```
 
 **Buyer / seller in a conversation**: the **seller** is the owner of the conversation's `listing`;
@@ -425,6 +445,8 @@ POST   /api/trades/{id}/select/                  {listing_id}      (seller; must
 POST   /api/trades/{id}/confirm/                 {approve: bool}   (buyer)
 POST   /api/trades/{id}/cancel/                  either participant, while open
        errors: 400 = wrong state / invalid, 403 = not your turn
+GET    /api/blocks/   POST {user_id}   DELETE /api/blocks/{user id}/     readers I blocked
+POST   /api/reports/                             {kind, id, reason, details?} (20/day)
 WS     /ws/chat/?token=<access JWT>          ONE socket per user (group user_<id>), all chats.
                                                  server -> {"type":"message","conversation_id","message"}
                                                            {"type":"trade","conversation_id","trade"}  (every transition)
@@ -478,6 +500,8 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-22: owner — **block and report** on `main` (4.10), the first part of `real-site` brought over, without its emails and
+  account page.
 - 2026-12-22: **bug fixes**, each with a test. Reloading after 30 minutes logged people out (`/auth/me/` now refreshes the
   token like any request; only a refused refresh token ends a login, a server that is down doesn't). A trade can't be
   accepted, chosen or confirmed when one of its books was sold or deleted meanwhile (rejecting and cancelling still work).
@@ -694,7 +718,7 @@ Market shows only `library=SELL, status=ACTIVE`.
 
 ## 10. Conventions
 
-- Backend apps: `users`, `books`, `chat`. Business logic (matching, stats, trade transitions) lives in
+- Backend apps: `users`, `books`, `chat`, `ai`, `safety`. Business logic (matching, stats, trade transitions) lives in
   `services.py` per app (and `chat/trades.py`, `books/isbn.py`), not in views — keeps it testable.
 - Every API view has permission classes; default `IsAuthenticated`, except register/login.
 - In DEBUG, SessionAuthentication is also on (log in at /admin/, then browse the API); production = JWT only.
@@ -816,10 +840,9 @@ npm run dev                       # http://localhost:5173
 - [ ] **Step 15** (planned, from 2026-12-28) — **Forgot password**: "Forgot your password?" on the login page → an email with
   a link that works once and expires → choose a new password. Never says whether an email has an account. Needs an email
   service (e.g. Brevo's free plan; the owner opens the account, its login goes in Render's settings).
-- [ ] **Step 16** (planned, from 2026-12-28) — **Block and report**: block a reader (no chat, no trade, and neither sees the
-  other's books) and report a reader, a book or a message; the reports are handled in `/admin/`.
-  A first version of both was already built on the branch `real-site` (`docs/real-site-roadmap.md` there); bring them over
-  one at a time, each with its tests, Hebrew texts and docs.
+  A first version was already built on the branch `real-site` (`docs/real-site-roadmap.md` there); bring it over with its
+  tests, Hebrew texts and docs.
+- [x] **Step 16** — **Block and report** (4.10): `safety` app, `components/Safety.jsx`, `tests/safety.test.jsx`. 355 tests.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

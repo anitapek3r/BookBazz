@@ -53,5 +53,7 @@ test file are also checked automatically on every push.
 - **Sales are between users.** The buyer writes to the seller, they agree in the chat, and the seller marks the book as
   Sold with the final price. The site never sells anything and never handles money.
 - **A trade does not mark books as sold.** The meeting can still be cancelled, so each owner marks their own book.
+- **Readers can protect themselves.** They can block another reader, and report a reader, a book or a message. A person
+  looks at the reports in the admin; nothing is removed automatically.
 - **The AI is an extra.** Bazz, the book helper, uses an AI service. Everything in the definition of done works without it.
 - **Free hosting.** The server sleeps when nobody uses it, so the first visit can take about a minute.

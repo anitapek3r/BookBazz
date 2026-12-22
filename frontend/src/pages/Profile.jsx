@@ -10,6 +10,7 @@ import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
 import { GenderSetting } from "../components/GenderSetting";
 import PickupCities from "../components/PickupCities";
+import { BlockedReaders } from "../components/Safety";
 import Spinner from "../components/Spinner";
 import { fillFrom } from "../lib/originFill";
 import { conditionLabel, formatDate, formatPrice, languageLabel } from "../lib/labels";
@@ -29,7 +30,7 @@ export default function Profile() {
   const [toast, setToast] = useState("");
 
   const library = params.get("library") === "BUY" ? "BUY" : "SELL";
-  const show = params.get("show") || "ACTIVE"; // ACTIVE | CLOSED
+  const show = params.get("show") || "ACTIVE"; // ACTIVE | CLOSED | HIDDEN (removed by a moderator)
   const ordering = params.get("ordering") || "newest";
   const page = Number(params.get("page") || 1);
   const closedStatus = library === "SELL" ? "SOLD" : "BOUGHT";
@@ -41,7 +42,7 @@ export default function Profile() {
     const asked = ++lastAsked.current;
     setBooks(null);
     return api
-      .get("/listings/", { params: { library, ordering, page, status: show === "ACTIVE" ? "ACTIVE" : closedStatus } })
+      .get("/listings/", { params: { library, ordering, page, status: show === "CLOSED" ? closedStatus : show } })
       .then((res) => asked === lastAsked.current && setBooks(res.data))
       .catch((err) => {
         if (asked !== lastAsked.current) return; // another tab or sort was chosen meanwhile
@@ -111,6 +112,7 @@ export default function Profile() {
 
       <PickupCities />
       <GenderSetting />
+      <BlockedReaders />
 
       <div className="library-bar">
         <PixelTabs
@@ -132,6 +134,7 @@ export default function Profile() {
             options={[
               ["ACTIVE", library === "SELL" ? t("For sale") : t("Still wanted")],
               ["CLOSED", library === "SELL" ? t("Sold") : t("Bought")],
+              ["HIDDEN", t("Removed by a moderator")],
             ]}
             onChange={(v) => set({ show: v })}
           />
@@ -160,13 +163,15 @@ export default function Profile() {
       ) : books.results.length === 0 ? (
         <EmptyState
           title={
-            show === "CLOSED"
-              ? library === "SELL"
-                ? t("Nothing sold yet")
-                : t("Nothing bought yet")
-              : library === "SELL"
-                ? t("Your selling library is empty")
-                : t("Your wishlist is empty")
+            show === "HIDDEN"
+              ? t("Nothing was removed")
+              : show === "CLOSED"
+                ? library === "SELL"
+                  ? t("Nothing sold yet")
+                  : t("Nothing bought yet")
+                : library === "SELL"
+                  ? t("Your selling library is empty")
+                  : t("Your wishlist is empty")
           }
         >
           {show === "ACTIVE" && (
@@ -259,7 +264,8 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
                 {languageLabel(b.language)}
               </span>
             ))}
-          {!active && (
+          {listing.status === "HIDDEN" && <span className="tag tag-closed">{t("Removed by a moderator")}</span>}
+          {(listing.status === "SOLD" || listing.status === "BOUGHT") && (
             <span className="tag tag-closed">
               {t(listing.status === "SOLD" ? N_("Sold for {price} on {date}") : N_("Bought for {price} on {date}"), {
                 price: formatPrice(listing.final_price),
@@ -291,9 +297,11 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
             </Link>
           </>
         ) : (
-          <button type="button" className="btn btn-small" onClick={onReopen}>
-            {t("Reopen")}
-          </button>
+          listing.status !== "HIDDEN" && (
+            <button type="button" className="btn btn-small" onClick={onReopen}>
+              {t("Reopen")}
+            </button>
+          )
         )}
         <button
           type="button"

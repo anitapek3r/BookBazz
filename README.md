@@ -33,6 +33,8 @@ API: https://bookbazz-api.onrender.com/api/health/
 - **Wishlist alerts** — a bell in the top bar tells you, live, when someone lists a book from your wishlist (also a
   book inside a bundle); adding a wish also finds books already for sale. Delete one alert or clear them all.
 - **Messages** — live chat with photos (camera on phones) and the **TRADE** workflow (below).
+- **Block and report** — block a reader (no chat, no trade, and neither sees the other's books) or report a reader, a book
+  or a message; reports are handled in the admin (`/admin/`), which can hide a book or suspend an account.
 - **Explore My Stats** — money earned/spent, books sold/bought, favorite genre, genre chart, history.
 - **Bazz, the book agent** — a little mascot in the corner of the pages that opens a chat: recommends books for sale
   right now, finds a book you describe in your own words, answers questions about the site (AI), or picks 3 random books.
@@ -135,7 +137,7 @@ Bazz says he can't answer right now. Use one of these in `backend\.env`, then re
 
 ```powershell
 cd backend
-pytest                 # 333 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
+pytest                 # 355 tests: auth, listings, market, stats, every TRADE step, chat, block and report, AI agent, both languages
 ruff check .           # lint
 black .                # format
 

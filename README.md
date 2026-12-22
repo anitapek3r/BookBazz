@@ -134,11 +134,12 @@ Bazz says he can't answer right now. Use one of these in `backend\.env`, then re
 
 ```powershell
 cd backend
-pytest                 # 311 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
+pytest                 # 333 tests: auth, listings, market, stats, every TRADE step, chat, AI agent, both languages
 ruff check .           # lint
 black .                # format
 
 cd ..\frontend
+npm test               # 20 tests: log in / sign up, add a book, whose turn it is in a trade
 npm run lint           # every text has a Hebrew translation (npm run i18n:check), then ESLint
 npm run format         # Prettier
 ```

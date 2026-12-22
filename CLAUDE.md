@@ -40,7 +40,7 @@ Original spec: `docs/BookBazzInfo.txt`.
 | Barcode scanner | `html5-qrcode` (camera, EAN-13) → ISBN → backend `/api/isbn/` → **Open Library Books API** (`/api/books?bibkeys=ISBN:…&jscmd=data`), **Google Books API** as backup |
 | AI | **OpenRouter** (`OPENROUTER_API_KEY`, paid from prepaid credits, model `OPENROUTER_MODEL`, default `anthropic/claude-haiku-5.5`), else **Google Gemini API** free tier (`GEMINI_API_KEY`, `GEMINI_MODEL`); REST with the stdlib only, no SDK: tool-calling **book agent**, **site questions** and **books described in plain words** (Bazz), **read a cover photo**. Only the AI answers: without it Bazz says he can't answer right now (503) |
 | Maps (free) | **OpenStreetMap Nominatim** city search (pickup cities), proxied + cached by the backend, ≤1 req/s |
-| Tests | `pytest` + `pytest-django` (backend), Vitest (frontend, optional) |
+| Tests | `pytest` + `pytest-django` (backend), Vitest + Testing Library (frontend, `npm test`) |
 | Lint/format | `ruff` + `black` (Python), ESLint + Prettier (JS) |
 | Languages | **English + Hebrew** (RTL). Frontend: own tiny gettext-style `src/i18n` (`t("English text")`, `tn`, `N_`; Hebrew in `src/i18n/he.js`; `npm run i18n:check`). Backend: Django gettext + `LocaleMiddleware` (`Accept-Language`), `locale/he/LC_MESSAGES/django.po` → `.mo` via `scripts/compile_translations.py` (polib; .mo committed) |
 | Hosting | **Render** (free, region Frankfurt), Blueprint `render.yaml`: `bookbazz-api` web service (Daphne), `bookbazz` static site, `bookbazz-redis` Key Value |
@@ -81,7 +81,8 @@ bookbazz/
 │   └── ai/                   # gemini.py (client), openrouter.py (the same calls through OpenRouter), agent.py (book agent), site_help.py (questions about the site), cover.py
 │                             # (read a cover photo), market_query.py (books described in plain words)
 └── frontend/
-    ├── package.json          # scripts: dev, build, lint, format, format:check
+    ├── package.json          # scripts: dev, build, test, lint, format, format:check
+    ├── tests/                # Vitest: login, add-book, trade; server.js = pretend API (only its answers are fake)
     ├── eslint.config.js      # ESLint 9 flat config + react-hooks; Prettier: .prettierrc.json (width 120)
     ├── scripts/i18n-check.mjs  # every t()/tn()/N_() text has Hebrew in src/i18n/he.js (part of npm run lint)
     ├── .env.example          # VITE_API_URL, VITE_WS_URL
@@ -682,14 +683,15 @@ Market shows only `library=SELL, status=ACTIVE`.
   `services.py` per app (and `chat/trades.py`, `books/isbn.py`), not in views — keeps it testable.
 - Every API view has permission classes; default `IsAuthenticated`, except register/login.
 - In DEBUG, SessionAuthentication is also on (log in at /admin/, then browse the API); production = JWT only.
-- Write tests for: auth, listing validation, market filters/pagination, stats, **every trade transition**.
+- Write tests for: auth, listing validation, market filters/pagination, stats, **every trade transition**. Frontend tests (`frontend/tests/`):
+  what a user does and sees; when adding one, break the code on purpose once to see that it fails.
 - **Every visible text goes through translation**: frontend `t("…")` / `tn()` / `N_()` for labels in constant lists
   (then add the Hebrew to `src/i18n/he.js`); backend `_("…")` / `ngettext` with `.format(...)` placeholders (never
   f-strings in a translated text), then add it to `locale/he/LC_MESSAGES/django.po` and run
   `python scripts/compile_translations.py`. Hebrew prefixes before a name/city get a maqaf: `ל־{name}`.
   A Hebrew text about a person uses `{ m, f }` and the right gender (4.8), never "x/y".
-- **Lint/format before pushing** (CI fails otherwise): backend `ruff check .` + `black .`; frontend `npm run lint`
-  + `npm run format`. Line length 120 everywhere. `react-hooks/set-state-in-effect` is off (our data-loading
+- **Lint/format before pushing** (CI fails otherwise): backend `ruff check .` + `black .`; frontend `npm test`
+  + `npm run lint` + `npm run format`. Line length 120 everywhere. `react-hooks/set-state-in-effect` is off (our data-loading
   effects reset loading/error state on purpose).
 - Commits: small, descriptive, present tense ("Add listing photo validation"). Every push to `main` goes live
   once CI passes (Render waits for it: `autoDeployTrigger: checksPass`), so do bigger changes on a branch first.

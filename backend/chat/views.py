@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from django.db.models import Count, OuterRef, Prefetch, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -144,6 +145,8 @@ class ConversationViewSet(
 
         before = request.query_params.get("before")
         if before:
+            if not (before.isdecimal() and len(before) < 19):  # 19 digits may not fit in the database's integers
+                raise ValidationError({"before": _("Send the id of a message.")})
             anchor = get_object_or_404(Message, pk=before, conversation=conversation)
             qs = qs.filter(created_at__lte=anchor.created_at).exclude(pk__gte=anchor.pk)
         else:

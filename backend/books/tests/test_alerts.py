@@ -176,7 +176,8 @@ def test_alerts_api_list_and_mark_read(noa, dan):
     assert client.post("/api/alerts/read/", {"ids": [first["id"]]}, format="json").data == {"unseen_count": 1}
     assert client.post("/api/alerts/read/", {}, format="json").data == {"unseen_count": 0}
     assert all(a["seen"] for a in client.get("/api/alerts/").data["results"])
-    assert client.post("/api/alerts/read/", {"ids": "all"}, format="json").status_code == 400
+    for wrong in ({"ids": "all"}, {"ids": [10**30]}, [1]):  # a clear error, never a crash
+        assert client.post("/api/alerts/read/", wrong, format="json").status_code == 400
 
 
 def test_alerts_are_private(noa, dan):

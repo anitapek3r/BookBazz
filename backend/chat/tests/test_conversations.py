@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
@@ -225,3 +226,10 @@ def test_deleted_messages_dont_count_as_unread_or_show_in_the_list(buyer, seller
     services.start_conversation(buyer, listing)
     chat = client_for(buyer).get("/api/conversations/").data[0]
     assert chat["last_message"] is None and chat["unread_count"] == 0
+
+
+@pytest.mark.parametrize("before", ["abc", "-1", "9" * 30])
+def test_loading_earlier_messages_needs_a_message_id(buyer, listing, before):
+    conversation = services.start_conversation(buyer, listing)[0]
+    res = client_for(buyer).get(f"/api/conversations/{conversation.id}/messages/", {"before": before})
+    assert res.status_code == 400

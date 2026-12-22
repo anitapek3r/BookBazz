@@ -435,5 +435,5 @@ msgstr "אחד הספרים בהחלפה נמחק, ולכן אי אפשר להמ
 msgid "“{title}” is no longer for sale, so this trade can't go on. Cancel the trade."
 msgstr "הספר „{title}” כבר לא למכירה, ולכן אי אפשר להמשיך בהחלפה. צריך לבטל אותה."
 
-msgid "Send a list of alert ids."
-msgstr "יש לשלוח רשימה של מספרי התראות."
+msgid "Send the id of a message."
+msgstr "צריך לשלוח מזהה של הודעה."

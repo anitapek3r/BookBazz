@@ -22,6 +22,7 @@ from .filters import MarketFilter, MarketOrderingFilter
 from .models import MAX_PHOTOS, Genre, Listing, ListingPhoto, WishlistAlert
 from .permissions import IsOwnerOrReadOnly
 from .serializers import (
+    AlertIdsSerializer,
     CloseListingSerializer,
     GenreSerializer,
     InsightsSerializer,
@@ -370,10 +371,10 @@ class AlertReadView(APIView):
 
     def post(self, request):
         mine = WishlistAlert.objects.filter(user=request.user, seen_at__isnull=True)
-        ids = request.data.get("ids")
+        body = AlertIdsSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        ids = body.validated_data["ids"]
         if ids is not None:
-            if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
-                raise ValidationError({"ids": _("Send a list of alert ids.")})
             mine = mine.filter(id__in=ids)
         mine.update(seen_at=timezone.now())
         return Response({"unseen_count": alerts.unseen_count(request.user)})

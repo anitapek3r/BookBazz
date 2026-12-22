@@ -17,6 +17,19 @@ const STATUS_TEXT = {
   MATCHING: N_("the seller is choosing a book"),
   AWAITING_BUYER: N_("waiting for the buyer to approve"),
 };
+const NEAR_BOTTOM = 80; // px from the end that still count as "reading the newest message"
+const RUN_MS = 5 * 60 * 1000;
+
+/** Two messages of one person, sent within 5 minutes, are drawn as one block (with one time under it). */
+function sameRun(a, b) {
+  const bubble = (m) => m && (m.kind === "TEXT" || m.kind === "IMAGE");
+  return (
+    bubble(a) &&
+    bubble(b) &&
+    a.sender?.id === b.sender?.id &&
+    Math.abs(new Date(b.created_at) - new Date(a.created_at)) < RUN_MS
+  );
+}
 
 /** One open chat: header with TRADE, the message timeline (live), and the composer (text + photo). */
 export default function ChatView({ conversationId, onChanged }) {
@@ -34,9 +47,12 @@ export default function ChatView({ conversationId, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [unseen, setUnseen] = useState(false); // something new arrived below while reading older messages
   const bottom = useRef(null);
   const timeline = useRef(null);
   const stickToBottom = useRef(true);
+  const lastTop = useRef(0);
+  const input = useRef(null);
 
   // ------------------------------------------------------------------ load
   useEffect(() => {
@@ -44,6 +60,7 @@ export default function ChatView({ conversationId, onChanged }) {
     setMessages([]);
     setMissing(false);
     setError("");
+    setUnseen(false);
     stickToBottom.current = true;
     setOpenConversation(conversationId);
     Promise.all([api.get(`/conversations/${conversationId}/`), api.get(`/conversations/${conversationId}/messages/`)])
@@ -60,25 +77,49 @@ export default function ChatView({ conversationId, onChanged }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId]);
 
+  // fresh: it arrived while the chat was open, so it slides in
   const addMessage = useCallback((message) => {
-    setMessages((list) => (list.some((m) => m.id === message.id) ? list : [...list, message]));
+    setMessages((list) => (list.some((m) => m.id === message.id) ? list : [...list, { ...message, fresh: true }]));
   }, []);
 
   // ------------------------------------------------------------------ live events
   useRealtime((event) => {
     if (event.conversation_id !== Number(conversationId)) return;
-    if (event.type === "message") addMessage(event.message);
+    if (event.type === "message") {
+      if (event.message.sender?.id === user.id) stickToBottom.current = true;
+      if (!stickToBottom.current) setUnseen(true);
+      addMessage(event.message);
+    }
     if (event.type === "trade") setTrade(event.trade.is_open ? event.trade : null);
   });
 
   // keep the newest message in view (unless the user scrolled up to read older ones)
   useLayoutEffect(() => {
-    if (stickToBottom.current) bottom.current?.scrollIntoView({ block: "end" });
+    if (!stickToBottom.current) return;
+    if (messages.at(-1)?.fresh) toEnd();
+    else bottom.current?.scrollIntoView({ block: "end" });
   }, [messages, trade]);
+
+  function toEnd() {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    stickToBottom.current = true;
+    setUnseen(false);
+    timeline.current?.scrollTo({ top: timeline.current.scrollHeight, behavior: still ? "auto" : "smooth" });
+  }
+
+  // a photo gets its height only when it has loaded, which pushes the newest message down
+  function onPhotoLoad() {
+    if (stickToBottom.current) bottom.current?.scrollIntoView({ block: "end" });
+  }
 
   function onScroll() {
     const el = timeline.current;
-    stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM;
+    if (atEnd) setUnseen(false);
+    // only scrolling up stops following: on the way down it may still be gliding to the newest message
+    if (atEnd) stickToBottom.current = true;
+    else if (el.scrollTop < lastTop.current) stickToBottom.current = false;
+    lastTop.current = el.scrollTop;
   }
 
   async function loadEarlier() {
@@ -122,6 +163,7 @@ export default function ChatView({ conversationId, onChanged }) {
       stickToBottom.current = true;
       addMessage(res.data);
       setText("");
+      input.current?.focus();
       onChanged?.();
     } catch (err) {
       setError(errorMessage(err, t("Couldn't send the message.")));
@@ -196,6 +238,9 @@ export default function ChatView({ conversationId, onChanged }) {
         <Link to="/messages" className="chat-back" aria-label={t("Back to your chats")}>
           <Icon name="back" size={22} className="arrow" />
         </Link>
+        <span className="chat-avatar" aria-hidden="true">
+          {other?.display_name?.[0] ?? "?"}
+        </span>
         <div className="chat-head-text">
           {other ? (
             <Link to={`/users/${other.id}`} className="chat-head-name" dir="auto">
@@ -248,27 +293,42 @@ export default function ChatView({ conversationId, onChanged }) {
         </div>
       )}
 
-      <ol className="timeline" ref={timeline} onScroll={onScroll} aria-live="polite">
-        {hasMore && (
-          <li className="load-earlier">
-            <button type="button" className="btn btn-small" onClick={loadEarlier}>
-              {t("Load earlier messages")}
-            </button>
-          </li>
-        )}
-        {messages.length === 0 && (
-          <li className="system-note">
-            <p>
-              {t("Say hello to {name}.", { name: other?.display_name })}{" "}
-              {canTrade && t("Or press TRADE to see if you have a book they want.", null, other?.gender)}
-            </p>
-          </li>
-        )}
-        {messages.map((m) => (
-          <MessageItem key={m.id} message={m} me={user} trade={trade} onTrade={tradeAction} busy={busy} />
-        ))}
-        <li ref={bottom} aria-hidden="true" />
-      </ol>
+      <div className="timeline-area">
+        <ol className="timeline" ref={timeline} onScroll={onScroll} onLoad={onPhotoLoad} aria-live="polite">
+          {hasMore && (
+            <li className="load-earlier">
+              <button type="button" className="btn btn-small" onClick={loadEarlier}>
+                {t("Load earlier messages")}
+              </button>
+            </li>
+          )}
+          {messages.length === 0 && (
+            <li className="system-note">
+              <p>
+                {t("Say hello to {name}.", { name: other?.display_name })}{" "}
+                {canTrade && t("Or press TRADE to see if you have a book they want.", null, other?.gender)}
+              </p>
+            </li>
+          )}
+          {messages.map((m, i) => (
+            <MessageItem
+              key={m.id}
+              message={m}
+              me={user}
+              trade={trade}
+              onTrade={tradeAction}
+              busy={busy}
+              joinsAbove={sameRun(messages[i - 1], m)}
+              joinsBelow={sameRun(m, messages[i + 1])}
+            />
+          ))}
+          <li ref={bottom} aria-hidden="true" />
+        </ol>
+        <button type="button" className={`new-message ${unseen ? "show" : ""}`} onClick={toEnd} inert={!unseen}>
+          <Icon name="down" size={16} />
+          {t("New message")}
+        </button>
+      </div>
 
       {error && (
         <p className="form-error chat-error" role="alert">
@@ -294,7 +354,7 @@ export default function ChatView({ conversationId, onChanged }) {
           </div>
         )}
         <div className="composer-row">
-          <label className="btn btn-small composer-icon" title={t("Send a photo")}>
+          <label className="composer-icon" title={t("Send a photo")}>
             <Icon name="camera" size={20} />
             <span className="visually-hidden">{t("Add a photo")}</span>
             {/* on phones the browser offers "take photo" or "choose from gallery" */}
@@ -304,6 +364,7 @@ export default function ChatView({ conversationId, onChanged }) {
             {t("Message")}
           </label>
           <textarea
+            ref={input}
             id="composer-text"
             dir="auto"
             rows={1}
@@ -312,14 +373,20 @@ export default function ChatView({ conversationId, onChanged }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 send();
               }
             }}
           />
-          <button type="submit" className="btn btn-green" disabled={sending || (!text.trim() && !photo)}>
-            {t("Send")}
+          <button
+            type="submit"
+            className="composer-send"
+            aria-label={t("Send")}
+            title={t("Send")}
+            disabled={sending || (!text.trim() && !photo)}
+          >
+            <Icon name="up" size={20} />
           </button>
         </div>
       </form>

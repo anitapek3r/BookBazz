@@ -470,6 +470,8 @@ export default {
   "waiting for {name}": "ממתינים ל־{name}",
   "Cancel trade": "ביטול ההחלפה",
   "Load earlier messages": "טעינת הודעות קודמות",
+  "New message": "הודעה חדשה",
+  "Me:": "אני:",
   "Say hello to {name}.": "אפשר להגיד שלום ל־{name}.",
   "Or press TRADE to see if you have a book they want.": {
     m: "או ללחוץ על החלפה כדי לבדוק אם יש לך ספר שהוא רוצה.",

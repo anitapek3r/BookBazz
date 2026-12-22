@@ -82,7 +82,7 @@ bookbazz/
 │                             # (read a cover photo), market_query.py (books described in plain words)
 └── frontend/
     ├── package.json          # scripts: dev, build, test, lint, format, format:check
-    ├── tests/                # Vitest: login, add-book, trade; server.js = pretend API (only its answers are fake)
+    ├── tests/                # Vitest: login, add-book, trade, chat; server.js = pretend API (only its answers are fake)
     ├── eslint.config.js      # ESLint 9 flat config + react-hooks; Prettier: .prettierrc.json (width 120)
     ├── scripts/i18n-check.mjs  # every t()/tn()/N_() text has Hebrew in src/i18n/he.js (part of npm run lint)
     ├── .env.example          # VITE_API_URL, VITE_WS_URL
@@ -478,6 +478,10 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-22: owner — **chat look** (after 21st.dev's "Chat thread", plain CSS): my bubbles green, the other's soft orange
+  (`--orange-soft`), round orange send button. Messages of one person within 5 minutes join into one block with one time
+  (`sameRun` in `ChatView.jsx`); a "New message" button when one arrives while reading older ones. Round shapes are
+  wanted here only. No "Online" or typing dots: the server doesn't know either.
 - 2026-12-22: owner — **a green beam runs around a Market book on hover** (after 21st.dev's Shine Border, plain CSS:
   `.book-card::before` in `global.css`, colour `--beam`). Market only, not on readers' shelves; still frame with reduced motion.
 - 2026-12-22: owner — **Bazz answers only with AI**, through **OpenRouter** (cheap paid model, one key; the live site keeps

@@ -7,6 +7,7 @@ const PATHS = {
   "chevron-back": "M15 6l-6 6 6 6",
   "chevron-next": "M9 6l6 6-6 6",
   close: "M6 6l12 12M18 6L6 18",
+  down: "M12 5v14M6 13l6 6 6-6",
   filter: "M4 7h16M7 12h10M10 17h4",
   plus: "M12 5v14M5 12h14",
   rotate: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.5M20 4.5v5h-5",

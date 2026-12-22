@@ -14,6 +14,8 @@
   --on-green-muted: #bfd3c9;
   --gold: #eeb044; /* the one accent: TRADE, badges, highlights */
   --gold-soft: #fbecc9; /* notices */
+  --orange: #ec9b36; /* TRADE, send a message */
+  --orange-soft: #fce3c2; /* the other person's messages */
   --ink: #1b2925; /* text */
   --muted: #56655f; /* secondary text (AA on bg, surface and mint) */
   --border: #e2e5de; /* cards, dividers */

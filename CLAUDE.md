@@ -805,6 +805,13 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at
   https://bookbazz.onrender.com (API https://bookbazz-api.onrender.com). First deploy failed: CLOUDINARY_URL still had
   Cloudinary's `<your_api_key>` placeholders → seed_demo's photo upload was refused; fixed in Render's Environment tab.
+- [ ] **Step 15** (planned, from 2026-12-28) — **Forgot password**: "Forgot your password?" on the login page → an email with
+  a link that works once and expires → choose a new password. Never says whether an email has an account. Needs an email
+  service (e.g. Brevo's free plan; the owner opens the account, its login goes in Render's settings).
+- [ ] **Step 16** (planned, from 2026-12-28) — **Block and report**: block a reader (no chat, no trade, and neither sees the
+  other's books) and report a reader, a book or a message; the reports are handled in `/admin/`.
+  A first version of both was already built on the branch `real-site` (`docs/real-site-roadmap.md` there); bring them over
+  one at a time, each with its tests, Hebrew texts and docs.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

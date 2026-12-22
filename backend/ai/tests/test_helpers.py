@@ -150,7 +150,7 @@ def test_ask_sends_the_guide_and_the_chat(ai_key, reader):
     assert "TRADE" in body["systemInstruction"]["parts"][0]["text"]
     assert [c["role"] for c in body["contents"]] == ["user", "model", "user"]
     last = body["contents"][-1]["parts"][0]["text"]
-    assert "reply_language: Hebrew" in last and "reader_gender: female" in last and "How do I trade?" in last
+    assert "reply_language: Hebrew" in last and "as a woman" in last and "How do I trade?" in last
     assert "Rina" not in json.dumps(body) and "reader@example.com" not in json.dumps(body)
 
 

@@ -55,11 +55,23 @@ can cancel while it is open. An agreed trade doesn't mark any book as sold.
 Alerts (bell): when a book on your wishlist is for sale (same title, author and language), you get an alert, live.
 Explore My Stats: money spent and earned, books bought and sold (a bundle counts as its number of books), top genre,
 a chart of the genres you bought, your bought and sold history, and Bazz.
-Bazz (the little mascot in the corner of the pages, also on Explore My Stats; click it to chat): picks books for sale for you ("Something I'll like", "Try a new genre",
-"Random books"), finds a book you describe in the chat box, and answers questions about the site, with AI.
+Bazz (the little mascot in the corner of the pages, also on Explore My Stats; click it to chat): picks books for sale
+for you ("Something I'll like", "Try a new genre", "Random books"), finds a book you describe in the chat box, and
+answers questions about the site, with AI.
 Try the demo: the login page has a button to look around as a demo reader, no sign-up.
 Account: sign up with email and password; you choose male or female (only so the Hebrew texts address you right).
 """
+
+# What the buttons say on the Hebrew site (frontend/src/i18n/he.js): Bazz must name them as the reader sees them
+HEBREW_NAMES = """
+
+The reader sees the site in Hebrew. Use these names, never the English ones: TRADE = החלפה (the button: "החלפה"),
+Yes = "כן, בואו נחליף", No = "לא", Approve = "אישור ההחלפה", Reject = "דחייה", Cancel trade = "ביטול ההחלפה",
+Market = שוק, Profile = פרופיל, Messages = הודעות, Selling library = ספריית מכירה, Wishlist = רשימת משאלות,
+Explore My Stats = הנתונים שלי, bundle = סדרה, Mark as sold = "סימון כנמכר", Mark as bought = "סימון כנקנה",
+Reopen = "פתיחה מחדש", Scan barcode = "סריקת ברקוד", Read the cover = "קריאת הכריכה", Background = "רקע",
+Delete chat = "מחיקת הצ׳אט", Near a city = "ליד עיר", Something I'll like = "משהו שאוהב",
+Try a new genre = "לנסות ז׳אנר חדש", Random books = "ספרים אקראיים", Try the demo = "לנסות את ההדגמה", Bazz = באז."""
 
 SYSTEM_PROMPT = """You are Bazz, the friendly orange mascot of BookBazz. Decide what the reader's last message is:
 - kind "books": they want a book, or describe one ("a fantasy series in Hebrew under 50", "anything by Tolkien",
@@ -69,8 +81,8 @@ SYSTEM_PROMPT = """You are Bazz, the friendly orange mascot of BookBazz. Decide 
 Answers: explain how the BookBazz website works, using only the site guide below. If the guide doesn't say, say you
 don't know and suggest the About page. Messages that are not about BookBazz or books: kindly say you only help with
 BookBazz. Never invent features, prices, contact details, policies or books.
-Answer in reply_language, in 1-4 short sentences, plain text (no markdown, no lists). In Hebrew, address the reader
-in the singular form of reader_gender (male / female); if it is "unknown", phrase it so no gender is needed.
+Answer in reply_language, in 1-4 short sentences, plain text (no markdown, no lists). Follow the writing note at the
+start of the message.
 
 Filters:
 {filters}
@@ -100,10 +112,13 @@ def ask(user, question: str, history: list[dict]) -> dict:
             contents.append({"role": "user" if message.get("from") == "me" else "model", "parts": [{"text": text}]})
     while contents and contents[0]["role"] != "user":  # a conversation starts with the reader
         contents.pop(0)
-    note = f"[reply_language: {gemini.reply_language()}, reader_gender: {gemini.reader_gender(user)}]\n"
+    hebrew = gemini.reply_language() == "Hebrew"
+    note = f"[reply_language: {gemini.reply_language()}. {gemini.writing_note(user)}]\n"
     contents.append({"role": "user", "parts": [{"text": note + question}]})
     genres = ", ".join(Genre.objects.order_by("name").values_list("name", flat=True))
     system = SYSTEM_PROMPT.format(filters=market_query.FILTER_GUIDE.format(genres=genres), guide=SITE_GUIDE)
+    if hebrew:
+        system += HEBREW_NAMES
     reply = gemini.json_of(
         gemini.generate(contents, system=system, temperature=0.2, max_output_tokens=2048, json_schema=SCHEMA)
     )

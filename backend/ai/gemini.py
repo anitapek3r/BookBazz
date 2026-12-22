@@ -133,6 +133,17 @@ def reply_language() -> str:
     return "Hebrew" if (translation.get_language() or "").startswith("he") else "English"
 
 
+def writing_note(user) -> str:
+    """How to write in the reply language. In Hebrew with an example, or cheap models fall back to the masculine."""
+    if reply_language() != "Hebrew":
+        return "Simple, natural English."
+    form = {
+        "female": "Address the reader as a woman: את, לחצי, תוכלי, שלך.",
+        "male": "Address the reader as a man: אתה, לחץ, תוכל, שלך.",
+    }.get(reader_gender(user), "Don't address the reader as a man or a woman: לוחצים, אפשר, כדאי.")
+    return f"Simple, natural, correct Hebrew. {form} Never write forms like את/ה."
+
+
 def reader_gender(user) -> str:
     """Grammar only (Hebrew "you" differs for a man and a woman); never the name or email."""
     return {"M": "male", "F": "female"}.get(getattr(user, "gender", ""), "unknown")

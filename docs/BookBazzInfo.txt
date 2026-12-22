@@ -1,4 +1,5 @@
 BOOKBAZZ — Secondhand Book Buying, Selling, and Trading Platform
+(Last updated: 22 December 2026. The first version of this document is in the first commit.)
 ================================================================================
 MAIN PAGES
 
@@ -19,6 +20,8 @@ MAIN PAGES
 - Displays the BookBazz logo alongside a brief introductory paragraph explaining the platform.
 
 - Provides options to either Sign Up for a new account or Log In using an email address and password.
+
+- "Try the demo" logs in as a demo reader without signing up (see "Try the demo" at the end).
 ================================================================================
 2. PROFILE PAGE
 ================================================================================
@@ -40,18 +43,22 @@ MAIN PAGES
 
   * Photos (minimum of 1 photo, up to 10 photos). On the listing page several photos are shown as a slideshow
     with small back / forward arrows (also keyboard arrows and swiping on a phone) and thumbnails.
+    On each photo of a book for sale: "Set as cover", "Rotate" and "Background" (cuts the book out and puts it on white,
+    wood, marble, linen or stone; this runs in the user's browser).
 
   Adding a book to the Buying Library (wishlist) is simpler: only a cover picture, the book name, the author,
-  the genre(s) and the language. While typing the title (or title + author), the site shows covers from the
-  Open Library Covers API and the user chooses one (or uploads their own picture). The Open Library covers are
-  used only for the wishlist.
+  the genre(s) and one or more languages (each extra language can have its own title and author). While typing the title
+  (or title + author), the site shows covers from the Open Library Covers API and the user chooses one (or uploads their
+  own picture). The Open Library covers are used only for the wishlist.
 
   * Details Text Box: An optional description field for additional notes about the listing.
 
-- ISBN Barcode Scanner: An option to scan a book's barcode using a device camera to automatically populate the book's metadata.
+- ISBN Barcode Scanner (books for sale): An option to scan a book's barcode using a device camera, upload a photo of the
+  barcode, or type the number, to automatically populate the title, author and genres.
   The book is looked up on Open Library, with Google Books as a backup (better for Hebrew and Russian books).
-  After a scan, the Details box is filled with a short text written by AI from the book's own description
-  (or the description itself when AI isn't available). The user can edit it.
+
+- Read the Cover (books for sale): the user takes a photo of the front cover and the AI fills in the title, author,
+  language and genres. The user checks them before saving. The photo is also added to the listing.
 
 - Pickup Cities: A seller can add up to 5 cities where buyers can pick up their books, found with OpenStreetMap
   city search. The cities are shown on the seller's books and public profile.
@@ -73,7 +80,7 @@ MAIN PAGES
 ================================================================================
 3. BOOK MARKET
 ================================================================================
-- Displays all active books and bundles listed for sale across the platform, paginated at 30 listings per page.
+- Displays all active books and bundles listed for sale across the platform, paginated at 28 listings per page.
 
 - Search: Users can search listings by Book Title, Series Title, or Author Name.
   (Added) Capital letters, accents and symbols don't matter: "JRR tolkien" finds "J.R.R. Tolkien" and
@@ -92,7 +99,7 @@ MAIN PAGES
   
   * bundles
 
-  * Previous / Next page arrows under the results (30 listings per page), with the page numbers between them
+  * Previous / Next page arrows under the results (28 listings per page), with the page numbers between them
     (1 2 3 4 5 … 10 — the numbers follow the page you're on, so you can jump to any page)
 
   * Near a city: pick a city (OpenStreetMap search) and a distance (10, 25, 50 or 100 km) to see only books
@@ -112,11 +119,16 @@ MAIN PAGES
 
      * If No: An automated message is posted in the chat stating that the user declined the trade request.
 
-     * If Yes: The system automatically cross-references the Buyer's Selling Library against the Seller's Buying Library and posts all matching book titles directly into the chat.
+     * If Yes: The system automatically cross-references the Buyer's Selling Library against the Seller's Buying Library and posts all matching books directly into the chat. A match needs the same title and author, in one of the languages the seller wants. A wished book inside one of the buyer's bundles also matches, and then the whole bundle is offered.
 
   3. The seller selects a desired book from the matched list, which sends a final confirmation prompt to the buyer.
 
   4. Once the buyer approves the selection, a confirmation message is sent in the chat finalizing the trade agreement.
+
+  Either side can cancel while the trade is open. An agreed trade does not mark any book as sold: each user does that.
+
+- Sales are between users: the buyer writes to the seller, they agree in the chat, and the seller marks the book as Sold.
+  The site has no checkout, payments or shipping.
 ================================================================================
 5. EXPLORE MY STATS
 ================================================================================
@@ -129,10 +141,15 @@ MAIN PAGES
 - History: the list of every book the user bought and sold, with the final price and the date (newest first),
   10 books per page with arrows for the previous and next page.
 
-- AI Book Agent ("Bazz"): the waving mascot ("find me a book") sits in a panel next to the genre graph, with the
-  title "Ask Bazz for help" and the line "Bazz will pick and recommend you books from the market". When the mouse
-  is over it, the mascot waves (it switches to a second drawing with the arm raised). Pressing it opens a small
-  chat in that panel.
+- AI Book Agent ("Bazz"): the waving mascot ("find me a book") sits in a panel next to the genre graph and opens a chat.
+  On the other pages (except Messages) a little Bazz stands in the bottom corner; clicking him opens the same chat.
+
+  In the chat the user can write freely, or press one of three buttons (each explains itself on hover).
+
+  Writing: a question about the site ("How do I trade a book?") gets an answer, and a book described in plain words
+  ("a fantasy book in Hebrew up to 50 shekels") gets up to 3 books from the Market and a link to the same search there.
+
+  The buttons:
 
   1. Bazz asks what the user wants: "Something I'll like" (the user first picks one or more genres, then the
      language; Bazz suggests books in those genres that fit their wishlist and the genres they buy)
@@ -142,21 +159,21 @@ MAIN PAGES
 
   2. Bazz asks in what language they want the book: English, Hebrew, Russian, Other or Any.
 
-  3. The AI (Google Gemini, free tier) searches the Book Market with a search tool and suggests up to 3 books
-     that are for sale right now, each with a short reason. It can only suggest books it actually found in the
-     Market: the server checks every suggestion and drops anything else.
+  3. The AI chooses from the books in the Market and suggests up to 3 that are for sale right now, each with a short
+     reason. It gets the user's wishlist, bought books and genres, but never their name or email. It can only suggest
+     books it actually found in the Market: the server checks every suggestion and drops anything else.
 
   4. "Show me more" suggests other books; "Start over" begins again. Each suggestion opens the listing, where
      the user can message the seller.
 
-  5. If the AI isn't available (no key, or the free limit is used up), a built-in matcher suggests books with
-     simple rules instead, so the feature always works.
+  5. Only the AI answers (through OpenRouter). If it isn't available, Bazz says he can't answer right now. "Random books"
+     and the rest of the site work without it.
 
 Wishlist alerts (added)
 - A bell in the top bar shows how many new alerts I have. An alert means: a book from my wishlist (Buying Library)
   is now for sale in the Book Market by another user. It also finds a wished book that is inside a bundle for sale,
-  and a wished series that is for sale as a bundle. Titles are compared like the search (capitals, accents and
-  symbols don't matter).
+  and a wished series that is for sale as a bundle. The title, the author and the language must match; capitals,
+  accents and symbols don't matter.
 - Alerts arrive live (no reload). Opening the bell lists them, newest first, and marks them as seen; clicking one
   opens the book. Adding a book to my wishlist also checks the books already for sale.
 - An alert disappears when the book is sold or deleted, or when I mark my wished book as bought.

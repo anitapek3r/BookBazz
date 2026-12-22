@@ -5,6 +5,7 @@
 // "בחר/י" are refused: the site knows the user's gender, so it writes the right form instead.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import he from "../src/i18n/he.js";
 
 const GENRES = [
@@ -40,17 +41,24 @@ const files = [];
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) walk(path);
-    else if (/\.jsx?$/.test(name) && !path.includes("i18n/he.js")) files.push(path);
+    else if (/\.jsx?$/.test(name) && name !== "he.js") files.push(path);
   }
-})(new URL("../src", import.meta.url).pathname);
+})(fileURLToPath(new URL("../src", import.meta.url)));
 
 const STRING = String.raw`"((?:[^"\\]|\\.)*)"`;
 const SINGLE = new RegExp(String.raw`\b(?:t|N_|translate)\(\s*${STRING}`, "g");
 const PLURAL = new RegExp(String.raw`\b(?:tn|translatePlural)\(\s*${STRING}\s*,\s*${STRING}`, "g");
 
+// text written straight into the page, <p>Hello</p> instead of <p>{t("Hello")}</p>: nobody would ever translate it
+const RAW = />([^<>{}=;()]*[A-Za-z]{3,}[^<>{}=;()]*)<\//g;
+const NAMES = ["Bazz"]; // the logo
+
+const raw = [];
 const used = new Map(); // text -> first file
 for (const file of files) {
   const src = readFileSync(file, "utf8");
+  if (file.endsWith(".jsx"))
+    for (const m of src.matchAll(RAW)) if (!NAMES.includes(m[1].trim())) raw.push(`${file}: ${m[1].trim()}`);
   for (const m of src.matchAll(SINGLE)) if (!used.has(m[1])) used.set(m[1], file);
   for (const m of src.matchAll(PLURAL)) for (const s of [m[1], m[2]]) if (!used.has(s)) used.set(s, file);
 }
@@ -87,10 +95,11 @@ for (const [text, file] of used) {
 const unused = Object.keys(he).filter((k) => !used.has(k));
 
 if (missing.length) console.log(`Missing Hebrew (${missing.length}):\n  ` + missing.join("\n  "));
+if (raw.length) console.log(`Not in t("…") (${raw.length}):\n  ` + raw.join("\n  "));
 if (badPlaceholders.length)
   console.log(`Placeholders differ (${badPlaceholders.length}):\n  ` + badPlaceholders.join("\n  "));
 if (badForms.length) console.log(`Bad Hebrew forms (${badForms.length}):\n  ` + badForms.join("\n  "));
 if (unused.length)
   console.log(`Not used anymore (${unused.length}):\n  ` + unused.map((k) => JSON.stringify(k)).join("\n  "));
 console.log(`${used.size} texts, ${used.size - missing.length} translated.`);
-process.exit(missing.length || badPlaceholders.length || badForms.length ? 1 : 0);
+process.exit(raw.length || missing.length || badPlaceholders.length || badForms.length ? 1 : 0);

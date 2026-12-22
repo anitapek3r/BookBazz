@@ -239,8 +239,8 @@ export default function ChatView({ conversationId, onChanged }) {
   if (missing) {
     return (
       <section className="chat-view chat-empty">
-        <p>This chat doesn't exist or isn't yours.</p>
-        <Link to="/messages">Back to your chats</Link>
+        <p>{t("This chat doesn't exist or isn't yours.")}</p>
+        <Link to="/messages">{t("Back to your chats")}</Link>
       </section>
     );
   }

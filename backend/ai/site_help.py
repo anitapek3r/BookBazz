@@ -46,11 +46,16 @@ themselves.
 
 Messages: chats with other readers, with text and photos (from the device or the camera), live. "Delete chat" hides
 the chat and its history only for you.
-TRADE (in a chat that started from a book): either side presses TRADE. The other side answers Yes or No. On Yes,
-BookBazz looks for books in the buyer's Selling library that are on the seller's wishlist (same title, author and one
-of the wanted languages; a wished book inside the buyer's bundle counts, and then the whole bundle is offered). No
-matches = the trade ends. The seller chooses one of the matching books, then the buyer approves or rejects. Either side
-can cancel while it is open. An agreed trade doesn't mark any book as sold.
+TRADE is in a chat that started from a book. The seller is the reader whose book the chat is about; the buyer is the
+one who wrote to them. The steps, in this order:
+1. Either of them presses TRADE. The other one answers Yes or No.
+2. On Yes, BookBazz shows the books the buyer sells that are on the seller's wishlist (same title, author and one of
+   the wanted languages; a wished book inside the buyer's bundle counts, and then the whole bundle is offered). No
+   matches = the trade ends.
+3. The SELLER chooses one of these books (the buyer never chooses).
+4. The BUYER approves or rejects, and the trade is agreed.
+When you explain a trade, name the seller and the buyer in steps 3 and 4 instead of "you" and "the other side".
+Either side can cancel while it is open. An agreed trade doesn't mark any book as sold.
 
 Alerts (bell): when a book on your wishlist is for sale (same title, author and language), you get an alert, live.
 Explore My Stats: money spent and earned, books bought and sold (a bundle counts as its number of books), top genre,

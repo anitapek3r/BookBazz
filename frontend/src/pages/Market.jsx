@@ -11,7 +11,15 @@ import ListingCard from "../components/ListingCard";
 import WavingMascot from "../components/WavingMascot";
 import Pagination from "../components/Pagination";
 import Spinner from "../components/Spinner";
-import { CONDITIONS, LANGUAGES, conditionLabel, genreLabel, languageLabel, sortGenres } from "../lib/labels";
+import {
+  CONDITIONS,
+  LANGUAGES,
+  conditionLabel,
+  formatPrice,
+  genreLabel,
+  languageLabel,
+  sortGenres,
+} from "../lib/labels";
 import "../styles/market.css";
 import { translate as t, translatePlural as tn, N_ } from "../i18n";
 
@@ -78,11 +86,23 @@ export default function Market() {
     change({ [key]: current.includes(value) ? current.filter((v) => v !== value) : [...current, value] });
   }
 
+  const minPrice = params.get("min_price");
+  const maxPrice = params.get("max_price");
+  const priceText =
+    minPrice && maxPrice
+      ? t("{min} to {max}", { min: formatPrice(minPrice), max: formatPrice(maxPrice) })
+      : minPrice
+        ? t("from {min}", { min: formatPrice(minPrice) })
+        : maxPrice
+          ? t("up to {max}", { max: formatPrice(maxPrice) })
+          : "";
+
   const activeFilters =
     params.getAll("language").length +
     params.getAll("condition").length +
     params.getAll("genre").length +
     (params.get("is_bundle") ? 1 : 0) +
+    (priceText ? 1 : 0) +
     (params.get("near_lat") ? 1 : 0);
   const nearName = params.get("near");
   const radius = params.get("radius_km") || "25";
@@ -125,6 +145,7 @@ export default function Market() {
               {tn("{count} listing", "{count} listings", data.count)}
               {params.get("search") && ` ${t("for “{search}”", { search: params.get("search") })}`}
               {nearName && ` ${t("within {km} km of {city}", { km: radius, city: nearName })}`}
+              {priceText && `, ${priceText}`}
             </>
           )}
         </p>
@@ -197,6 +218,22 @@ export default function Market() {
             ))}
           </fieldset>
 
+          {priceText && (
+            <fieldset className="near-filter">
+              <legend>{t("Price")}</legend>
+              <p className="near-chip">
+                <span>{priceText}</span>
+                <button
+                  type="button"
+                  aria-label={t("Stop filtering by price")}
+                  onClick={() => change({ min_price: null, max_price: null })}
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              </p>
+            </fieldset>
+          )}
+
           <fieldset className="near-filter">
             <legend>{t("Near a city")}</legend>
             {nearName ? (
@@ -258,6 +295,8 @@ export default function Market() {
                   condition: [],
                   genre: [],
                   is_bundle: null,
+                  min_price: null,
+                  max_price: null,
                   near: null,
                   near_lat: null,
                   near_lon: null,

@@ -78,15 +78,6 @@ def test_trade_errors_in_hebrew(noa, sam):
 # ------------------------------------------------------------------ Bazz
 
 
-def test_builtin_bazz_answers_in_hebrew_with_translated_genres(noa, sam):
-    make(sam, "Poems", genres=("Poetry",), author="A Poet")
-    res = client(noa, "he").post(
-        "/api/agent/suggest/", {"mode": "like", "language": "EN", "genres": [_genre_id("Poetry")]}, format="json"
-    )
-    assert res.data["message"] == "הנה כמה ספרי שירה בשבילך:"
-    assert res.data["suggestions"][0]["reason"] == "ספר שירה, כמו שביקשת."
-
-
 def test_random_bazz_in_hebrew_with_plural(noa, sam):
     make(sam, "One", genres=("Fantasy",))
     make(sam, "Two", genres=("Fantasy",))

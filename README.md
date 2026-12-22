@@ -8,7 +8,8 @@ chat with each other, and use the **TRADE** feature: the site matches the books 
 with the books the other user wants.
 
 Also: **Explore My Stats** (genre chart + purchase/sale history), **Bazz the AI book agent** that suggests books
-for sale in the Market right now, AI-written listing details after an ISBN scan, and **pickup cities** with a
+for sale in the Market right now and answers questions about the site, **read a cover photo** to fill in a
+book, a chat that finds books **described in plain words**, and **pickup cities** with a
 "near a city" Market filter.
 
 > 3rd-year Computer Science project.
@@ -33,7 +34,7 @@ API: https://bookbazz-api.onrender.com/api/health/
   book inside a bundle); adding a wish also finds books already for sale. Delete one alert or clear them all.
 - **Messages** — live chat with photos (camera on phones) and the **TRADE** workflow (below).
 - **Explore My Stats** — money earned/spent, books sold/bought, favorite genre, genre chart, history.
-- **Bazz, the book agent** — recommends books for sale right now (Google Gemini, or a built-in matcher), or 3 random
+- **Bazz, the book agent** — recommends books for sale right now (AI), or 3 random
   books in a genre.
 - **English or Hebrew** — one button in the top bar switches the whole site, right-to-left layout included; error
   messages, Bazz's answers and trade notes follow (each person in a chat sees them in their own language).
@@ -52,7 +53,7 @@ API: https://bookbazz-api.onrender.com/api/health/
 | Realtime chat | Django Channels + Daphne (WebSockets), Redis in production |
 | Hosting | Render (free): API web service, static React site, Key Value (Redis) — see [`render.yaml`](render.yaml) |
 | Frontend | React 19 + Vite, React Router, Axios; fonts bundled with `@fontsource` (Lilita One, Rubik) |
-| AI | Google Gemini API (free tier, optional): tool-calling book agent + listing details writer, with a built-in fallback |
+| AI | OpenRouter (any cheap model with tools, images and JSON answers) or Google Gemini's free tier: tool-calling book agent, chat, cover reading |
 | Outside APIs (free) | Open Library (ISBN lookup, descriptions, wishlist covers) + Google Books, OpenStreetMap Nominatim (city search) |
 
 ## Project structure
@@ -118,14 +119,16 @@ Open **http://localhost:5173** — the backend must be running too.
 To try the live chat and TRADE, open a second browser window in **private/incognito mode** and log in there as another
 demo reader (e.g. Daniel in one window, Noa in the other).
 
-### AI features (optional, free)
+### AI features (optional)
 
-Everything works without this; with it, the book agent and the listing details are written by Google Gemini.
+Bazz (the chat in the corner, book picks) and "Read the cover" need an AI key. Without one, everything else works and
+Bazz says he can't answer right now. Use one of these in `backend\.env`, then restart the backend:
 
-1. Go to [aistudio.google.com](https://aistudio.google.com), sign in, **Get API key → Create API key** (no credit card).
-   Don't link a billing account to that project — then nothing can ever be charged; over the free limit Google
-   just refuses requests and BookBazz uses its built-in fallback.
-2. In `backend\.env` add `GEMINI_API_KEY=your-key` and restart the backend.
+- **OpenRouter** (paid from prepaid credits, a fraction of a cent per answer): sign up at
+  [openrouter.ai](https://openrouter.ai), buy credits, create a key with a credit limit →
+  `OPENROUTER_API_KEY=your-key`. Another model: `OPENROUTER_MODEL=...`
+- **Google Gemini's free tier**: [aistudio.google.com](https://aistudio.google.com) → **Get API key** →
+  `GEMINI_API_KEY=your-key`. Used only when there is no OpenRouter key.
 
 ### Tests and code quality
 
@@ -164,10 +167,10 @@ forgets its files on every restart). The whole setup is described in [`render.ya
 2. **Photos — [cloudinary.com](https://cloudinary.com)**: sign up (free plan) → Dashboard → **API Keys** → copy the
    **API environment variable**: everything after `CLOUDINARY_URL=`, i.e. `cloudinary://<key>:<secret>@<cloud name>`.
 3. **Render — [render.com](https://render.com)**: sign up with GitHub → **New → Blueprint** → choose this repository.
-   Render reads `render.yaml` and asks for three values:
+   Render reads `render.yaml` and asks for these values:
    - `DATABASE_URL` = the Neon connection string
    - `CLOUDINARY_URL` = the Cloudinary value
-   - `GEMINI_API_KEY` = your free Gemini key, or leave it empty
+   - `OPENROUTER_API_KEY` and/or `GEMINI_API_KEY` = the AI key for Bazz, or leave them empty
 
    → **Apply**. The first deploy takes about 5–10 minutes. Then open the **bookbazz** static site's URL.
 
@@ -210,14 +213,14 @@ Only one open trade per chat. Books are **not** marked sold automatically — ea
 
 ## Bazz, the AI book agent
 
-On **Explore My Stats**, press the waving mascot (*Ask Bazz for help*) next to the genre chart. Bazz asks what you want (*something I'll like*: pick one or more genres; *try a new genre*; or *random books*: pick a genre or any genre, then 3 random Market books, no AI needed)
+Click the little Bazz in the corner of any page (or the waving one on **Explore My Stats**) and write to him, or press a button. Bazz asks what you want (*something I'll like*: pick one or more genres; *try a new genre*; or *random books*: pick a genre or any genre, then 3 random Market books, no AI needed)
 and in which language, then:
 
 ```
  your taste profile (wishlist titles/authors, genres you buy — no name or email)
         │
         ▼
- Gemini (free tier) ── calls the tool ──► search_market(text?, genre?)   runs a real Market search:
+ the AI model ── calls the tool ──► search_market(text?, genre?)   runs a real Market search:
         │  ◄── listings for sale ───────    only your chosen language, never your own books
         │   (up to 4 searches)
         ▼
@@ -230,6 +233,5 @@ and in which language, then:
         ▼
  up to 3 book cards with a reason each  ("Show me more" skips the ones already shown)
 ```
-No key, quota used up, or no usable picks → the **built-in matcher** answers instead (wishlist titles, books inside
-bundles, favorite genres and authors). The chat says which one picked the books. All of it is tested with a fake
-Gemini (`backend/ai/tests/`), including "AI invented a book" and "free quota used up".
+No key, no credits or no answer → Bazz says he can't answer right now (random books still work). All of it is tested with
+a fake AI (`backend/ai/tests/`), including "AI invented a book" and "no credits left".

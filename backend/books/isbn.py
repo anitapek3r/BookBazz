@@ -8,8 +8,6 @@ ISBN lookup for the Add Book form.
 
 lookup_isbn("978-0-261-10221-7") -> {"isbn", "title", "author", "authors", "genre_ids", "genre_names",
                                       "subjects", "cover_url", "publish_date", "number_of_pages", "source"}
-book_description(isbn) -> the publisher's description (Google Books, else Open Library works), used by
-                          ai/details.py to write the listing's "Details" text.
 """
 
 import json
@@ -25,7 +23,6 @@ from django.utils.translation import gettext as _
 from .models import Genre
 
 OPEN_LIBRARY_URL = "https://openlibrary.org/api/books"
-OPEN_LIBRARY_BASE = "https://openlibrary.org"
 GOOGLE_BOOKS_URL = "https://www.googleapis.com/books/v1/volumes"
 USER_AGENT = "BookBazz/1.0 (student project; https://github.com/anitapek3r/BookBazz)"
 TIMEOUT_SECONDS = 6
@@ -230,36 +227,3 @@ def lookup_isbn(raw: str) -> dict:
         raise IsbnNotFound(_("No book found for this ISBN. Fill in the details by hand."))
     cache.set(cache_key, result, CACHE_SECONDS)
     return result
-
-
-def _open_library_description(isbn: str) -> str:
-    edition = _get_json(f"{OPEN_LIBRARY_BASE}/isbn/{isbn}.json")
-    texts = [edition.get("description")]
-    for work in edition.get("works", [])[:1]:
-        if work.get("key", "").startswith("/works/"):
-            texts.append(_get_json(f"{OPEN_LIBRARY_BASE}{work['key']}.json").get("description"))
-    for text in texts:
-        if isinstance(text, dict):
-            text = text.get("value")
-        if text and text.strip():
-            return text.strip()
-    return ""
-
-
-def book_description(raw: str) -> str:
-    """The book's own description (blurb), or "" — Google Books first (usually richer), then Open Library."""
-    isbn = normalize_isbn(raw)
-    cache_key = f"isbn-description:{isbn}"
-    cached = cache.get(cache_key)
-    if cached is not None:
-        return cached
-    description = ""
-    for source in (lambda: _fetch_google(isbn).get("description", ""), lambda: _open_library_description(isbn)):
-        try:
-            description = (source() or "").strip()
-        except LookupUnavailable:
-            continue
-        if description:
-            break
-    cache.set(cache_key, description, CACHE_SECONDS)
-    return description

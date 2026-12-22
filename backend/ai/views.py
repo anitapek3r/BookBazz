@@ -1,17 +1,32 @@
+import logging
+
+from django.utils.translation import gettext as _
 from rest_framework import serializers, status
 from rest_framework.generics import GenericAPIView
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
-from books import isbn as isbn_lookup
 from books.models import Genre
 from books.serializers import MarketListingSerializer
 
-from . import agent, details, gemini
+from . import agent, cover, gemini, site_help
+
+log = logging.getLogger(__name__)
 
 
 class AgentThrottle(UserRateThrottle):
-    rate = "10/min"  # keeps one user from using up the shared free Gemini quota
+    rate = "10/min"  # keeps one user from using up the shared AI credits
+
+
+class AskThrottle(UserRateThrottle):
+    scope = "ai-ask"
+    rate = "12/min"
+
+
+class CoverThrottle(UserRateThrottle):
+    scope = "ai-cover"
+    rate = "6/min"
 
 
 class SuggestRequestSerializer(serializers.Serializer):
@@ -42,12 +57,31 @@ class SuggestRequestSerializer(serializers.Serializer):
     )
 
 
+def bazz_unavailable(error) -> Response:
+    """No key, no credits, network...: the reason goes to the server log, the reader gets a friendly sentence."""
+    log.warning("Bazz can't answer: %s", error)
+    return Response(
+        {"detail": _("Bazz can't answer right now. Try again in a few minutes.")},
+        status=status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
+
+
+def cards(suggestions, request) -> list[dict]:
+    """Bazz's picks as market cards with the reason."""
+    context = {"request": request}
+    return [
+        {"listing": MarketListingSerializer(s["listing"], context=context).data, "reason": s["reason"]}
+        for s in suggestions
+    ]
+
+
 class AgentSuggestView(GenericAPIView):
     """
     POST /api/agent/suggest/  {"mode": "like"|"new"|"random", "language": "EN"|"HE"|"RU"|"OTHER"|"ANY",
                                "genre": <id>|null (random only), "genres": [ids] (like only), "exclude": [ids]?}
-    -> {"source": "gemini"|"builtin"|"random", "ai_enabled": bool, "message": str,
+    -> {"source": "ai"|"random", "message": str,
         "suggestions": [{"listing": <market card>, "reason": str}]}   (0-3, always books for sale right now)
+    503 = the AI isn't available ("random" works without it)
     """
 
     serializer_class = SuggestRequestSerializer
@@ -57,37 +91,79 @@ class AgentSuggestView(GenericAPIView):
         params = SuggestRequestSerializer(data=request.data)
         params.is_valid(raise_exception=True)
         data = params.validated_data
-        result = agent.suggest(
-            request.user, data["mode"], data["language"], data["exclude"], data["genre"], data["genres"]
-        )
-        context = {"request": request}
+        try:
+            result = agent.suggest(
+                request.user, data["mode"], data["language"], data["exclude"], data["genre"], data["genres"]
+            )
+        except gemini.AIUnavailable as e:
+            return bazz_unavailable(e)
         return Response(
             {
                 "source": result["source"],
-                "ai_enabled": gemini.enabled(),
                 "message": result["message"],
-                "suggestions": [
-                    {"listing": MarketListingSerializer(s["listing"], context=context).data, "reason": s["reason"]}
-                    for s in result["suggestions"]
-                ],
+                "suggestions": cards(result["suggestions"], request),
             }
         )
 
 
-class IsbnDetailsView(GenericAPIView):
+class AskRequestSerializer(serializers.Serializer):
+    question = serializers.CharField(max_length=site_help.MAX_QUESTION)
+    history = serializers.ListField(child=serializers.DictField(), required=False, default=list, max_length=20)
+
+
+class AgentAskView(GenericAPIView):
     """
-    GET /api/isbn/<isbn>/details/ -> {"details": str, "source": "gemini"|"description"|"none"}
-    A short "Details" text for the Add Book form, written from the book's description. 400 / 404 / 503 like the lookup.
+    POST /api/agent/ask/  {"question": str, "history": [{"from": "me"|"bazz", "text": str}]?}
+    -> {"answer": str, "suggestions": [{"listing": <market card>, "reason": str}],
+        "market_query": str}
+    Bazz answers a question about the site (no suggestions), or finds up to 3 books described in plain words;
+    market_query = the Market address that shows all of them ("" if there are no more).
+    503 = the AI isn't available
     """
 
-    throttle_classes = [AgentThrottle]
+    serializer_class = AskRequestSerializer
+    throttle_classes = [AskThrottle]
 
-    def get(self, request, isbn):
+    def post(self, request):
+        params = AskRequestSerializer(data=request.data)
+        params.is_valid(raise_exception=True)
         try:
-            return Response(details.listing_details(isbn))
-        except isbn_lookup.InvalidIsbn as e:
-            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-        except isbn_lookup.IsbnNotFound as e:
-            return Response({"detail": str(e)}, status=status.HTTP_404_NOT_FOUND)
-        except isbn_lookup.LookupUnavailable as e:
-            return Response({"detail": str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            result = site_help.ask(request.user, params.validated_data["question"], params.validated_data["history"])
+        except gemini.AIUnavailable as e:
+            return bazz_unavailable(e)
+        return Response({**result, "suggestions": cards(result["suggestions"], request)})
+
+
+class ReadCoverView(GenericAPIView):
+    """
+    POST /api/ai/read-cover/  multipart {image}
+    -> {"title", "series", "author", "language", "genre_ids", "genre_names"}   read from a photo of the front cover.
+    422 = no cover could be read · 503 = the AI isn't available (no key, quota used up, network)
+    """
+
+    parser_classes = [MultiPartParser]
+    throttle_classes = [CoverThrottle]
+
+    def post(self, request):
+        image = request.FILES.get("image")
+        if not image:
+            return Response({"image": [_("No file was submitted.")]}, status=status.HTTP_400_BAD_REQUEST)
+        if image.size > 10 * 1024 * 1024:
+            return Response({"detail": _("The photo is too big (max 10 MB).")}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            return Response(cover.read_cover(image))
+        except cover.NotACover:
+            return Response(
+                {"detail": _("No book cover could be read in this photo. Try a sharp photo of the front cover.")},
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
+        except gemini.AIUnavailable as e:
+            log.warning("Reading a cover failed: %s", e)
+            return Response(
+                {
+                    "detail": _(
+                        "Reading a cover needs the AI, which isn't available right now. Scan the barcode or type the title."
+                    )
+                },  # noqa: E501
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )

@@ -1,28 +1,32 @@
 """
-A tiny client for Google's Gemini API (generateContent, REST, standard library only — no SDK).
+The site's AI client. Everything here speaks Gemini's format (generateContent, REST, standard library only: no SDK).
 https://ai.google.dev/api/generate-content
 
-Free tier: make a key at https://aistudio.google.com (no credit card, no billing account → nothing can be
-charged; over the limit Google answers 429 and we fall back to the built-in logic). Put it in backend/.env:
-    GEMINI_API_KEY=...          GEMINI_MODEL=gemini-3.5-flash   (optional, the default)
+Two services can answer, set in backend/.env:
+    OPENROUTER_API_KEY=...      used when it is set (ai/openrouter.py translates; paid per use, very cheap models)
+    GEMINI_API_KEY=...          else Google's free tier (key from https://aistudio.google.com, no credit card)
+Without either, generate() raises AIUnavailable and the pages say that Bazz can't answer right now.
 """
 
+import base64
 import json
 import urllib.error
 import urllib.request
 
 from django.conf import settings
 
+from . import openrouter
+
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 TIMEOUT_SECONDS = 25
 
 
 class AIUnavailable(Exception):
-    """No key, quota used up (429), network problem, or a reply we can't use. Callers fall back."""
+    """No key, no credits or quota left, network problem, or a reply we can't use. The API answers 503."""
 
 
 def enabled() -> bool:
-    return bool(getattr(settings, "GEMINI_API_KEY", ""))
+    return bool(settings.OPENROUTER_API_KEY or settings.GEMINI_API_KEY)
 
 
 def generate(
@@ -33,18 +37,31 @@ def generate(
     tool_config: dict | None = None,
     temperature: float = 0.5,
     max_output_tokens: int = 4096,
+    json_schema: dict | None = None,
 ) -> dict:
     """
     One generateContent call. `contents` is the conversation: [{"role": "user"|"model", "parts": [...]}].
     Returns the model's reply content {"role": "model", "parts": [...]} — append it to `contents` unchanged
     (it can carry thought signatures that must be sent back as-is in the next turn).
+    With json_schema the reply is JSON in that shape (read it with json_of).
     """
     if not enabled():
-        raise AIUnavailable("No GEMINI_API_KEY set.")
+        raise AIUnavailable("No OPENROUTER_API_KEY or GEMINI_API_KEY set.")
+    if settings.OPENROUTER_API_KEY:
+        return openrouter.generate(
+            contents,
+            system=system,
+            tools=tools,
+            tool_config=tool_config,
+            max_output_tokens=max_output_tokens,
+            json_schema=json_schema,
+        )
     body = {
         "contents": contents,
         "generationConfig": {"temperature": temperature, "maxOutputTokens": max_output_tokens},
     }
+    if json_schema:
+        body["generationConfig"] |= {"responseMimeType": "application/json", "responseSchema": json_schema}
     if system:
         body["systemInstruction"] = {"parts": [{"text": system}]}
     if tools:
@@ -62,6 +79,8 @@ def generate(
             data = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         reason = "free quota used up" if exc.code == 429 else f"HTTP {exc.code}"
+        if exc.code == 400:  # a request Gemini refuses: say why, so the server log shows it
+            reason += ": " + exc.read().decode("utf-8", "replace")[:300]
         raise AIUnavailable(f"Gemini: {reason}") from exc
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         raise AIUnavailable("Gemini is not responding") from exc
@@ -89,3 +108,31 @@ def function_calls(content: dict) -> list[tuple[str, dict]]:
 def function_response(name: str, response: dict) -> dict:
     """The part that answers a function call (send it in a "user" turn)."""
     return {"functionResponse": {"name": name, "response": response}}
+
+
+def json_of(content: dict) -> dict:
+    """The JSON answer of a call made with json_schema."""
+    try:
+        data = json.loads(text_of(content))
+    except ValueError as exc:
+        raise AIUnavailable("The AI's answer was not JSON") from exc
+    if not isinstance(data, dict):
+        raise AIUnavailable("The AI's answer was not a JSON object")
+    return data
+
+
+def image_part(data: bytes, mime_type: str = "image/jpeg") -> dict:
+    """A picture to send in a "user" turn."""
+    return {"inlineData": {"mimeType": mime_type, "data": base64.b64encode(data).decode("ascii")}}
+
+
+def reply_language() -> str:
+    """The site language of this request, as told to Gemini."""
+    from django.utils import translation
+
+    return "Hebrew" if (translation.get_language() or "").startswith("he") else "English"
+
+
+def reader_gender(user) -> str:
+    """Grammar only (Hebrew "you" differs for a man and a woman); never the name or email."""
+    return {"M": "male", "F": "female"}.get(getattr(user, "gender", ""), "unknown")

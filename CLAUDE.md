@@ -38,7 +38,7 @@ Original spec: `docs/BookBazzInfo.txt`.
 | CORS | `django-cors-headers` |
 | Frontend | **React + Vite** (JavaScript), `react-router-dom`, `axios` |
 | Barcode scanner | `html5-qrcode` (camera, EAN-13) → ISBN → backend `/api/isbn/` → **Open Library Books API** (`/api/books?bibkeys=ISBN:…&jscmd=data`), **Google Books API** as backup |
-| AI (optional, free) | **Google Gemini API** free tier (`generateContent` over REST, stdlib only — no SDK), model `GEMINI_MODEL` (default `gemini-3.5-flash`): tool-calling **book agent** + ISBN **Details writer**; always a built-in fallback |
+| AI | **OpenRouter** (`OPENROUTER_API_KEY`, paid from prepaid credits, model `OPENROUTER_MODEL`, default `anthropic/claude-haiku-5.5`), else **Google Gemini API** free tier (`GEMINI_API_KEY`, `GEMINI_MODEL`); REST with the stdlib only, no SDK: tool-calling **book agent**, **site questions** and **books described in plain words** (Bazz), **read a cover photo**. Only the AI answers: without it Bazz says he can't answer right now (503) |
 | Maps (free) | **OpenStreetMap Nominatim** city search (pickup cities), proxied + cached by the backend, ≤1 req/s |
 | Tests | `pytest` + `pytest-django` (backend), Vitest (frontend, optional) |
 | Lint/format | `ruff` + `black` (Python), ESLint + Prettier (JS) |
@@ -78,7 +78,8 @@ bookbazz/
 │   ├── books/                # demo_books.py + demo_photos/ = the demo's 62 real books; Listing, Photo, BundleItem, Genre, WishlistAlert; libraries + market;
 │   │                         # text.py (search keys), alerts.py (wishlist alerts)
 │   ├── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
-│   └── ai/                   # gemini.py (client), agent.py (book agent), details.py (ISBN → Details text)
+│   └── ai/                   # gemini.py (client), openrouter.py (the same calls through OpenRouter), agent.py (book agent), site_help.py (questions about the site), cover.py
+│                             # (read a cover photo), market_query.py (books described in plain words)
 └── frontend/
     ├── package.json          # scripts: dev, build, lint, format, format:check
     ├── eslint.config.js      # ESLint 9 flat config + react-hooks; Prettier: .prettierrc.json (width 120)
@@ -174,7 +175,7 @@ bookbazz/
   date is redrawn; `<html lang dir>` is set, and Hebrew mirrors the whole layout (CSS logical properties).
 - What is translated: every UI text, condition/language/genre labels (genres are stored in English and translated
   when shown, sorted in the site language, "Other" last), dates (`he-IL` / `en-GB`), server errors (Accept-Language),
-  Bazz's built-in answers, Gemini (`reply_language` in the request), OpenStreetMap city names, trade notes.
+  Bazz's texts, the AI (`reply_language` in the request), OpenStreetMap city names, trade notes.
 - **Trade/system notes** are stored with English `text` **plus** `payload.event` + `payload.values`; the browser
   writes the sentence in the reader's language (`components/chat/systemText.js`) — two people in one chat may use
   different languages. Old notes without `event` show their stored text.
@@ -204,10 +205,26 @@ bookbazz/
 - In Hebrew, placeholders with Latin letters are wrapped in Unicode isolates (FSI/PDI, `i18n/index.jsx` `isolate`),
   so an English title inside a Hebrew sentence keeps its quotes in place.
 
-### 4.7 ISBN → Details text (owner's addition)
-- After an ISBN lookup the form asks `/api/isbn/<isbn>/details/`: Gemini writes 2–3 spoiler-free sentences from the
-  book's description (Google Books, else Open Library work); without AI the start of the description is used.
-  Never overwrites text the user already typed; a note says where it came from.
+### 4.7 More AI (owner, 2026-12-21; the ISBN "Details writer" was removed the same day)
+- **Read the cover** (Add Book, books for sale): a photo of the front cover → `POST /api/ai/read-cover/` → Gemini
+  reads title, author, language, series (used for a bundle's name) and up to 3 of our genres. The photo is made smaller
+  (≤1024 px JPEG) first; it also becomes the first photo if the listing has none. Needs AI: 503 without it.
+- **Write to Bazz**: a chat box under Bazz's three buttons (each button explains itself on hover/focus), for two things
+  (owner, 2026-12-22: the plain-words search moved here from the Market). `POST /api/agent/ask/` {question, history} →
+  one Gemini request decides:
+  - a **question about the site** → answered from `ai/site_help.SITE_GUIDE` (true facts only; keep it current).
+  - a **book described in plain words** ("a fantasy series in Hebrew under 50") → Market filters, checked in
+    `ai/market_query.clean` and run by the server: up to 3 books + a link to the same search in the Market.
+  Only the AI answers (owner, 2026-12-22: the keyword FAQ and the built-in matcher were removed). No key / no credits /
+  no answer → 503 "Bazz can't answer right now"; *Random books* never needs AI. The Market shows a price filter from
+  such a link as a chip in Filters.
+- **The Bazz pet** (owner, 2026-12-22; `components/BazzPet.jsx`): a little Bazz in the bottom corner of the logged-in
+  pages; he breathes, waves every 14 s and on hover, and a click opens the chat (`BazzChat.jsx`, the same one as in the
+  Explore My Stats panel) above him. The chat stays open from page to page; on phones it closes when a page opens. Not
+  on Messages (Send button) nor on Explore My Stats (own panel there).
+- **Services** (`ai/gemini.py`): all code speaks Gemini's format; when `OPENROUTER_API_KEY` is set, `ai/openrouter.py`
+  translates to OpenRouter's chat format. The model must support tools, images and structured outputs, and reasoning off.
+  Tests never use the keys in `.env` (`conftest.no_real_ai`).
 
 ---
 
@@ -356,14 +373,17 @@ GET    /api/isbn/{isbn}/                         Open Library lookup -> {isbn, t
 GET    /api/genres/
 GET    /api/covers/search/?title=&author=        Open Library covers to choose from (wishlist form) -> {results: [{cover_url,
                                                  thumb_url, title, author, year}]} (max 12); 503 if Open Library is down
-GET    /api/isbn/{isbn}/details/                 {details, source: gemini|description|none}   (ai app)
+POST   /api/ai/read-cover/                       multipart {image} -> {title, series, author, language, genre_ids,
+                                                 genre_names}; 422 no cover read, 503 no AI          (ai app)
+POST   /api/agent/ask/                           {question, history?} -> {answer,                (503 = no AI)
+                                                 suggestions: [{listing, reason}], market_query}
 GET    /api/profile/insights/                    stats + genres_bought [{genre, books}]
 GET    /api/listings/?status=SOLD|BOUGHT&ordering=closed&page_size=10   history, newest first (page_size max 28)
 GET    /api/profile/cities/   POST {name, full_name, latitude, longitude}   DELETE /api/profile/cities/{id}/   (max 5)
 GET    /api/places/search/?q=                    OpenStreetMap cities [{name, full_name, latitude, longitude}]; 503 if down
 POST   /api/agent/suggest/                       {mode: like|new|random, language: EN|HE|RU|OTHER|ANY,
                                                   genres?: [ids] (like), genre?: id|null (random only), exclude?: [ids]}
-                                                 -> {source: gemini|builtin|random, ai_enabled, message, suggestions: [{listing, reason}]}
+                                                 -> {source: ai|random, message, suggestions: [{listing, reason}]}
                                                  throttled 10/min per user
 ```
 Wishlist alerts
@@ -446,16 +466,19 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Gender: only for Hebrew grammar (section 4.8); never a slash form like "את/ה".
 - Hebrew text: render user content with `dir="auto"` so Hebrew titles display right-to-left (translated texts — UI,
   trade notes written from an event, Bazz — follow the page direction instead; see 4.8).
-- **AI book agent safety**: Gemini only gets book data (wishlist/bought titles + authors, genre counts) — never name
+- **AI book agent safety**: the AI only gets book data (wishlist/bought titles + authors, genre counts) — never name
   or email. It may call `search_market` (language + "not my own books" enforced by the server) up to 4 times, then must
   call `recommend`. Every pick must be an id returned by `search_market` in that conversation, still ACTIVE in someone
   else's Selling library, in the chosen language (and, mode `like`, one of the chosen genres — enforced in
   `market_candidates`, so the search tool never returns others), not already bought by the user, and (mode `new`) carry a genre the
-  user hasn't got in their Buying library. Max 3. No valid pick / no key / 429 / network error → `builtin_suggest`.
+  user hasn't got in their Buying library. Max 3. No valid pick → "I couldn't find…"; no key / 402 / 429 / network error → 503.
 - **Pickup cities**: max 5 per user, unique name per user; Market "near" = bounding box in SQL, then haversine.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-22: owner — **Bazz answers only with AI**, through **OpenRouter** (cheap paid model, one key; the live site keeps
+  using the Gemini key until `OPENROUTER_API_KEY` is set on Render). **Bazz is also a little pet** in the corner of the
+  pages that opens the chat. The plain-words search moved from the Market into that chat.
 - 2026-12-21: owner — **site style, part 2**: TRADE = orange button with rising dots (after 21st.dev's Floating Dots
   CTA, plain CSS); delete buttons fill red and Sold/Bought fill green from the pointer (origin-fill); the loading
   spinner = three gooey green blobs; library tabs = `PixelTabs.jsx` (a line of 40 dots that streams to the chosen
@@ -685,7 +708,7 @@ pip install -r requirements-dev.txt
 copy .env.example .env
 python manage.py migrate
 python manage.py seed_demo        # demo readers, books, cities, history, chats (password bookbazz-demo); --reset
-# optional: GEMINI_API_KEY=... in backend/.env (free key from aistudio.google.com) for the AI features
+# optional: OPENROUTER_API_KEY=... (or GEMINI_API_KEY=...) in backend/.env for Bazz and Read the cover
 python manage.py runserver        # http://127.0.0.1:8000  (admin at /admin)
 
 # frontend (new terminal)

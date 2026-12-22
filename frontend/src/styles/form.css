@@ -645,3 +645,17 @@ button.tag:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* "Read the cover" and "Scan barcode" next to the section title */
+.book-fill-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.book-fill-buttons .btn {
+  cursor: pointer;
+}
+.book-fill-buttons .is-busy {
+  cursor: progress;
+  opacity: 0.7;
+}

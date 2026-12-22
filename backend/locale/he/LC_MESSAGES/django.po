@@ -33,36 +33,6 @@ msgstr "באז חושב שהספר הזה יתאים לך."
 msgid "Here's what I found in the Market for you:"
 msgstr "הנה מה שמצאתי לך בשוק:"
 
-msgid "Something different: {genre} — a genre you haven't tried yet."
-msgstr "משהו אחר: {genre} — ז׳אנר שעוד לא ניסית."
-
-msgid "A fresh pick from the Market to start exploring."
-msgstr "בחירה טרייה מהשוק כדי להתחיל לגלות."
-
-msgid "It's on your wishlist — inside this bundle!"
-msgstr "הוא ברשימת המשאלות שלך — בתוך סדרת הספרים הזו!"
-
-msgid "It's on your wishlist!"
-msgstr "הוא ברשימת המשאלות שלך!"
-
-msgid "You wished for other books by {author}."
-msgstr "ביקשת ספרים אחרים של {author}."
-
-msgid "You like {genre} books."
-msgstr "ז׳אנר {genre} אהוב עליך."
-
-msgid "A {genre} book, like you asked."
-msgstr "ספר {genre}, כמו שביקשת."
-
-msgid "Here are some genres you haven't read yet:"
-msgstr "הנה כמה ז׳אנרים שעוד לא קראת:"
-
-msgid "Here are some {genres} books for you:"
-msgstr "הנה כמה ספרי {genres} בשבילך:"
-
-msgid "Based on your wishlist and favorite genres:"
-msgstr "לפי רשימת המשאלות והז׳אנרים האהובים שלך:"
-
 msgid ""
 "That's everything I found for you for now. Try other genres or another "
 "language!"
@@ -446,3 +416,18 @@ msgstr "רק לספר מרשימת המשאלות אפשר לבחור כמה ש�
 
 msgid "Choose each language once."
 msgstr "אפשר לבחור כל שפה פעם אחת."
+
+msgid "The photo is too big (max 10 MB)."
+msgstr "התמונה גדולה מדי (עד 10 MB)."
+
+msgid "No book cover could be read in this photo. Try a sharp photo of the front cover."
+msgstr "לא הצלחנו לקרוא כריכה של ספר בתמונה. כדאי לנסות תמונה חדה של הכריכה הקדמית."
+
+msgid "Reading a cover needs the AI, which isn't available right now. Scan the barcode or type the title."
+msgstr "קריאת כריכה צריכה את הבינה המלאכותית, והיא לא זמינה כרגע. אפשר לסרוק את הברקוד או להקליד את השם."
+
+msgid "Nothing like that is for sale right now. Try describing it differently."
+msgstr "אין כרגע ספר כזה למכירה. כדאי לנסות לתאר אותו אחרת."
+
+msgid "Bazz can't answer right now. Try again in a few minutes."
+msgstr "באז לא יכול לענות כרגע. אפשר לנסות שוב בעוד כמה דקות."

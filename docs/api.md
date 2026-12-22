@@ -57,7 +57,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 | GET / POST | `/api/profile/cities/` | Bearer | My pickup cities (max 5) / add one `{name, full_name, latitude, longitude}` |
 | DELETE | `/api/profile/cities/<id>/` | Bearer | Remove a pickup city |
 | GET | `/api/places/search/?q=haifa` | Bearer | Find a city on [OpenStreetMap](https://www.openstreetmap.org) (Nominatim) |
-| POST | `/api/agent/suggest/` | Bearer | AI book agent: `{mode: like\|new\|random, language: EN\|HE\|RU\|OTHER\|ANY, genres?: [ids] (like: one or more chosen genres), genre?: id (random only), exclude?: [ids]}` → up to 3 Market books + reasons |
+| POST | `/api/agent/suggest/` | Bearer | AI book agent: `{mode: like\|new\|random, language: EN\|HE\|RU\|OTHER\|ANY, genres?: [ids] (like: one or more chosen genres), genre?: id (random only), exclude?: [ids]}` → up to 3 Market books + reasons; 503 no AI (`random` needs none) |
 | GET | `/api/users/<id>/` | Bearer | Someone's public profile (name, join date, counts — no email) |
 | GET | `/api/users/<id>/listings/?library=SELL\|BUY&ordering=title` | Bearer | Their active Selling library / wishlist |
 | GET | `/api/market/` | Bearer | Book Market: all active listings for sale, 28 per page (see below) |
@@ -66,7 +66,8 @@ In development the base URL is `http://127.0.0.1:8000`.
 | DELETE | `/api/alerts/<id>/` | Bearer | Delete one of my alerts → `{unseen_count}` (404 if not mine) |
 | DELETE | `/api/alerts/` | Bearer | Delete all my alerts ("Clear all") → `{unseen_count}` |
 | GET | `/api/isbn/<isbn>/` | Bearer | Look up a scanned ISBN on [Open Library](https://openlibrary.org), [Google Books](https://books.google.com) as backup → title, author, suggested genres, cover |
-| GET | `/api/isbn/<isbn>/details/` | Bearer | A short "Details" text from the book's description (Gemini, or the description itself) |
+| POST | `/api/ai/read-cover/` | Bearer | Multipart `{image}`: the AI reads a front-cover photo → `{title, series, author, language, genre_ids, genre_names}`; 422 no cover read, 503 no AI |
+| POST | `/api/agent/ask/` | Bearer | Bazz's chat box: `{question, history?: [{from: me\|bazz, text}]}` → `{answer, suggestions: [{listing, reason}], market_query}`. Answers a question about the site, or finds up to 3 books described in plain words (`market_query` = the `/market` address with all of them, `""` if no more); 503 no AI |
 | GET | `/api/conversations/` | Bearer | My chats (newest first) with last message + unread count |
 | POST | `/api/conversations/` | Bearer | `{listing_id}` → message the seller (reuses the chat if it exists) |
 | GET | `/api/conversations/<id>/` | Participant | One chat |

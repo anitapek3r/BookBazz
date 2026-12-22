@@ -261,7 +261,6 @@ export default {
   "Type at least 2 letters.": "יש להקליד לפחות 2 אותיות.",
   "Type a city, e.g. Haifa": "למשל חיפה",
   "Finding…": "מחפשים…",
-  Find: "חיפוש",
   "No city found. Check the spelling.": "לא נמצאה עיר. כדאי לבדוק את האיות.",
   "City search © OpenStreetMap contributors": "חיפוש ערים © התורמים של OpenStreetMap",
 
@@ -288,10 +287,7 @@ export default {
   "Ask Bazz for help": "לבקש עזרה מבאז",
   "Bazz will pick and recommend you books from the market": "באז יבחר וימליץ לך על ספרים מהשוק",
   Bazz: "באז",
-  "Finds books for sale in the Market": "מוצא ספרים למכירה בשוק",
   "Close the chat": "סגירת הצ׳אט",
-  "Hi, I'm Bazz! I can find you a book that's for sale in the Market right now. What are you in the mood for?":
-    "היי, אני באז! אני יכול למצוא לך ספר שמוצע למכירה בשוק כרגע. למה מתחשק לך?",
   "Something I'll like": "משהו שאוהב",
   "Try a new genre": "לנסות ז׳אנר חדש",
   "Random books": "ספרים אקראיים",
@@ -309,9 +305,7 @@ export default {
   "Try again": "לנסות שוב",
   "Oops, something went wrong: {error}": "אופס, משהו השתבש: {error}",
   "bundle of {count}": "סדרה של {count} ספרים",
-  "Picked by Gemini AI from the Market": "נבחר מהשוק על ידי Gemini AI",
   "Picked at random from the Market": "נבחר באקראי מהשוק",
-  "Picked by Bazz's built-in matcher": "נבחר על ידי ההתאמה המובנית של באז",
 
   // ------------------------------------------------------------------ add / edit a book
   "Your profile": "הפרופיל שלך",
@@ -363,10 +357,6 @@ export default {
   "Put up for sale": "פרסום למכירה",
   "Filled in from the barcode: “{title}”. Check the details and add your own photos.":
     "מולא לפי הברקוד: “{title}”. כדאי לבדוק את הפרטים ולהוסיף תמונות משלך.",
-  "Writing the details from the book's description…": "כותבים את הפירוט מתוך תיאור הספר…",
-  "Written by AI from the book's description. Edit it as you like.":
-    "נכתב על ידי AI מתוך תיאור הספר. אפשר לערוך כרצונך.",
-  "Taken from the book's description. Edit it as you like.": "נלקח מתיאור הספר. אפשר לערוך כרצונך.",
   "“{name}” is bigger than {mb} MB.": "“{name}” גדול מ־{mb} MB.",
   "A listing can have at most {max} photos.": "אפשר להעלות עד {max} תמונות למודעה.",
   Background: "רקע",
@@ -556,4 +546,31 @@ export default {
   "The covers of wishlist books and the details found by barcode.":
     "הכריכות של ספרים ברשימת המשאלות והפרטים שנמצאים לפי ברקוד.",
   "Finds pickup cities and books for sale near a city.": "מציאת ערי איסוף וספרים למכירה ליד עיר.",
+  // AI helpers: read the cover, ask Bazz about the site, search in plain words (2026-12-21)
+  "Searching the Market": "מחפש בשוק",
+  Thinking: "חושב",
+  "Read from the cover: “{title}”. The photo was added too. Check what the AI filled in.":
+    "נקרא מהכריכה: “{title}”. גם התמונה נוספה. כדאי לבדוק מה הבינה המלאכותית מילאה.",
+  "Read from the cover: “{title}”. Check what the AI filled in.":
+    "נקרא מהכריכה: “{title}”. כדאי לבדוק מה הבינה המלאכותית מילאה.",
+  "Couldn't read the cover.": "לא הצלחנו לקרוא את הכריכה.",
+  "Reading the cover…": "קוראים את הכריכה…",
+  "Read the cover": "קריאת הכריכה",
+  "{min} to {max}": "{min} עד {max}",
+  "from {min}": "מ־{min}",
+  "up to {max}": "עד {max}",
+  "Stop filtering by price": "הסרת הסינון לפי מחיר",
+  "Books for sale that fit your taste, in the genres you choose.": "ספרים למכירה שמתאימים לטעם שלך, בז׳אנרים שבוחרים.",
+  "Books from a genre you haven't read yet that may still suit you.": "ספרים מז׳אנר שעוד לא קראת, שעשויים להתאים לך.",
+  "Three books for sale picked at random, from any genre or one you choose.":
+    "שלושה ספרים למכירה שנבחרים באקראי, מכל ז׳אנר או מז׳אנר שבוחרים.",
+  "Write to Bazz": "כתיבה ל־Bazz",
+  "Hi, I'm Bazz! Press a button and I'll find you a book that's for sale in the Market right now, or write to me: describe a book, or ask about the site.":
+    "היי, אני Bazz! בלחיצה על כפתור אמצא ספר שמוצע עכשיו למכירה בשוק, ואפשר גם לכתוב לי: לתאר ספר שמחפשים, או לשאול על האתר.",
+  "Or write, e.g. a fantasy book in Hebrew up to 50 ₪": "או לכתוב, למשל: ספר פנטזיה בעברית עד 50 ₪",
+  "See all of them in the Market": "לכל הספרים האלה בשוק",
+  Find: "חיפוש",
+  "AI helper: finds books and answers questions about the site": "עוזר AI: מוצא ספרים ועונה על שאלות על האתר",
+  "Picked by AI from the Market": "נבחר מהשוק על ידי בינה מלאכותית",
+  "Chat with Bazz": "צ׳אט עם באז",
 };

@@ -66,11 +66,7 @@ export default function ListingForm() {
   const [loading, setLoading] = useState(editing);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState("");
-  const [detailsNote, setDetailsNote] = useState("");
-  const formRef = useRef(form); // latest form, read by the async ISBN-details callback
-  useEffect(() => {
-    formRef.current = form;
-  }, [form]);
+  const [reading, setReading] = useState(false); // "Read the cover": waiting for the AI
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -140,27 +136,45 @@ export default function ListingForm() {
     setNotice(
       t("Filled in from the barcode: “{title}”. Check the details and add your own photos.", { title: book.title }),
     );
-    // Then ask for a short "Details" text written from the book's description (AI if available).
-    setDetailsNote(t("Writing the details from the book's description…"));
-    api
-      .get(`/isbn/${book.isbn}/details/`)
-      .then(({ data }) => {
-        if (!data.details) {
-          setDetailsNote("");
-          return;
-        }
-        if (formRef.current.details.trim()) {
-          setDetailsNote(""); // never overwrite what the user already wrote
-          return;
-        }
-        setForm((f) => ({ ...f, details: data.details }));
-        setDetailsNote(
-          data.source === "gemini"
-            ? t("Written by AI from the book's description. Edit it as you like.")
-            : t("Taken from the book's description. Edit it as you like."),
-        );
-      })
-      .catch(() => setDetailsNote(""));
+  }
+
+  // "Read the cover": the AI reads the title, author, language and genres from a photo of the front cover. The photo
+  // also becomes the listing's first photo if it has none yet.
+  async function readCover(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    setNotice("");
+    setReading(true);
+    try {
+      const data = new FormData();
+      data.append("image", file);
+      const { data: book } = await api.post("/ai/read-cover/", data);
+      setForm((f) => ({
+        ...f,
+        title: f.is_bundle ? book.series || book.title : book.title,
+        author: book.author || f.author,
+        language: book.language || f.language,
+        genres: book.genre_ids.length ? book.genre_ids : f.genres,
+      }));
+      const addIt = !editing && photoCount === 0 && file.size <= MAX_MB * 1024 * 1024;
+      if (addIt) {
+        setNewPhotos((p) => [...p, newPhoto(file)]);
+        getBackgroundsReady([file]);
+      }
+      setNotice(
+        addIt
+          ? t("Read from the cover: “{title}”. The photo was added too. Check what the AI filled in.", {
+              title: book.title,
+            })
+          : t("Read from the cover: “{title}”. Check what the AI filled in.", { title: book.title }),
+      );
+    } catch (err) {
+      setError(errorMessage(err, t("Couldn't read the cover.")));
+    } finally {
+      setReading(false);
+    }
   }
 
   // ---------------------------------------------------------------- bundle books
@@ -473,10 +487,18 @@ export default function ListingForm() {
         <section className="panel form-section">
           <div className="section-head">
             <h2>{form.is_bundle ? t("The series") : t("The book")}</h2>
-            {!form.is_bundle && !wishlist && (
-              <button type="button" className="btn btn-small" onClick={() => setScannerOpen(true)}>
-                {t("Scan barcode")}
-              </button>
+            {!wishlist && (
+              <div className="book-fill-buttons">
+                <label className={`btn btn-small${reading ? " is-busy" : ""}`} aria-disabled={reading}>
+                  {reading ? t("Reading the cover…") : t("Read the cover")}
+                  <input type="file" accept="image/*" onChange={readCover} disabled={reading} hidden />
+                </label>
+                {!form.is_bundle && (
+                  <button type="button" className="btn btn-small" onClick={() => setScannerOpen(true)}>
+                    {t("Scan barcode")}
+                  </button>
+                )}
+              </div>
             )}
           </div>
 
@@ -621,13 +643,7 @@ export default function ListingForm() {
                 }
                 value={form.details}
                 onChange={onField}
-                aria-describedby={detailsNote ? "details-note" : undefined}
               />
-              {detailsNote && (
-                <p id="details-note" className="field-hint">
-                  {detailsNote}
-                </p>
-              )}
             </div>
           )}
         </section>

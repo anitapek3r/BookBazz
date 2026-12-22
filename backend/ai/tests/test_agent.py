@@ -1,6 +1,6 @@
 """
 The AI book agent. Gemini is faked: each test scripts its replies and records what we sent,
-so the agent loop, the safety checks on its picks and every fallback are tested without a key or internet.
+so the agent loop, the safety checks on its picks and every failure are tested without a key or internet.
 """
 
 import json
@@ -97,43 +97,7 @@ def run_with(replies, user, mode="like", language="EN"):
     return res, fake
 
 
-# ------------------------------------------------------------------ built-in (no key)
-
-
-def test_builtin_like_uses_wishlist_and_bundles(reader, seller):
-    make(reader, "The Two Towers", library="BUY")
-    lotr = make(seller, "The Lord of the Rings", bundle=["The Fellowship of the Ring", "The Two Towers"])
-    make(seller, "Random cookbook", genres=("Cooking",), author="A Chef")
-    res = client_for(reader).post(URL, {"mode": "like", "language": "EN"}, format="json")
-    assert res.status_code == 200
-    assert res.data["source"] == "builtin" and res.data["ai_enabled"] is False
-    picks = res.data["suggestions"]
-    assert picks[0]["listing"]["id"] == lotr.id
-    assert "inside this bundle" in picks[0]["reason"]
-    assert all(p["listing"]["title"] != "Random cookbook" for p in picks)  # no genre or wishlist link
-
-
-def test_builtin_respects_language_own_books_and_bought(reader, seller):
-    make(reader, "Wanted", library="BUY")
-    make(seller, "Wanted", language="HE")  # wrong language
-    make(reader, "Wanted")  # my own listing
-    services.close_listing(make(reader, "Already read", library="BUY"), Decimal("10"))
-    make(seller, "Already read")  # I bought it already
-    res = client_for(reader).post(URL, {"mode": "like", "language": "EN"}, format="json")
-    assert res.data["suggestions"] == []
-    assert "couldn't find" in res.data["message"]
-    # with "any language" the Hebrew copy is fine
-    res = client_for(reader).post(URL, {"mode": "like", "language": "ANY"}, format="json")
-    assert [p["listing"]["language"] for p in res.data["suggestions"]] == ["HE"]
-
-
-def test_builtin_new_genre_skips_known_genres(reader, seller):
-    make(reader, "Some fantasy", library="BUY", genres=("Fantasy",))
-    make(seller, "More fantasy", genres=("Fantasy",))
-    poetry = make(seller, "Poems", genres=("Poetry",))
-    res = client_for(reader).post(URL, {"mode": "new", "language": "EN"}, format="json")
-    assert [p["listing"]["id"] for p in res.data["suggestions"]] == [poetry.id]
-    assert "Poetry" in res.data["suggestions"][0]["reason"]
+# ------------------------------------------------------------------ requests
 
 
 @pytest.mark.parametrize("body", [{"mode": "x", "language": "EN"}, {"mode": "like", "language": "FR"}, {}])
@@ -172,7 +136,7 @@ def test_gemini_agent_searches_then_recommends_only_real_listings(ai_key, reader
     ]
     res, fake = run_with(replies, reader)
     assert res.status_code == 200
-    assert res.data["source"] == "gemini"
+    assert res.data["source"] == "ai"
     assert res.data["message"] == "Two fantasy picks!"
     assert [(s["listing"]["id"], s["reason"]) for s in res.data["suggestions"]] == [
         (mistborn.id, "It's on your wishlist."),
@@ -200,7 +164,7 @@ def test_gemini_must_recommend_after_max_searches(ai_key, reader, seller):
     ]
     replies[0] = call("search_market", text="Dune")
     res, fake = run_with(replies, reader, language="ANY")
-    assert res.data["source"] == "gemini"
+    assert res.data["source"] == "ai"
     last = fake.requests[-1]["toolConfig"]["functionCallingConfig"]
     assert last["allowedFunctionNames"] == ["recommend"]
 
@@ -224,28 +188,31 @@ def test_gemini_new_mode_drops_known_genres(ai_key, reader, seller):
     assert [s["listing"]["id"] for s in res.data["suggestions"]] == [fresh.id]
 
 
-def test_quota_used_up_falls_back_to_builtin(ai_key, reader, seller):
-    make(reader, "Dune", library="BUY")
-    dune = make(seller, "Dune")
-    quota = urllib.error.HTTPError(URL, 429, "Too Many Requests", {}, None)
-    res, _ = run_with([quota], reader)
-    assert res.status_code == 200
-    assert res.data["source"] == "builtin" and res.data["ai_enabled"] is True
-    assert res.data["suggestions"][0]["listing"]["id"] == dune.id
+@pytest.mark.parametrize(
+    "reply",
+    [
+        urllib.error.HTTPError(URL, 429, "Too Many Requests", {}, None),
+        {"role": "model", "parts": [{"text": "You should read Dune!"}]},  # didn't use the tools
+    ],
+)
+def test_ai_problem_is_503(ai_key, reader, reply):
+    res, _ = run_with([reply], reader)
+    assert res.status_code == 503 and "Bazz can't answer" in res.data["detail"]
 
 
-def test_only_invented_picks_falls_back_to_builtin(ai_key, reader, seller):
-    make(reader, "Dune", library="BUY")
+@pytest.mark.parametrize("mode", ["like", "new"])
+def test_without_a_key_only_random_works(reader, mode):
+    client = client_for(reader)
+    assert client.post(URL, {"mode": mode, "language": "EN"}, format="json").status_code == 503
+    assert client.post(URL, {"mode": "random", "language": "EN"}, format="json").status_code == 200
+
+
+def test_invented_picks_are_dropped(ai_key, reader, seller):
     make(seller, "Dune")
-    res, _ = run_with([call("recommend", message="Trust me", picks=[{"listing_id": 4242, "reason": "?"}])], reader)
-    assert res.data["source"] == "builtin"
-
-
-def test_plain_text_answer_falls_back(ai_key, reader, seller):
-    make(reader, "Dune", library="BUY")
-    make(seller, "Dune")
-    res, _ = run_with([{"role": "model", "parts": [{"text": "You should read Dune!"}]}], reader)
-    assert res.data["source"] == "builtin"
+    picks = [{"listing_id": 4242, "reason": "?"}]
+    res, _ = run_with([call("recommend", message="Trust me", picks=picks)], reader)
+    assert res.data["suggestions"] == []
+    assert res.data["message"] == "I couldn't find a matching book in English in the Market right now."
 
 
 def test_gemini_disabled_without_key(settings):
@@ -255,17 +222,14 @@ def test_gemini_disabled_without_key(settings):
         gemini.generate([{"role": "user", "parts": [{"text": "hi"}]}])
 
 
-def test_show_me_more_skips_books_already_shown(reader, seller):
-    make(reader, "Liked", library="BUY", genres=("Fantasy",))
-    books = [make(seller, f"Fantasy {i}") for i in range(5)]
-    client = client_for(reader)
-    first = client.post(URL, {"mode": "like", "language": "EN"}, format="json").data["suggestions"]
-    shown = [s["listing"]["id"] for s in first]
-    assert len(shown) == 3
-    more = client.post(URL, {"mode": "like", "language": "EN", "exclude": shown}, format="json").data
-    assert {s["listing"]["id"] for s in more["suggestions"]} == {b.id for b in books} - set(shown)
-    done = client.post(URL, {"mode": "like", "language": "EN", "exclude": [b.id for b in books]}, format="json").data
-    assert done["suggestions"] == [] and "everything" in done["message"]
+def test_show_me_more_skips_books_already_shown(ai_key, reader, seller):
+    shown, fresh = make(seller, "Shown"), make(seller, "Fresh")
+    picks = [{"listing_id": shown.id, "reason": "again"}, {"listing_id": fresh.id, "reason": "new"}]
+    fake = FakeGemini([call("search_market"), call("recommend", message="More!", picks=picks)])
+    with mock.patch("ai.gemini.urllib.request.urlopen", fake):
+        body = {"mode": "like", "language": "EN", "exclude": [shown.id]}
+        res = client_for(reader).post(URL, body, format="json")
+    assert [s["listing"]["id"] for s in res.data["suggestions"]] == [fresh.id]
 
 
 # ------------------------------------------------------------------ random books
@@ -323,40 +287,6 @@ def genre_ids(*names):
     return list(Genre.objects.filter(name__in=names).values_list("id", flat=True))
 
 
-def test_builtin_like_only_returns_the_chosen_genres(reader, seller):
-    make(reader, "Wished thriller", library="BUY", genres=("Mystery & Thriller",))
-    make(seller, "Wished thriller", genres=("Mystery & Thriller",))  # on the wishlist, but not a chosen genre
-    poems = make(seller, "Poems", genres=("Poetry",), author="A Poet")
-    cosy = make(seller, "Cosy fantasy", genres=("Fantasy", "Romance"), author="A Storyteller")
-    body = {"mode": "like", "language": "EN", "genres": genre_ids("Poetry", "Fantasy")}
-    res = client_for(reader).post(URL, body, format="json")
-    assert res.status_code == 200
-    assert {s["listing"]["id"] for s in res.data["suggestions"]} == {poems.id, cosy.id}
-    reasons = {s["listing"]["id"]: s["reason"] for s in res.data["suggestions"]}
-    assert reasons[poems.id] == "A Poetry book, like you asked."
-    assert reasons[cosy.id] == "A Fantasy book, like you asked."
-    assert res.data["message"] == "Here are some Fantasy and Poetry books for you:"
-
-
-def test_builtin_like_ranks_taste_first_within_the_chosen_genres(reader, seller):
-    make(reader, "Mistborn", library="BUY", genres=("Fantasy",))
-    other = make(seller, "Some fantasy", genres=("Fantasy",))
-    wished = make(seller, "Mistborn", genres=("Fantasy",))
-    res = client_for(reader).post(
-        URL, {"mode": "like", "language": "EN", "genres": genre_ids("Fantasy")}, format="json"
-    )
-    assert [s["listing"]["id"] for s in res.data["suggestions"]] == [wished.id, other.id]
-
-
-def test_like_with_genres_and_nothing_found(reader, seller):
-    make(seller, "Poems", genres=("Poetry",))
-    res = client_for(reader).post(
-        URL, {"mode": "like", "language": "EN", "genres": genre_ids("Cooking")}, format="json"
-    )
-    assert res.data["suggestions"] == []
-    assert res.data["message"] == "I couldn't find a matching Cooking book in English in the Market right now."
-
-
 def test_gemini_like_is_limited_to_the_chosen_genres(ai_key, reader, seller):
     poems = make(seller, "Poems", genres=("Poetry",))
     thriller = make(seller, "Thriller", genres=("Mystery & Thriller",))
@@ -377,21 +307,13 @@ def test_gemini_like_is_limited_to_the_chosen_genres(ai_key, reader, seller):
         res = client_for(reader).post(
             URL, {"mode": "like", "language": "EN", "genres": genre_ids("Poetry")}, format="json"
         )
-    assert res.data["source"] == "gemini"
+    assert res.data["source"] == "ai"
     assert [s["listing"]["id"] for s in res.data["suggestions"]] == [poems.id]
     request = json.loads(fake.requests[0]["contents"][0]["parts"][0]["text"].split("\n", 1)[1])
     assert request["chosen_genres"] == ["Poetry"] and request["available_genres"] == ["Poetry"]
     first_search = fake.requests[1]["contents"][2]["parts"][0]["functionResponse"]["response"]["results"]
     second_search = fake.requests[2]["contents"][4]["parts"][0]["functionResponse"]["response"]["results"]
     assert first_search == [] and [r["listing_id"] for r in second_search] == [poems.id]
-
-
-def test_genres_only_count_for_like(reader, seller):
-    make(reader, "Some fantasy", library="BUY", genres=("Fantasy",))
-    poems = make(seller, "Poems", genres=("Poetry",))
-    # "new" ignores genres: it looks for genres the reader hasn't read
-    res = client_for(reader).post(URL, {"mode": "new", "language": "EN", "genres": genre_ids("Fantasy")}, format="json")
-    assert [s["listing"]["id"] for s in res.data["suggestions"]] == [poems.id]
 
 
 def test_unknown_genre_id_is_400(reader):

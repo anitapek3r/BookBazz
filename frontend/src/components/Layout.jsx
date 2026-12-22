@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useRealtimeState } from "../realtime/RealtimeContext";
 import AlertsBell from "./AlertsBell";
+import BazzPet from "./BazzPet";
 import Footer from "./Footer";
 import { GenderQuestion } from "./GenderSetting";
 import LanguageSwitch from "./LanguageSwitch";
@@ -61,6 +62,7 @@ export default function Layout() {
         <Outlet />
       </main>
       {!inChat && <Footer />}
+      <BazzPet />
       <GenderQuestion />
     </div>
   );

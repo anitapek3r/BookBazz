@@ -18,3 +18,10 @@ def no_real_cover_lookups(monkeypatch):
     from books import covers
 
     monkeypatch.setattr(covers, "_search_cover_id", lambda params: None)
+
+
+@pytest.fixture(autouse=True)
+def no_real_ai(settings):
+    """The keys in backend/.env are never used by tests (a test that needs the AI sets a fake key)."""
+    settings.OPENROUTER_API_KEY = ""
+    settings.GEMINI_API_KEY = ""

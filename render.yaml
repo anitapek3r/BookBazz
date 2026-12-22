@@ -36,7 +36,9 @@ services:
         sync: false
       - key: CLOUDINARY_URL # cloudinary://<api key>:<api secret>@<cloud name>
         sync: false
-      - key: GEMINI_API_KEY # optional — leave empty to use the built-in recommender
+      - key: OPENROUTER_API_KEY # the AI behind Bazz (openrouter.ai, paid from prepaid credits)
+        sync: false
+      - key: GEMINI_API_KEY # optional: used only when OPENROUTER_API_KEY is empty (free tier)
         sync: false
       - key: REDIS_URL
         fromService:

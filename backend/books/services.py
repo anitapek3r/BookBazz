@@ -24,7 +24,7 @@ def _refuse_hidden_and_drafts(listing: Listing) -> None:
     if listing.status == Listing.Status.HIDDEN:
         raise ListingStateError(_("A moderator removed this listing. You can only delete it."))
     if listing.status == Listing.Status.DRAFT:  # it has no photo and no price, so it can't be for sale
-        raise ListingStateError(_("This book is a draft. For now you can only delete it."))
+        raise ListingStateError(_("This book is a draft. Finish it and publish it first."))
 
 
 @transaction.atomic

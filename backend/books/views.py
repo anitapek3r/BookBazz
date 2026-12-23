@@ -76,6 +76,7 @@ class ListingViewSet(viewsets.ModelViewSet):
     /api/listings/<id>/close/   POST {final_price} = mark Sold (Selling) / Bought (Buying)
     /api/listings/<id>/reopen/  POST = undo Sold/Bought
     /api/listings/drafts/       POST {books: [{title, author, language}]} = save books from a shelf photo as drafts
+    /api/listings/<id>/publish/ POST = save a draft's form and put it up for sale
     """
 
     serializer_class = ListingSerializer
@@ -83,6 +84,11 @@ class ListingViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_serializer(self, *args, **kwargs):
+        if self.action == "partial_update" and args and args[0].status == Listing.Status.DRAFT:
+            return drafts.DraftEditSerializer(*args, context=self.get_serializer_context(), **kwargs)
+        return super().get_serializer(*args, **kwargs)
 
     def base_queryset(self):
         return Listing.objects.select_related("owner").prefetch_related(
@@ -145,6 +151,15 @@ class ListingViewSet(viewsets.ModelViewSet):
         except drafts.TooManyDrafts as e:
             raise ValidationError({"detail": str(e)}) from e
         return Response({"created": len(created)}, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"])
+    def publish(self, request, pk=None):
+        listing = self._owned()
+        try:
+            drafts.publish(request.user, listing.pk, request.data, self.get_serializer_context())
+        except services.ListingStateError as e:
+            raise ValidationError({"detail": str(e)}) from e
+        return Response(self.get_serializer(self.get_object()).data)
 
     # ------------------------------------------------------------------ sold / bought
 

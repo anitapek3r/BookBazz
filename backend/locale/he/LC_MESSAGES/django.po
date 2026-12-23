@@ -465,8 +465,26 @@ msgstr "אי אפשר לחסום את עצמך."
 msgid "This is no longer here to report."
 msgstr "הפריט הזה כבר לא נמצא כאן ואי אפשר לדווח עליו."
 
-msgid "This book is a draft. For now you can only delete it."
-msgstr "הספר הזה הוא טיוטה. כרגע אפשר רק למחוק אותו."
+msgid "This book is a draft. Finish it and publish it first."
+msgstr "הספר הזה הוא טיוטה. קודם צריך להשלים ולפרסם אותו."
+
+msgid "Enter the author."
+msgstr "חסר שם הסופר."
+
+msgid "Choose the condition of your copy."
+msgstr "חסר מצב הספר."
+
+msgid "Choose the language."
+msgstr "חסרה השפה."
+
+msgid "Enter a price."
+msgstr "חסר מחיר."
+
+msgid "Add at least one photo of your copy."
+msgstr "חסרה לפחות תמונה אחת של הספר."
+
+msgid "This book isn't a draft any more."
+msgstr "הספר הזה כבר לא טיוטה."
 
 msgid "You can have at most {max} drafts. Delete some you don't need first."
 msgstr "אפשר לשמור עד {max} טיוטות. כדאי למחוק קודם טיוטות מיותרות."

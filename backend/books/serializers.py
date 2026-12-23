@@ -204,8 +204,6 @@ class ListingSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         creating = self.instance is None
-        if not creating and self.instance.status == Listing.Status.DRAFT:
-            raise serializers.ValidationError(_("This book is a draft. For now you can only delete it."))
         library = attrs.get("library", getattr(self.instance, "library", None))
         if library == Listing.Library.SELL:
             # A book for sale needs a condition and a price; a wishlist book doesn't (and gets no Open Library cover).

@@ -113,7 +113,9 @@ class Listing(models.Model):
 
     @property
     def min_photos(self) -> int:
-        return MIN_PHOTOS if self.library == self.Library.SELL else 0
+        """A book for sale keeps at least one photo. The wishlist and drafts can have none."""
+        for_sale = self.library == self.Library.SELL and self.status != self.Status.DRAFT
+        return MIN_PHOTOS if for_sale else 0
 
     def cover_image(self, request=None):
         """First photo (absolute URL if a request is given), else the Open Library cover, else None."""

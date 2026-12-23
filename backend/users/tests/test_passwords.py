@@ -93,6 +93,14 @@ def test_a_link_opens_only_its_own_account(user):
     assert reset(f"{other.pk}.{token}").status_code == 400
 
 
+def test_a_space_copied_along_with_the_new_password_does_not_lock_you_out(user):
+    """Signing up and logging in drop spaces around the password, so choosing a new one must too."""
+    forgot()
+    assert reset(emailed_key(), f" {NEW} ").status_code == 204
+    assert login(NEW).status_code == 200
+    assert login(f"{NEW} ").status_code == 200
+
+
 def test_a_weak_password_is_refused_and_the_link_still_works(user):
     forgot()
     res = reset(emailed_key(), "123")

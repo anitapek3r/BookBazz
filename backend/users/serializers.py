@@ -112,7 +112,7 @@ class ResetPasswordSerializer(serializers.Serializer):
     """{key, password}: `key` is what comes after "#" in the emailed link."""
 
     key = serializers.CharField(allow_blank=True)
-    password = serializers.CharField(trim_whitespace=False)
+    password = serializers.CharField()  # drops spaces around it, like sign-up and login
 
     def validate(self, attrs):
         user = passwords.user_from_key(attrs["key"])

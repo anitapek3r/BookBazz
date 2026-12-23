@@ -892,7 +892,7 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 19** — **Photo of a shelf, turn 3** (4.7): edit and publish drafts one after the other, `POST /publish/`,
   `tests/draft.test.jsx`. 437 tests + 82 frontend. Measured (`docs/spiral/turn-3.md`, section 8):
   5 books in 2:40 from pressing Add a bookshelf, 3:05 by hand, no mistakes; the target of two thirds was missed.
-- [x] **Step 20** — **Profile picture** (4.2): `users/pictures.py`, `PictureEditor.jsx`, `ProfilePicture.jsx`. 478 tests + 96 frontend.
+- [x] **Step 20** — **Profile picture** (4.2): `users/pictures.py`, `PictureEditor.jsx`, `ProfilePicture.jsx`. 479 tests + 96 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

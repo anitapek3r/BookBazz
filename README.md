@@ -158,7 +158,7 @@ demo readers have no real addresses, so try it with an account you sign up yours
 
 ```powershell
 cd backend
-pytest                 # 478 tests: auth, listings, market, stats, every TRADE step, chat, forgot password, profile picture, block and report, AI agent, both languages
+pytest                 # 479 tests: auth, listings, market, stats, every TRADE step, chat, forgot password, profile picture, block and report, AI agent, both languages
 ruff check .           # lint
 black .                # format
 

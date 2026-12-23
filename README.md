@@ -25,6 +25,7 @@ API: https://bookbazz-api.onrender.com/api/health/
 - **Libraries** — a Selling Library (photos, condition, price, optional details) and a wishlist (title, author,
   genres, language + a cover you pick from Open Library). Sort A–Z by title or author, mark books **Sold** / **Bought**
   with the final price, undo it.
+- **Forgot password** — an email with a link that works once, for an hour. A new password logs out every other device.
 - **ISBN scanner** — scan a barcode with the camera (or upload a photo / type the number) to fill in the book.
 - **Bundles** — a whole series as one listing; search and TRADE also find the books inside it.
 - **Book Market** — every book for sale, 28 per page; search by title, series or author (capitals, accents and
@@ -147,16 +148,21 @@ everything else works and Bazz says he can't answer right now. Use one of these 
 - **Google Gemini's free tier**: [aistudio.google.com](https://aistudio.google.com) → **Get API key** →
   `GEMINI_API_KEY=your-key`. Used only when there is no OpenRouter key.
 
+### Forgot password on your computer
+
+No email service is needed: the link to choose a new password is printed in the terminal where the backend runs. The
+demo readers have no real addresses, so try it with an account you sign up yourself.
+
 ### Tests and code quality
 
 ```powershell
 cd backend
-pytest                 # 437 tests: auth, listings, market, stats, every TRADE step, chat, block and report, AI agent, both languages
+pytest                 # 463 tests: auth, listings, market, stats, every TRADE step, chat, forgot password, block and report, AI agent, both languages
 ruff check .           # lint
 black .                # format
 
 cd ..\frontend
-npm test               # 82 tests: log in / sign up, add a book, trade, chat, block and report, photo of a shelf, drafts
+npm test               # 89 tests: log in / sign up, forgot password, add a book, trade, chat, block and report, photo of a shelf, drafts
 npm run lint           # every text has a Hebrew translation (npm run i18n:check), then ESLint
 npm run format         # Prettier
 ```
@@ -176,19 +182,23 @@ Python 3.12 and 3.14 — and the badge at the top shows the result.
 ## Deploy (Render, free)
 
 Everything runs on free plans with no credit card: **Render** (API, website, Redis), **Neon** (PostgreSQL — Render's
-free database is deleted after 30 days, Neon's never expires) and **Cloudinary** (photos — a free Render server
-forgets its files on every restart). The whole setup is described in [`render.yaml`](render.yaml).
+free database is deleted after 30 days, Neon's never expires), **Cloudinary** (photos — a free Render server
+forgets its files on every restart) and **Brevo** (emails). The whole setup is described in [`render.yaml`](render.yaml).
 
 1. **Database — [neon.com](https://neon.com)**: sign up (GitHub works) → create a project named `bookbazz`,
    region **AWS Europe Central (Frankfurt)** → **Connect** → copy the connection string
    (`postgresql://…neon.tech/neondb?sslmode=require`).
 2. **Photos — [cloudinary.com](https://cloudinary.com)**: sign up (free plan) → Dashboard → **API Keys** → copy the
    **API environment variable**: everything after `CLOUDINARY_URL=`, i.e. `cloudinary://<key>:<secret>@<cloud name>`.
-3. **Render — [render.com](https://render.com)**: sign up with GitHub → **New → Blueprint** → choose this repository.
+3. **Emails — [brevo.com](https://www.brevo.com)** (optional, for "Forgot your password?"): sign up (free plan, 300 emails
+   a day) → verify your address under **Senders** → **SMTP & API** → **SMTP** → create a key.
+4. **Render — [render.com](https://render.com)**: sign up with GitHub → **New → Blueprint** → choose this repository.
    Render reads `render.yaml` and asks for these values:
    - `DATABASE_URL` = the Neon connection string
    - `CLOUDINARY_URL` = the Cloudinary value
    - `OPENROUTER_API_KEY` and/or `GEMINI_API_KEY` = the AI key for Bazz, or leave them empty
+   - `EMAIL_HOST_USER` = the login on Brevo's SMTP page, `EMAIL_HOST_PASSWORD` = the SMTP key, `EMAIL_FROM` = the verified
+     address, or leave all three empty (the page then says that emails can't be sent)
 
    → **Apply**. The first deploy takes about 5–10 minutes. Then open the **bookbazz** static site's URL.
 

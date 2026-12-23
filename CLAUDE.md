@@ -39,6 +39,7 @@ Original spec: `docs/BookBazzInfo.txt`.
 | Frontend | **React + Vite** (JavaScript), `react-router-dom`, `axios` |
 | Barcode scanner | `html5-qrcode` (camera, EAN-13) → ISBN → backend `/api/isbn/` → **Open Library Books API** (`/api/books?bibkeys=ISBN:…&jscmd=data`), **Google Books API** as backup |
 | AI | **OpenRouter** (`OPENROUTER_API_KEY`, paid from prepaid credits, model `OPENROUTER_MODEL`, default `anthropic/claude-haiku-5.5`; the shelf reader: `OPENROUTER_SHELF_MODEL`, `anthropic/claude-sonnet-5.6`), else **Google Gemini API** free tier (`GEMINI_API_KEY`, `GEMINI_MODEL`); REST with the stdlib only, no SDK: tool-calling **book agent**, **site questions** and **books described in plain words** (Bazz), **read a cover photo**. Only the AI answers: without it Bazz says he can't answer right now (503) |
+| Emails | **Brevo** free plan (300 a day) over SMTP, only for "Forgot your password?"; printed in the terminal in dev |
 | Maps (free) | **OpenStreetMap Nominatim** city search (pickup cities), proxied + cached by the backend, ≤1 req/s |
 | Tests | `pytest` + `pytest-django` (backend), Vitest + Testing Library (frontend, `npm test`) |
 | Lint/format | `ruff` + `black` (Python), ESLint + Prettier (JS) |
@@ -79,7 +80,7 @@ bookbazz/
 │   ├── .env.example
 │   ├── config/               # Django project: settings, urls, asgi, wsgi; storage.py (Cloudinary),
 │   │                         # websocket.py (which sites may open the chat socket)
-│   ├── users/                # custom User, register/login/me, profile stats
+│   ├── users/                # custom User, register/login/me, forgotten passwords, profile stats
 │   ├── books/                # demo_books.py + demo_photos/ = the demo's 62 real books; Listing, Photo, BundleItem, Genre, WishlistAlert; libraries + market;
 │   │                         # text.py (search keys), alerts.py (wishlist alerts)
 │   ├── safety/               # Block, Report; blocking, reporting, the moderators' screen in /admin/
@@ -110,6 +111,12 @@ bookbazz/
 - **Try the demo** (owner, 2026-12-17): button under Log in → `POST /api/auth/demo/` logs in as
   `settings.DEMO_LOGIN_EMAIL` (default Noa; `""` hides the button; the page asks `GET /api/auth/demo/` on load, which
   also wakes the server). No password in the frontend. Only POST is throttled (20/min per IP).
+- **Forgot password** (owner, 2026-12-23): link under Log in → `/forgot-password` → email → `/reset-password#<user id>.<token>`
+  (`pages/Passwords.jsx`, `users/passwords.py`). Django's own reset token: works once, 1 hour. The answer is always the same,
+  so nobody learns who has an account; no email to demo readers (their addresses don't exist). A new password logs out
+  every device: login tokens carry a fingerprint of the password (`CHECK_REVOKE_TOKEN`; the refresh endpoint and the chat
+  socket check it too). Sent by **Brevo** (SMTP, port 2525 because Render free blocks 587) once `EMAIL_HOST_USER`,
+  `EMAIL_HOST_PASSWORD` and `EMAIL_FROM` are set on Render, otherwise 503; locally the link is printed in the terminal.
 - **"Waking up the server…"** (`components/ServerWaking.jsx`): `api/client.js` shows it when a request waits > 3.5 s
   and the server hasn't answered anything for 14 min (Render free sleeps after 15) — a slow Gemini answer from an
   awake server doesn't trigger it.
@@ -394,6 +401,8 @@ POST /api/auth/register/          {email, display_name, gender: M|F, password}
 POST /api/auth/login/             {email, password} -> {access, refresh}
 POST /api/auth/refresh/           {refresh} -> {access}
 GET  /api/auth/me/                PATCH {display_name?, gender?}
+POST /api/auth/password/forgot/   {email} -> 204 always (503 = no email service)
+POST /api/auth/password/reset/    {key, password} -> 204
 GET  /api/auth/demo/              {available}     POST -> {access, refresh, user} of the demo reader
 ```
 Profile & libraries
@@ -866,11 +875,7 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at
   https://bookbazz.onrender.com (API https://bookbazz-api.onrender.com). First deploy failed: CLOUDINARY_URL still had
   Cloudinary's `<your_api_key>` placeholders → seed_demo's photo upload was refused; fixed in Render's Environment tab.
-- [ ] **Step 15** (planned) — **Forgot password**: "Forgot your password?" on the login page → an email with
-  a link that works once and expires → choose a new password. Never says whether an email has an account. Needs an email
-  service (e.g. Brevo's free plan; the owner opens the account, its login goes in Render's settings).
-  A first version was already built on the branch `real-site` (`docs/real-site-roadmap.md` there); bring it over with its
-  tests, Hebrew texts and docs.
+- [x] **Step 15** — **Forgot password** (4.1): `users/passwords.py`, `pages/Passwords.jsx`, tests in both. 463 tests + 89 frontend.
 - [x] **Step 16** — **Block and report** (4.10): `safety` app, `components/Safety.jsx`, `tests/safety.test.jsx`. 357 tests.
 - [x] **Step 17** — **Photo of a shelf, turn 1** (4.7): `ai/shelf.py`, `ShelfReader.jsx`, `tests/shelf.test.jsx`. 378 tests + 55 frontend.
 - [x] **Step 18** — **Photo of a shelf, turn 2** (4.7): drafts (`books/drafts.py`, migration 0012), `ShelfList.jsx`, the

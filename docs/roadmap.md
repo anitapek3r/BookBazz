@@ -29,7 +29,7 @@ What each turn taught us is in section 8 of its file.
 
 ## Now: stage 7, accounts
 
-- [ ] **Forgot password**: an email with a link that works once. Needs an email service.
+- [x] **Forgot password**: an email with a link that works once, for an hour.
 - [ ] **Profile picture**: upload, change or remove it.
 
 ## Last: stage 8, before handing in

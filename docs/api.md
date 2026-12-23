@@ -16,11 +16,13 @@ In development the base URL is `http://127.0.0.1:8000`.
 - **Auth**: log in with `POST /api/auth/login/` → `{access, refresh, user}`. Send `Authorization: Bearer <access>` on
   every other request. The access token is short-lived; get a new one with `POST /api/auth/refresh/ {refresh}`
   (the frontend does this automatically in `src/api/client.js`). Everything except register, login, refresh,
-  health and the genre list needs a token.
+  the forgotten-password pair, health and the genre list needs a token. A new password ends every login made with the
+  old one: both tokens are refused from then on.
 - In development (`DEBUG=True`) you can also log in at `/admin/` and browse the API pages in the browser.
 - **Errors**: `400` with field errors (`{"price": ["This field is required."]}`) or `{"detail": "..."}`;
   `401` not logged in / expired token; `403` not allowed (e.g. not your turn in a trade); `404` not found
-  (also for other people's closed listings); `429` too many requests (AI agent 10/min, cover search 30/min, reports 20/day);
+  (also for other people's closed listings); `429` too many requests (AI agent 10/min, cover search 30/min, reports 20/day,
+  password links 20/hour per address and 3/hour per email);
   `503` an outside service (Open Library, OpenStreetMap) is down.
 - **Pages**: lists come as `{"count", "next", "previous", "results": [...]}` — 28 per page by default
   (`?page=2`; the history allows `?page_size=` up to 28). Chat messages page backwards: `?before=<message id>` →
@@ -38,6 +40,8 @@ In development the base URL is `http://127.0.0.1:8000`.
 | POST | `/api/auth/refresh/` | – | `{refresh}` → new `access` token |
 | GET / POST | `/api/auth/demo/` | – | GET `{available}`: is there a demo account? POST → `{access, refresh, user}` of the demo reader (`DEMO_LOGIN_EMAIL`; `""` = off). POST limited to 20/min |
 | GET / PATCH | `/api/auth/me/` | Bearer | Current user `{id, email, display_name, gender, date_joined}` / change display name or gender (can't be cleared) |
+| POST | `/api/auth/password/forgot/` | – | `{email}` → `204`, whether or not there is such an account; its owner gets an email with a link to `/reset-password#<key>` (once, 1 hour). 503 no email service |
+| POST | `/api/auth/password/reset/` | – | `{key, password}` → `204`; `400` `{"detail"}` = the link is old or used, `{"password"}` = too weak |
 | GET | `/api/genres/` | – | List of genres |
 | GET | `/api/covers/search/?title=&author=` | Bearer | Open Library covers to choose from for a wishlist book |
 | GET | `/api/listings/?library=SELL\|BUY&ordering=title\|author\|-title\|-author\|newest&status=` | Bearer | My Selling or Buying library |

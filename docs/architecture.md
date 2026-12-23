@@ -16,6 +16,7 @@ flowchart LR
     D[("PostgreSQL<br/>Neon")]
     C["Cloudinary<br/>photos"]
     X["Open Library, Google Books,<br/>OpenStreetMap"]
+    E["Brevo<br/>emails"]
     AI["AI service<br/>OpenRouter or Gemini"]
 
     S -- "the site's files" --> B
@@ -27,6 +28,7 @@ flowchart LR
     A --> C
     A --> X
     A --> AI
+    A --> E
 ```
 
 The site and the server are separate: the React site is only files, and everything it knows comes from the API. The
@@ -37,6 +39,7 @@ browser never talks to the AI, so the key stays on the server.
 | Database | SQLite | PostgreSQL (Neon) |
 | Photos | `backend/media/` | Cloudinary |
 | Live messages between users | In memory | Redis |
+| The forgotten-password email | Printed in the terminal | Brevo |
 | The site | Vite's development server | Static files on Render |
 
 The same code runs in both. The differences are settings read from the environment (`backend/config/settings.py`).
@@ -45,7 +48,7 @@ The same code runs in both. The differences are settings read from the environme
 
 | App | Responsible for | Main models |
 |---|---|---|
-| `users` | Sign-up, login, public profiles, pickup cities | `User`, `PickupCity` |
+| `users` | Sign-up, login, forgotten passwords, public profiles, pickup cities | `User`, `PickupCity` |
 | `books` | Both libraries, photos, bundles, the Market, statistics, wishlist alerts | `Listing`, `ListingPhoto`, `BundleItem`, `Genre`, `WishTranslation`, `WishlistAlert` |
 | `chat` | Conversations, messages, TRADE, the WebSocket | `Conversation`, `Participant`, `Message`, `TradeRequest` |
 | `safety` | Blocking and reporting, the moderators' screen in the admin | `Block`, `Report` |
@@ -102,6 +105,10 @@ in SQLite and PostgreSQL.
 **AI.** `ai/gemini.py` is the only way to the AI, and it uses OpenRouter when that key is set. The server checks each
 answer. For example, Bazz can only recommend a book that is really for sale. Without AI the endpoint answers 503 and the
 rest of the site keeps working.
+
+**Forgotten passwords.** The emailed link carries Django's reset token (`users/passwords.py`). It is made from the current
+password, so it stops working once a new one is chosen. Login tokens carry a fingerprint of the password for the same
+reason: a new password logs out every device. The page never says whether an email has an account.
 
 **Blocked users.** Every list of other readers' books goes through `Listing.objects.visible_to(user)`, so a new page can't
 forget the rule.

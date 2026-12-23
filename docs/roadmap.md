@@ -14,7 +14,7 @@ What is done, what is being worked on and what comes next, in stages. The projec
 
 The details and the reasons are in the decisions log in [`CLAUDE.md`](../CLAUDE.md).
 
-## Now: stage 6, the specification spiral
+## Done: stage 6, the specification spiral
 
 Three turns around one feature: putting up many books from **one photo of a shelf**. Each turn has a specification that is
 committed before its code, then the code, the tests, and what we learned.
@@ -23,11 +23,11 @@ committed before its code, then the code, the tests, and what we learned.
 |---|---|---|
 | [1](spiral/turn-1.md) | Read the titles and authors on a photo of a shelf | Done: 88 of 93 titles read in the last measurement, 1 wrong |
 | [2](spiral/turn-2.md) | Correct the list and save the chosen books as private drafts | Done: 1 correction for 31 books on two new photos |
-| [3](spiral/turn-3.md) | Finish the drafts one after another and publish them | Built and tested; the measurement is next |
+| [3](spiral/turn-3.md) | Finish the drafts one after another and publish them | Done: 5 books in 2:40 instead of 3:05, no mistakes; the time target was missed |
 
-Turn 3 may change. What a turn teaches decides the next specification.
+What each turn taught us is in section 8 of its file.
 
-## Next: stage 7, accounts
+## Now: stage 7, accounts
 
 - [ ] **Forgot password**: an email with a link that works once. Needs an email service.
 - [ ] **Profile picture**: upload, change or remove it.

@@ -876,7 +876,8 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 18** — **Photo of a shelf, turn 2** (4.7): drafts (`books/drafts.py`, migration 0012), `ShelfList.jsx`, the
   Drafts tab. Measured (`docs/spiral/turn-2.md`, section 8); one listing by hand takes about 40 s, 15 drafts from a photo under a minute. 406 tests + 68 frontend.
 - [x] **Step 19** — **Photo of a shelf, turn 3** (4.7): edit and publish drafts one after the other, `POST /publish/`,
-  `tests/draft.test.jsx`. 437 tests + 82 frontend. The owner's measurement goes in `docs/spiral/turn-3.md`, section 8.
+  `tests/draft.test.jsx`. 437 tests + 82 frontend. Measured (`docs/spiral/turn-3.md`, section 8):
+  5 books in 2:40 from pressing Add a bookshelf, 3:05 by hand, no mistakes; the target of two thirds was missed.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

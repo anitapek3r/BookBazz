@@ -97,4 +97,40 @@ Photos use the addresses that exist already (`/api/listings/<id>/photos/…`).
 
 ## 8. What we learned, and what changed in the specification
 
-To be written during and at the end of the turn.
+### The measurement (23 December 2026)
+
+The owner put up 5 books each way and timed them by hand: one try each way, so the times are rough.
+
+| Way | 5 books | Each book |
+|---|---|---|
+| Normal Add Book form | 3:05 | 37 s |
+| With the photo of the shelf, from pressing Add a bookshelf to the last Publish | 2:40 | 32 s |
+
+The second time includes choosing the photo, the AI reading it and checking the list. The plan in section 5 was to time only
+the finishing of the drafts, so the first target can't be answered exactly.
+
+| What | Target | Result |
+|---|---|---|
+| Time for each draft, compared with the normal form | At most two thirds | 86% for the whole way: **not met**. Finishing the drafts alone wasn't timed |
+| Mistakes found in the published books | 0 of 5 | 0 of 5: met |
+| Drafts that others can see before they are published | None | None, in the automatic tests: met |
+
+An estimate for the drafts alone: in turns 1 and 2, choosing a photo took about 13 s, the AI 6 to 13 s, and checking the list
+10 to 25 s. Without those 29 to 51 seconds, finishing the drafts took 59% to 71% of the normal time, so it is close to the
+target, on one side or the other. Turn 2's photos had 15 and 16 books, so this is only a rough guess.
+
+### What changed in the specification
+
+No rule changed. After trying it, the owner asked for changes to the look: Publish, Edit and Add a bookshelf got the same
+fill effect as the site's other buttons.
+
+### What we learned
+
+- **For 5 books, the shelf photo saves little: 25 seconds.** Part of what the drafts save is spent on the photo of the shelf.
+- **It should pay off more with more books.** The photo is taken once, however many books are on it, so its time is shared
+  by all of them. We measured only 5 books, so this still has to be tried with a full shelf.
+- **The books came out right.** All 5 had the right title, author and language after the seller checked the list.
+- **What is left for every book is the photo, condition, price and genre.** The shelf photo can't help with those. We didn't
+  time them one by one, so we don't know which is the slowest.
+- **Write down what a time includes before measuring.** The plan said "finish 5 drafts", but the time that was taken started
+  earlier. Next time the start and the end go into the instructions.

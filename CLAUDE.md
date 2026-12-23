@@ -60,6 +60,11 @@ bookbazz/
 │                             # Py 3.14 on PostgreSQL 16), frontend ESLint + Prettier check + build
 ├── docs/
 │   ├── BookBazzInfo.txt      # original spec
+│   ├── intent.md             # why the site exists, what must stay true (check new ideas against it)
+│   ├── framing.md            # problem, users, definition of done, out of scope
+│   ├── architecture.md       # how the parts fit together (update when a part is added or moved)
+│   ├── roadmap.md            # done / now / next (update when a step or turn is finished)
+│   ├── spiral/turn-<n>.md    # specification spiral: the spec is committed BEFORE its code
 │   └── api.md                # endpoint reference
 ├── design/
 │   ├── logo_mascot.jpeg

@@ -62,12 +62,23 @@ API: https://bookbazz-api.onrender.com/api/health/
 ## Project structure
 
 ```
-backend/    Django project (config/) and apps (users/, books/, chat/, ai/)
+backend/    Django project (config/) and apps (users/, books/, chat/, ai/, safety/)
 frontend/   React app
-docs/       Spec (BookBazzInfo.txt) and API reference (api.md)
+docs/       Intent, framing, architecture, roadmap, the specification spiral, full spec and API reference
 .github/    CI workflow (tests + lint on every push)
 design/     Logo and font references
 ```
+
+| Document | What it answers |
+|---|---|
+| [`docs/intent.md`](docs/intent.md) | Why the site exists, and what must stay true |
+| [`docs/framing.md`](docs/framing.md) | The problem, the users, when it is done, what is out of scope |
+| [`docs/architecture.md`](docs/architecture.md) | How the parts fit together, and why |
+| [`docs/roadmap.md`](docs/roadmap.md) | What is done, what is next |
+| [`docs/spiral/`](docs/spiral/) | The specification spiral, one file per turn |
+| [`docs/BookBazzInfo.txt`](docs/BookBazzInfo.txt) | The full feature specification |
+| [`docs/api.md`](docs/api.md) | Every endpoint |
+| [`CLAUDE.md`](CLAUDE.md) | The AI agent's context file, with the decisions log |
 
 ## Demo accounts
 

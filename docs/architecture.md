@@ -48,7 +48,7 @@ The same code runs in both. The differences are settings read from the environme
 
 | App | Responsible for | Main models |
 |---|---|---|
-| `users` | Sign-up, login, forgotten passwords, public profiles, pickup cities | `User`, `PickupCity` |
+| `users` | Sign-up, login, forgotten passwords, public profiles and pictures, pickup cities | `User`, `PickupCity` |
 | `books` | Both libraries, photos, bundles, the Market, statistics, wishlist alerts | `Listing`, `ListingPhoto`, `BundleItem`, `Genre`, `WishTranslation`, `WishlistAlert` |
 | `chat` | Conversations, messages, TRADE, the WebSocket | `Conversation`, `Participant`, `Message`, `TradeRequest` |
 | `safety` | Blocking and reporting, the moderators' screen in the admin | `Block`, `Report` |

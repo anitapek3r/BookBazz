@@ -80,7 +80,7 @@ bookbazz/
 │   ├── .env.example
 │   ├── config/               # Django project: settings, urls, asgi, wsgi; storage.py (Cloudinary),
 │   │                         # websocket.py (which sites may open the chat socket)
-│   ├── users/                # custom User, register/login/me, forgotten passwords, profile stats
+│   ├── users/                # custom User, register/login/me, forgotten passwords, profile pictures and stats
 │   ├── books/                # demo_books.py + demo_photos/ = the demo's 62 real books; Listing, Photo, BundleItem, Genre, WishlistAlert; libraries + market;
 │   │                         # text.py (search keys), alerts.py (wishlist alerts)
 │   ├── safety/               # Block, Report; blocking, reporting, the moderators' screen in /admin/
@@ -122,6 +122,11 @@ bookbazz/
   awake server doesn't trigger it.
 
 ### 4.2 Profile
+- **Profile picture** (owner, 2026-12-23): the camera button on my picture → choose a photo, drag and zoom it in the circle
+  (`PictureEditor.jsx`, `lib/cropPicture.js`) → `users/pictures.py` writes a new 512 px square JPEG (nothing else from the
+  file is kept, so no place where it was taken). None = the mascot's face; in a chat header the first letter. Seen on the
+  reader's page and in the chat header (not on phones, no room). Moderators remove it in `/admin/` (Reports or Users);
+  `seed_demo` removes what visitors put on the demo readers at every start.
 - **Two libraries**: **Selling Library** (books I sell) and **Buying Library** (my wishlist).
 - **Add Book**: user chooses the target library, then fills **required** fields:
   - **Selling library**: Title, Author, Condition, Language, Genre(s), Price, Photos (**min 1, max 10**); optional Details.
@@ -275,7 +280,7 @@ bookbazz/
 
 ```
 User (custom, AbstractUser, USERNAME_FIELD = "email")
-  email (unique), display_name, gender ("M" | "F" | "" not chosen yet), password (hashed), date_joined
+  email (unique), display_name, gender ("M" | "F" | "" not chosen yet), picture ("" = the mascot), password (hashed), date_joined
 
 PickupCity                            # users/models.py; max 5 per user
   user FK (related_name pickup_cities), name, full_name, latitude, longitude (Decimal 9,6), created_at
@@ -401,6 +406,7 @@ POST /api/auth/register/          {email, display_name, gender: M|F, password}
 POST /api/auth/login/             {email, password} -> {access, refresh}
 POST /api/auth/refresh/           {refresh} -> {access}
 GET  /api/auth/me/                PATCH {display_name?, gender?}
+PUT  /api/auth/me/picture/        multipart {image} -> user   DELETE -> user   ("picture": url | null)
 POST /api/auth/password/forgot/   {email} -> 204 always (503 = no email service)
 POST /api/auth/password/reset/    {key, password} -> 204
 GET  /api/auth/demo/              {available}     POST -> {access, refresh, user} of the demo reader
@@ -535,6 +541,8 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-23: owner — **profile picture** (4.2). The browser cuts the chosen square, the server cuts again and writes its own file,
+  so nothing hidden in a photo (like where it was taken) gets published.
 - 2026-12-23: owner — **Photo of a shelf** in three spiral turns (professor's request). Turn 1 only reads and measures.
   Six AI models were compared on five photos: Haiku read 70% of the titles (19% of its list wrong), **Sonnet 5.6** 95% (1%), so
   the shelf reader uses Sonnet. Turn 2 lets the seller correct the list, turn 3 finishes and publishes the drafts.
@@ -704,7 +712,8 @@ Market shows only `library=SELL, status=ACTIVE`.
     (`src/assets/mascot-arm-a.png`, `-b.png`), without the "find me a book" bubble, which belongs to Bazz.
 - **Top bar order** (owner, 2026-12-19): Market, Profile, Messages, alerts bell, language, Log out.
 - **Profile picture**: `design/profile_pic.jpeg` (round orange face in a green ring) → cut to a transparent circle,
-  `src/assets/profile-pic.png` (240px): next to the name on my profile and on public profiles.
+  `src/assets/profile-pic.png` (240px): next to the name on my profile and on public profiles,
+  when the reader has no picture of their own.
 - **Logo = `components/Wordmark.jsx`**: the word "BookBazz" (Lilita One) with the mascot **sitting on top of the first
   "o", its back towards the "B", feet hanging over the "o"** (owner's pictures). Positioned in em (measured from the font:
   top of "o" = 0.73em above the text box bottom; image height 1.045em, bottom 0.592em, left -0.09em = feet 0.1em into
@@ -883,6 +892,7 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 19** — **Photo of a shelf, turn 3** (4.7): edit and publish drafts one after the other, `POST /publish/`,
   `tests/draft.test.jsx`. 437 tests + 82 frontend. Measured (`docs/spiral/turn-3.md`, section 8):
   5 books in 2:40 from pressing Add a bookshelf, 3:05 by hand, no mistakes; the target of two thirds was missed.
+- [x] **Step 20** — **Profile picture** (4.2): `users/pictures.py`, `PictureEditor.jsx`, `ProfilePicture.jsx`. 478 tests + 96 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

@@ -26,6 +26,7 @@ API: https://bookbazz-api.onrender.com/api/health/
   genres, language + a cover you pick from Open Library). Sort A–Z by title or author, mark books **Sold** / **Bought**
   with the final price, undo it.
 - **Forgot password** — an email with a link that works once, for an hour. A new password logs out every other device.
+- **Profile picture** — choose a photo, drag and zoom it in the circle; the mascot's face until then.
 - **ISBN scanner** — scan a barcode with the camera (or upload a photo / type the number) to fill in the book.
 - **Bundles** — a whole series as one listing; search and TRADE also find the books inside it.
 - **Book Market** — every book for sale, 28 per page; search by title, series or author (capitals, accents and
@@ -157,12 +158,12 @@ demo readers have no real addresses, so try it with an account you sign up yours
 
 ```powershell
 cd backend
-pytest                 # 463 tests: auth, listings, market, stats, every TRADE step, chat, forgot password, block and report, AI agent, both languages
+pytest                 # 478 tests: auth, listings, market, stats, every TRADE step, chat, forgot password, profile picture, block and report, AI agent, both languages
 ruff check .           # lint
 black .                # format
 
 cd ..\frontend
-npm test               # 89 tests: log in / sign up, forgot password, add a book, trade, chat, block and report, photo of a shelf, drafts
+npm test               # 96 tests: log in / sign up, forgot password, profile picture, add a book, trade, chat, block and report, photo of a shelf, drafts
 npm run lint           # every text has a Hebrew translation (npm run i18n:check), then ESLint
 npm run format         # Prettier
 ```

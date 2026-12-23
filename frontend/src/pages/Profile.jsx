@@ -150,7 +150,7 @@ export default function Profile() {
           />
           {library === "SELL" && (
             <Link to="/profile/shelf" className="btn">
-              {t("Photo of a shelf")}
+              {t("Add a bookshelf")}
             </Link>
           )}
           <Link

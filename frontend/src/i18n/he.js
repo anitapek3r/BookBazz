@@ -560,7 +560,7 @@ export default {
   "Reading the cover…": "קוראים את הכריכה…",
   "Read the cover": "קריאת הכריכה",
   // photo of a shelf (docs/spiral/turn-1.md)
-  "Photo of a shelf": "תמונה של מדף",
+  "Add a bookshelf": "הוספת מדף",
   "Take one photo of your books, and the AI lists the titles and authors it can read on the spines.":
     "מצלמים תמונה אחת של הספרים, והבינה המלאכותית רושמת את השמות והסופרים שהיא מצליחה לקרוא.",
   "Add a book by hand": "הוספת ספר ידנית",

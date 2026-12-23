@@ -39,7 +39,7 @@ API: https://bookbazz-api.onrender.com/api/health/
 - **Bazz, the book agent** — a little mascot in the corner of the pages that opens a chat: recommends books for sale
   right now, finds a book you describe in your own words, answers questions about the site (AI), or picks 3 random books.
 - **Read the cover** — a photo of the front cover fills in the title, author, language and genres (AI).
-- **Photo of a shelf** — one photo of your books, and the AI lists the titles and authors it can read on the spines. You
+- **Add a bookshelf** — one photo of your books, and the AI lists the titles and authors it can read on the spines. You
   correct the list and save the books as private drafts. How well it reads was [measured](docs/spiral/turn-1.md) (AI).
 - **English or Hebrew** — one button in the top bar switches the whole site, right-to-left layout included; error
   messages, Bazz's answers and trade notes follow (each person in a chat sees them in their own language).
@@ -137,12 +137,12 @@ demo reader (e.g. Daniel in one window, Noa in the other).
 
 ### AI features (optional)
 
-Bazz (the chat in the corner, book picks), "Read the cover" and "Photo of a shelf" need an AI key. Without one,
+Bazz (the chat in the corner, book picks), "Read the cover" and "Add a bookshelf" need an AI key. Without one,
 everything else works and Bazz says he can't answer right now. Use one of these in `backend\.env`, then restart the backend:
 
 - **OpenRouter** (paid from prepaid credits, a fraction of a cent per answer): sign up at
   [openrouter.ai](https://openrouter.ai), buy credits, create a key with a credit limit →
-  `OPENROUTER_API_KEY=your-key`. Another model: `OPENROUTER_MODEL=...`. "Photo of a shelf" uses a stronger model
+  `OPENROUTER_API_KEY=your-key`. Another model: `OPENROUTER_MODEL=...`. "Add a bookshelf" uses a stronger model
   (`OPENROUTER_SHELF_MODEL`), about 1.5 cents a photo.
 - **Google Gemini's free tier**: [aistudio.google.com](https://aistudio.google.com) → **Get API key** →
   `GEMINI_API_KEY=your-key`. Used only when there is no OpenRouter key.
@@ -278,4 +278,4 @@ BookBazz was built with an AI coding agent (Claude Code), and this section says 
 - AI makes mistakes. For example, on the live site Bazz once mixed up who chooses the book in a trade. His instructions
   were corrected and he was asked again.
 
-The site also **uses** AI while it runs (Bazz, "Read the cover" and "Photo of a shelf"); see [the section above](#bazz-the-ai-book-agent).
+The site also **uses** AI while it runs (Bazz, "Read the cover" and "Add a bookshelf"); see [the section above](#bazz-the-ai-book-agent).

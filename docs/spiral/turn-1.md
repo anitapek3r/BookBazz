@@ -13,7 +13,8 @@ We don't know that yet. **Turn 1 is built to find out.** Turns 2 and 3 depend on
 
 ## 2. What we build
 
-On my profile, in the Selling library, next to Add Book, there is a button **Photo of a shelf**. It opens a page where:
+On my profile, in the Selling library, next to Add Book, there is a button **Photo of a shelf** (renamed **Add a bookshelf** in
+turn 2). It opens a page where:
 
 1. The seller takes a photo or chooses one from the device.
 2. The page shows the photo. The seller can turn it left or right until the titles lie flat, and then presses **Read the

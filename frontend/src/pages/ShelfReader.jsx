@@ -97,7 +97,7 @@ export default function ShelfReader() {
       <Link to="/profile" className="back-link">
         <Icon name="back" className="arrow" /> {t("Your profile")}
       </Link>
-      <h1>{t("Photo of a shelf")}</h1>
+      <h1>{t("Add a bookshelf")}</h1>
       <p className="shelf-intro">
         {t("Take one photo of your books, and the AI lists the titles and authors it can read on the spines.")}
       </p>

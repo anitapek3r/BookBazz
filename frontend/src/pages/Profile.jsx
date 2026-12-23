@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import MorphSelect from "../components/MorphSelect";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
@@ -27,7 +27,8 @@ export default function Profile() {
   const [books, setBooks] = useState(null);
   const [closing, setClosing] = useState(null); // listing being marked Sold/Bought
   const [deleting, setDeleting] = useState(null);
-  const [toast, setToast] = useState("");
+  const { state } = useLocation(); // { toast } after a draft was published or saved
+  const [toast, setToast] = useState(state?.toast || "");
 
   const library = params.get("library") === "BUY" ? "BUY" : "SELL";
   const drafts = library === "SELL" && params.get("show") === "DRAFT"; // drafts are Selling books with their own tab
@@ -223,6 +224,7 @@ export default function Profile() {
               <MyBookRow
                 key={listing.id}
                 listing={listing}
+                ordering={ordering}
                 onClose={() => setClosing(listing)}
                 onReopen={() => reopen(listing)}
                 onDelete={() => setDeleting(listing)}
@@ -262,7 +264,7 @@ export default function Profile() {
   );
 }
 
-function MyBookRow({ listing, onClose, onReopen, onDelete }) {
+function MyBookRow({ listing, ordering, onClose, onReopen, onDelete }) {
   const active = listing.status === "ACTIVE";
   const draft = listing.status === "DRAFT";
   const cover = coverOf(listing);
@@ -329,6 +331,11 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
               {t("Reopen")}
             </button>
           )
+        )}
+        {draft && (
+          <Link to={`/listings/${listing.id}/edit`} state={{ ordering }} className="btn btn-small">
+            {t("Edit")}
+          </Link>
         )}
         <button
           type="button"

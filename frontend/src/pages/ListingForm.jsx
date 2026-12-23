@@ -1,16 +1,18 @@
 import Icon from "../components/Icon";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { errorMessage, mediaUrl } from "../api/client";
 import CoverPicker from "../components/CoverPicker";
 import GenreTags from "../components/GenreTags";
+import Modal from "../components/Modal";
 import MorphSelect from "../components/MorphSelect";
 import Spinner from "../components/Spinner";
 import { chosenLanguages, LanguageChips, OtherLanguages, toggleLanguage } from "../components/WishLanguages";
 import NotFound from "./NotFound";
 import { CONDITIONS, LANGUAGES, conditionLabel, languageLabel } from "../lib/labels";
+import { draftsAfter } from "../lib/drafts";
 import "../styles/form.css";
-import { N_, translate as t } from "../i18n";
+import { N_, translate as t, translatePlural as tn } from "../i18n";
 import { rotatePhoto } from "../lib/rotatePhoto";
 
 // The barcode library is big (~370 KB): only download it when someone opens the scanner.
@@ -23,6 +25,7 @@ const getBackgroundsReady = (photos) =>
 
 const MAX_PHOTOS = 10;
 const MAX_MB = 5;
+const DRAFTS = "/profile?library=SELL&show=DRAFT";
 const EMPTY = {
   library: "SELL",
   is_bundle: false,
@@ -48,15 +51,42 @@ function newPhoto(file) {
   return { id: ++lastPhotoId, original: file, degrees: 0, file, url: URL.createObjectURL(file) };
 }
 
+/** What a draft's form sends, saved or published. */
+const draftValues = (form) => ({
+  title: form.title,
+  author: form.author,
+  condition: form.condition,
+  language: form.language,
+  genres: form.genres,
+  price: form.price === "" ? null : form.price,
+  details: form.details,
+  isbn: form.isbn,
+});
+
+function FieldProblem({ id, text }) {
+  return text ? (
+    <span id={`${id}-problem`} className="field-problem">
+      {text}
+    </span>
+  ) : null;
+}
+
+/** A new form for every book: after a draft is published the next one opens at the same kind of address. */
+export default function ListingForm() {
+  const { id } = useParams();
+  return <BookForm key={id || "new"} id={id} />;
+}
+
 /**
  * Add a book or bundle (/profile/add?library=SELL|BUY) or edit one of mine (/listings/:id/edit).
  * Library and single/bundle are chosen once, when adding (the API doesn't allow changing them later).
+ * A draft (docs/spiral/turn-3.md) can be saved unfinished, published or skipped; then the next draft opens.
  */
-export default function ListingForm() {
-  const { id } = useParams();
+function BookForm({ id }) {
   const editing = Boolean(id);
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { state } = useLocation(); // drafts: { ordering } from my list, or { after, notice } from the draft before
 
   const [form, setForm] = useState(() => ({ ...EMPTY, library: params.get("library") === "BUY" ? "BUY" : "SELL" }));
   const [genres, setGenres] = useState([]);
@@ -67,7 +97,11 @@ export default function ListingForm() {
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false); // "Read the cover": waiting for the AI
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(state?.notice || "");
+  const [problems, setProblems] = useState({}); // drafts: {field: what is missing}, shown at the field
+  const [after, setAfter] = useState([]); // drafts: the ids of the next ones
+  const [opened, setOpened] = useState(null); // drafts: the form as it was opened, to notice changes
+  const [leaving, setLeaving] = useState(null); // what waits for "leave without saving?" (R36)
   const [busy, setBusy] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
 
@@ -79,9 +113,9 @@ export default function ListingForm() {
     if (!editing) return;
     api
       .get(`/listings/${id}/`)
-      .then((res) => {
+      .then(async (res) => {
         const l = res.data;
-        setForm({
+        const loaded = {
           library: l.library,
           is_bundle: l.is_bundle,
           title: l.title,
@@ -99,13 +133,26 @@ export default function ListingForm() {
             : EMPTY.bundle_items,
           status: l.status,
           owner: l.owner,
-        });
+        };
+        setForm(loaded);
         setSavedPhotos(l.photos);
+        if (l.status === "DRAFT") {
+          setOpened(JSON.stringify(draftValues(loaded)));
+          setAfter(state?.after ?? (await draftsAfter(id, state?.ordering).catch(() => [])));
+        }
         if (l.library === "SELL") getBackgroundsReady([]);
       })
       .catch(() => setMissing(true))
       .finally(() => setLoading(false));
-  }, [editing, id]);
+  }, [editing, id, state]);
+
+  // the next draft: start at the top, for the eyes and for a screen reader
+  const heading = useRef(null);
+  useEffect(() => {
+    if (loading || !state?.after) return;
+    window.scrollTo({ top: 0 });
+    heading.current?.focus({ preventScroll: true });
+  }, [loading, state]);
 
   // free the preview URLs when leaving the page (a removed or turned photo frees its own)
   const previews = useRef(newPhotos);
@@ -114,9 +161,15 @@ export default function ListingForm() {
   }, [newPhotos]);
   useEffect(() => () => previews.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
 
-  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const solved = (key) => setProblems(({ [key]: _, ...others }) => others);
+  const set = (key, value) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    solved(key);
+  };
   const onField = (e) => set(e.target.name, e.target.value);
   const wishlist = form.library === "BUY";
+  const draft = form.status === "DRAFT";
+  const changed = draft && JSON.stringify(draftValues(form)) !== opened;
   const severalLanguages = wishlist && chosenLanguages(form).length > 1;
   const photoCount = editing ? savedPhotos.length : newPhotos.length;
 
@@ -158,8 +211,10 @@ export default function ListingForm() {
         language: book.language || f.language,
         genres: book.genre_ids.length ? book.genre_ids : f.genres,
       }));
-      const addIt = !editing && photoCount === 0 && file.size <= MAX_MB * 1024 * 1024;
-      if (addIt) {
+      setProblems({});
+      const addIt = (!editing || draft) && photoCount === 0 && file.size <= MAX_MB * 1024 * 1024;
+      if (addIt && draft) await upload([file]);
+      else if (addIt) {
         setNewPhotos((p) => [...p, newPhoto(file)]);
         getBackgroundsReady([file]);
       }
@@ -215,16 +270,21 @@ export default function ListingForm() {
     // editing: upload right away
     setBusy(true);
     try {
-      for (const file of files) {
-        const data = new FormData();
-        data.append("image", file);
-        const res = await api.post(`/listings/${id}/photos/`, data);
-        setSavedPhotos((p) => [...p, res.data]);
-      }
+      await upload(files);
     } catch (err) {
       setError(errorMessage(err, t("Couldn't upload the photo.")));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function upload(files) {
+    for (const file of files) {
+      const data = new FormData();
+      data.append("image", file);
+      const res = await api.post(`/listings/${id}/photos/`, data);
+      setSavedPhotos((p) => [...p, res.data]);
+      solved("photos");
     }
   }
 
@@ -234,7 +294,7 @@ export default function ListingForm() {
       setNewPhotos((p) => p.filter((_, i) => i !== index));
       return;
     }
-    if (!wishlist && savedPhotos.length <= 1)
+    if (!wishlist && !draft && savedPhotos.length <= 1)
       return setError(t("A book for sale needs at least one photo. Add another before removing this one."));
     setBusy(true);
     try {
@@ -321,27 +381,74 @@ export default function ListingForm() {
   }
 
   // ---------------------------------------------------------------- submit
-  function validate() {
-    if (!form.title.trim()) return form.is_bundle ? t("Enter the series name.") : t("Enter the title.");
-    if (!form.author.trim()) return t("Enter the author.");
+  /** What is missing or wrong: {field: text}, in the order of the form. */
+  function findProblems() {
+    const found = {};
+    if (!form.title.trim()) found.title = form.is_bundle ? t("Enter the series name.") : t("Enter the title.");
+    if (!form.author.trim()) found.author = t("Enter the author.");
     if (form.is_bundle && form.bundle_items.filter((b) => b.title.trim()).length < 2)
-      return t("A bundle needs at least 2 books. Enter their titles.");
-    if (!wishlist && !form.condition) return t("Choose the condition.");
-    if (!form.language) return wishlist ? t("Choose at least one language.") : t("Choose the language.");
-    if (!form.genres.length) return t("Choose at least one genre.");
-    if (!wishlist && (form.price === "" || Number(form.price) < 0)) return t("Enter a price (0 or more).");
-    if (!wishlist && photoCount < 1) return t("Add at least one photo of your copy.");
-    return "";
+      found.bundle_items = t("A bundle needs at least 2 books. Enter their titles.");
+    if (!wishlist && !form.condition) found.condition = t("Choose the condition.");
+    if (!form.language) found.language = wishlist ? t("Choose at least one language.") : t("Choose the language.");
+    if (!wishlist && (form.price === "" || Number(form.price) < 0)) found.price = t("Enter a price (0 or more).");
+    if (!form.genres.length) found.genres = t("Choose at least one genre.");
+    if (!wishlist && photoCount < 1) found.photos = t("Add at least one photo of your copy.");
+    return found;
+  }
+
+  function showError(text) {
+    setError(text);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /** The next draft, or `end` after the last one. In the browser's history it takes this draft's place. */
+  function openNext(end, message) {
+    if (after.length)
+      navigate(`/listings/${after[0]}/edit`, { replace: true, state: { after: after.slice(1), notice: message } });
+    else navigate(end, { state: { toast: message } });
+  }
+  const askFirst = (action) => (changed ? setLeaving(() => action) : action());
+
+  async function publish() {
+    const found = findProblems();
+    const texts = Object.values(found);
+    setProblems(found);
+    if (texts.length) return showError(texts.length > 1 ? t("Fill in the marked fields.") : texts[0]);
+    setError("");
+    setBusy(true);
+    try {
+      await api.post(`/listings/${id}/publish/`, draftValues(form));
+      openNext("/profile?library=SELL", t("“{title}” is for sale now.", { title: form.title }));
+    } catch (err) {
+      showError(errorMessage(err, t("Couldn't publish the book.")));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveDraft() {
+    const { title, price } = findProblems(); // the rest can wait
+    const found = { ...(title && { title }), ...(price && form.price !== "" && { price }) };
+    setProblems(found);
+    const [problem] = Object.values(found);
+    if (problem) return showError(problem);
+    setError("");
+    setBusy(true);
+    try {
+      await api.patch(`/listings/${id}/`, draftValues(form));
+      navigate(DRAFTS, { state: { toast: t("“{title}” was saved as a draft.", { title: form.title }) } });
+    } catch (err) {
+      showError(errorMessage(err, t("Couldn't save the book.")));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submit(e) {
     e.preventDefault();
-    const problem = validate();
-    if (problem) {
-      setError(problem);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
+    if (draft) return publish();
+    const [problem] = Object.values(findProblems());
+    if (problem) return showError(problem);
     setError("");
     setBusy(true);
     const bundleItems = form.bundle_items
@@ -389,8 +496,7 @@ export default function ListingForm() {
       }
       navigate(`/listings/${listingId}`);
     } catch (err) {
-      setError(errorMessage(err, t("Couldn't save the book.")));
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      showError(errorMessage(err, t("Couldn't save the book.")));
     } finally {
       setBusy(false);
     }
@@ -398,16 +504,14 @@ export default function ListingForm() {
 
   if (missing) return <NotFound />;
   if (loading) return <Spinner />;
-  if (editing && form.status && form.status !== "ACTIVE") {
+  if (editing && form.status && form.status !== "ACTIVE" && !draft) {
     return (
       <div className="page form-page">
-        <h1>{form.status === "DRAFT" ? t("This book is a draft") : t("This book is closed")}</h1>
+        <h1>{t("This book is closed")}</h1>
         <p>
-          {form.status === "DRAFT"
-            ? t("For now you can only delete a draft from your profile.")
-            : form.status === "SOLD"
-              ? t("It's marked as sold. Reopen it from your profile to edit it.")
-              : t("It's marked as bought. Reopen it from your profile to edit it.")}
+          {form.status === "SOLD"
+            ? t("It's marked as sold. Reopen it from your profile to edit it.")
+            : t("It's marked as bought. Reopen it from your profile to edit it.")}
         </p>
         <Link to="/profile" className="btn">
           {t("Back to your profile")}
@@ -420,12 +524,29 @@ export default function ListingForm() {
     ? savedPhotos.map((p) => ({ key: p.id, url: mediaUrl(p.image) }))
     : newPhotos.map((p) => ({ key: p.id, url: p.url }));
 
+  const invalid = (key) => (problems[key] ? { "aria-invalid": true, "aria-describedby": `${key}-problem` } : {});
+
   return (
     <div className="page form-page">
       <Link to="/profile" className="back-link">
         <Icon name="back" className="arrow" /> {t("Your profile")}
       </Link>
-      <h1>{editing ? t("Edit book") : wishlist ? t("Add a book to your wishlist") : t("Add a book to sell")}</h1>
+      <h1 ref={heading} tabIndex={-1}>
+        {draft
+          ? t("Finish the draft")
+          : editing
+            ? t("Edit book")
+            : wishlist
+              ? t("Add a book to your wishlist")
+              : t("Add a book to sell")}
+      </h1>
+      {draft && (
+        <p className="muted">
+          {t("Only you can see it until you publish it.")}{" "}
+          {after.length > 0 &&
+            tn("{count} more draft after this one.", "{count} more drafts after this one.", after.length)}
+        </p>
+      )}
 
       {error && (
         <p className="form-error" role="alert">
@@ -525,7 +646,9 @@ export default function ListingForm() {
                 maxLength={200}
                 value={form.title}
                 onChange={onField}
+                {...invalid("title")}
               />
+              <FieldProblem id="title" text={problems.title} />
             </div>
             <div className="field">
               <label htmlFor="author">
@@ -539,7 +662,9 @@ export default function ListingForm() {
                 maxLength={120}
                 value={form.author}
                 onChange={onField}
+                {...invalid("author")}
               />
+              <FieldProblem id="author" text={problems.author} />
             </div>
           </div>
 
@@ -598,7 +723,9 @@ export default function ListingForm() {
                   placeholder={t("Choose…")}
                   options={CONDITIONS.map(([v]) => [v, conditionLabel(v)])}
                   onChange={(v) => set("condition", v)}
+                  {...invalid("condition")}
                 />
+                <FieldProblem id="condition" text={problems.condition} />
               </div>
               <div className="field">
                 <label htmlFor="language">{t("Language")}</label>
@@ -608,7 +735,9 @@ export default function ListingForm() {
                   placeholder={t("Choose…")}
                   options={LANGUAGES.map(([v]) => [v, languageLabel(v)])}
                   onChange={(v) => set("language", v)}
+                  {...invalid("language")}
                 />
+                <FieldProblem id="language" text={problems.language} />
               </div>
               <div className="field">
                 <label htmlFor="price">{t("Price (₪)")}</label>
@@ -621,13 +750,16 @@ export default function ListingForm() {
                   inputMode="decimal"
                   value={form.price}
                   onChange={onField}
+                  {...invalid("price")}
                 />
+                <FieldProblem id="price" text={problems.price} />
               </div>
             </div>
           )}
 
           <fieldset className="field">
             <legend>{t("Genres (choose at least one)")}</legend>
+            <FieldProblem id="genres" text={problems.genres} />
             <GenreTags genres={genres} chosen={form.genres} onToggle={toggleGenre} />
           </fieldset>
 
@@ -674,6 +806,7 @@ export default function ListingForm() {
               ? t("Optional, if none of the covers above fit. Max {mb} MB.", { mb: MAX_MB })
               : t("At least one photo is needed. Press Background to change a photo's background.")}
           </p>
+          <FieldProblem id="photos" text={problems.photos} />
           <div className="photo-grid">
             {photos.map((p, i) => (
               <div key={p.key} className="photo-item">
@@ -736,14 +869,50 @@ export default function ListingForm() {
         </section>
 
         <div className="form-actions">
-          <Link to="/profile" className="btn btn-ghost">
-            {t("Cancel")}
-          </Link>
+          {draft ? (
+            <>
+              <button type="button" className="btn btn-ghost" onClick={() => askFirst(() => navigate(DRAFTS))}>
+                {t("Cancel")}
+              </button>
+              {after.length > 0 && (
+                <button type="button" className="btn" disabled={busy} onClick={() => askFirst(() => openNext(DRAFTS))}>
+                  {t("Skip")}
+                </button>
+              )}
+              <button type="button" className="btn" disabled={busy} onClick={saveDraft}>
+                {t("Save draft")}
+              </button>
+            </>
+          ) : (
+            <Link to="/profile" className="btn btn-ghost">
+              {t("Cancel")}
+            </Link>
+          )}
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? t("Saving…") : editing ? t("Save changes") : wishlist ? t("Add to wishlist") : t("Put up for sale")}
+            {busy
+              ? t("Saving…")
+              : draft
+                ? t("Publish")
+                : editing
+                  ? t("Save changes")
+                  : wishlist
+                    ? t("Add to wishlist")
+                    : t("Put up for sale")}
           </button>
         </div>
       </form>
+
+      <Modal open={!!leaving} onClose={() => setLeaving(null)} title={t("Leave without saving?")}>
+        <p>{t("You changed this draft and didn't save it. Your changes will be lost.")}</p>
+        <div className="form-actions">
+          <button type="button" className="btn btn-ghost" onClick={() => setLeaving(null)}>
+            {t("Keep editing")}
+          </button>
+          <button type="button" className="btn btn-danger" onClick={() => leaving()}>
+            {t("Leave")}
+          </button>
+        </div>
+      </Modal>
 
       {backgroundOf !== null && (
         <Suspense fallback={null}>

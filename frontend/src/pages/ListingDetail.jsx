@@ -184,11 +184,12 @@ export default function ListingDetail() {
           {error && <p className="form-error">{error}</p>}
           {mine ? (
             <div className="owner-actions">
-              {listing.status === "ACTIVE" ? (
+              {(listing.status === "ACTIVE" || listing.status === "DRAFT") && (
                 <Link to={`/listings/${listing.id}/edit`} className="btn">
                   {t("Edit")}
                 </Link>
-              ) : (
+              )}
+              {listing.status !== "ACTIVE" && (
                 <p className="tag tag-closed">
                   {listing.status === "HIDDEN"
                     ? t("Removed by a moderator")

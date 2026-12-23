@@ -85,6 +85,7 @@ fieldset.field legend {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 1rem;
+  align-items: start;
 }
 
 /* genres as toggle chips */
@@ -510,11 +511,31 @@ button.tag:hover {
   }
 }
 
+/* drafts: what is missing, at the field itself */
+.field-problem {
+  display: block;
+  color: var(--danger);
+  font-size: var(--t-sm);
+}
+.listing-form [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.form-page h1:focus {
+  outline: none;
+}
+
 .form-actions {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
   flex-wrap: wrap;
+}
+/* a draft has four buttons: two by two on a phone */
+@media (max-width: 480px) {
+  .listing-form .form-actions:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 /* barcode scanner */

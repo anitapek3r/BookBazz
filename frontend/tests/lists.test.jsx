@@ -107,7 +107,7 @@ test("deleting the only book on the last page goes to the page before", async ()
   expect(screen.queryByText("Your selling library is empty")).not.toBeInTheDocument();
 });
 
-test("my drafts have their own list, where a book can only be deleted", async () => {
+test("my drafts have their own list, where a book can be edited or deleted", async () => {
   const asked = [];
   const draft = { ...book(5, "Dune"), status: "DRAFT", author: "", price: null, condition: "" };
   const { user } = open("/profile?library=SELL&show=DRAFT", <Profile />, {
@@ -124,7 +124,7 @@ test("my drafts have their own list, where a book can only be deleted", async ()
   expect(screen.getByText(/Only you can see drafts/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
   for (const name of ["Sold", "Reopen"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/listings/5/edit");
 
   // a tab of its own, not a choice in the "Show" list
   expect(screen.getByRole("tab", { name: /^Drafts ?1$/ })).toHaveAttribute("aria-selected", "true");

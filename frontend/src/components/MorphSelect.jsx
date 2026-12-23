@@ -11,7 +11,7 @@ const EDGE = 8; // px kept free at the sides of the screen
  * id: for a <label htmlFor>; label: its name when there is no visible label. Keyboard: like a real <select>
  * (arrows, Home/End, Enter/Space, Escape, a letter jumps to the next choice starting with it).
  */
-export default function MorphSelect({ id, value, options, onChange, placeholder, label, className = "" }) {
+export default function MorphSelect({ id, value, options, onChange, placeholder, label, className = "", ...aria }) {
   const { lang } = useT();
   const listId = useId();
   const button = useRef(null);
@@ -123,6 +123,7 @@ export default function MorphSelect({ id, value, options, onChange, placeholder,
         aria-controls={listId}
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
         aria-label={label}
+        {...aria}
         onClick={() => (open ? close() : openList())}
         onKeyDown={onKeyDown}
       >

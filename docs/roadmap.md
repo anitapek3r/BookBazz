@@ -23,7 +23,7 @@ committed before its code, then the code, the tests, and what we learned.
 | Turn | What it adds | When | Status |
 |---|---|---|---|
 | [1](spiral/turn-1.md) | Read the titles and authors on a photo of a shelf | 23 December | Done: 88 of 93 titles read in the last measurement, 1 wrong |
-| 2 | Correct the list and save the chosen books as private drafts | From 28 December | Planned; depends on turn 1 |
+| [2](spiral/turn-2.md) | Correct the list and save the chosen books as private drafts | From 23 December | Specification committed; being built |
 | 3 | Finish the drafts one after another and publish them | Early January | Planned; depends on turn 2 |
 
 Turns 2 and 3 may change. What a turn teaches decides the next specification.

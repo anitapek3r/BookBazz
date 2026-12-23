@@ -137,6 +137,7 @@ def test_stats_empty_user(api):
         "active_selling": 0,
         "active_wishlist": 0,
         "drafts": 0,
+        "removed": 0,
     }
 
 

@@ -178,6 +178,7 @@ def test_moderator_hides_a_listing(admin, noa, dan):
     assert titles(noa) == [] and alerts.unseen_count(noa) == 0
     mine = api(dan)
     assert mine.get(f"/api/listings/{listing.id}/").data["status"] == "HIDDEN"
+    assert mine.get("/api/profile/insights/").data["removed"] == 1  # the tab on Explore My Stats
     assert mine.post(f"/api/listings/{listing.id}/reopen/").status_code == 400
     assert mine.post(f"/api/listings/{listing.id}/close/", {"final_price": 1}).status_code == 400
     assert mine.patch(f"/api/listings/{listing.id}/", {"title": "Good ad"}).status_code == 400

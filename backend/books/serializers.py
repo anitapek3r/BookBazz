@@ -365,6 +365,7 @@ class StatsSerializer(serializers.Serializer):
     active_selling = serializers.IntegerField()
     active_wishlist = serializers.IntegerField()
     drafts = serializers.IntegerField()  # only the owner gets these numbers
+    removed = serializers.IntegerField()  # by a moderator
 
 
 class PhotoUploadSerializer(serializers.Serializer):

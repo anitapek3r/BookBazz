@@ -63,7 +63,8 @@ Either side can cancel while it is open. An agreed trade doesn't mark any book a
 
 Alerts (bell): when a book on your wishlist is for sale (same title, author and language), you get an alert, live.
 Explore My Stats: money spent and earned, books bought and sold (a bundle counts as its number of books), top genre,
-a chart of the genres you bought, your bought and sold history, and Bazz.
+a chart of the genres you bought, your bought and sold history, books
+a moderator removed, and Bazz.
 Bazz (the little mascot in the corner of the pages, also on Explore My Stats; click it to chat): picks books for sale
 for you ("Something I'll like", "Try a new genre", "Random books"), finds a book you describe in the chat box, and
 answers questions about the site, with AI.

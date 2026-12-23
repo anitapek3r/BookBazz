@@ -33,7 +33,7 @@ def answer(*books):
 def test_the_books_are_listed_in_order(ai_key, reader):
     res, _ = read(answer(SAPIENS, HOBBIT), reader)
     assert res.status_code == 200
-    assert res.data == {"books": [SAPIENS, HOBBIT]}
+    assert res.data == {"books": [{**SAPIENS, "owned": False}, {**HOBBIT, "owned": False}]}
 
 
 def test_r1_needs_login(client):
@@ -87,14 +87,16 @@ def test_r6_the_answer_is_checked(ai_key, reader):
             {"title": "THE HOBBIT", "author": "JRR Tolkien", "language": "EN"},  # the same book again: dropped
             {"title": "The Hobbit", "author": "Another Author", "language": "EN"},  # another book: kept
             {"title": "T" * 300, "author": None, "language": "KLINGON"},  # cut; no author; no such language
+            {"title": "Long", "author": "A" * 300, "language": "EN"},  # as long as a listing's author can be
             "not a book",
         ),
         reader,
     )
-    assert res.data["books"] == [
+    assert [{k: v for k, v in book.items() if k != "owned"} for book in res.data["books"]] == [
         HOBBIT,
         {"title": "The Hobbit", "author": "Another Author", "language": "EN"},
         {"title": "T" * 200, "author": "", "language": ""},
+        {"title": "Long", "author": "A" * 120, "language": "EN"},
     ]
 
 
@@ -148,3 +150,17 @@ def test_r10_twenty_photos_a_day(ai_key, reader, monkeypatch):
 def test_r11_messages_in_hebrew(ai_key, reader):
     res, _ = post_with([answer()], reader, URL, {"image": photo()}, format="multipart", HTTP_ACCEPT_LANGUAGE="he")
     assert "לא הצלחנו לקרוא ספרים" in res.data["detail"]
+
+
+# ------------------------------------------------------------------ turn 2 (docs/spiral/turn-2.md)
+
+
+def test_r21_a_book_the_reader_already_has_is_marked(ai_key, reader):
+    Listing.objects.create(owner=reader, library="SELL", status="DRAFT", **HOBBIT)
+    res, _ = read(answer(HOBBIT, SAPIENS), reader)
+    assert [b["owned"] for b in res.data["books"]] == [True, False]
+
+
+def test_r23_the_ai_is_asked_for_normal_capital_letters(ai_key, reader):
+    _, fake = read(answer(HOBBIT), reader)
+    assert "normal capital letters" in fake.requests[0]["contents"][0]["parts"][1]["text"]

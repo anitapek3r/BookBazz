@@ -171,6 +171,7 @@ class Command(BaseCommand):
         elif demo_users.exists():
             # everyone shares the demo reader: a block made while trying it out must not hide books from the next visitor
             Block.objects.filter(blocker__in=demo_users).delete()
+            Listing.objects.filter(owner__in=demo_users, status=Listing.Status.DRAFT).delete()  # visitors' drafts
             self.refresh_chats(demo_users)
             # demo readers created before genders existed (2026-12-16) get theirs, so Hebrew addresses them right
             for key, _name, gender in READERS:

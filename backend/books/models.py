@@ -56,6 +56,7 @@ class Listing(models.Model):
         SOLD = "SOLD", "Sold"
         BOUGHT = "BOUGHT", "Bought"
         HIDDEN = "HIDDEN", "Removed by a moderator"  # safety/services.hide_listing
+        DRAFT = "DRAFT", "Draft"  # private and unfinished: no photo, condition, price or genre yet (books/drafts.py)
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="listings")
     library = models.CharField(max_length=4, choices=Library.choices)

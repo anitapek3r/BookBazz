@@ -34,8 +34,9 @@ Add a book: choose the library. For sale: title, author, condition, language, ge
 (optional). "Scan barcode" fills the title, author and genres from the ISBN (camera, a photo of the barcode, or typing
 it). "Read the cover" fills them from a photo of the front cover (needs the AI). "Photo of a shelf" (Selling library)
 lists the titles and authors it can read on a photo of a shelf (needs the AI). Turn the photo so the titles lie flat,
-then press "Read the shelf". For now it only shows the list, and nothing is saved. On each photo of a book: set as cover, rotate,
-and "Background" (puts the book on white, wood, marble, linen or stone; it runs in your browser). For the wishlist:
+then press "Read the shelf". Correct the list, uncheck books, "Add a missing book", then "Save as drafts". Drafts are
+private and wait in the Selling library under "Drafts"; for now a draft can only be deleted, not edited or put up for
+sale. On each photo of a book: set as cover, rotate, and "Background" (puts the book on white, wood, marble, linen or stone; it runs in your browser). For the wishlist:
 cover (chosen from Open Library or your own photo), title, author, genres, and one or more languages.
 Bundle: several books sold together as one listing (e.g. a whole series), with a series name and at least 2 titles;
 the books in a bundle can't be bought separately.
@@ -82,6 +83,7 @@ Market = שוק, Profile = פרופיל, Messages = הודעות, Selling librar
 Explore My Stats = הנתונים שלי, bundle = סדרה, Mark as sold = "סימון כנמכר", Mark as bought = "סימון כנקנה",
 Reopen = "פתיחה מחדש", Scan barcode = "סריקת ברקוד", Read the cover = "קריאת הכריכה",
 Photo of a shelf = "תמונה של מדף", Read the shelf = "קריאת המדף",
+Add a missing book = "הוספת ספר חסר", Save as drafts = "שמירה כטיוטות", Drafts = טיוטות,
 Background = "רקע",
 Delete chat = "מחיקת הצ׳אט", Near a city = "ליד עיר", Something I'll like = "משהו שאוהב",
 Try a new genre = "לנסות ז׳אנר חדש", Random books = "ספרים אקראיים", Try the demo = "לנסות את ההדגמה", More = "עוד",

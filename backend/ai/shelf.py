@@ -15,13 +15,15 @@ from .cover import NotACover, small_jpeg
 
 MAX_SIDE = 2048  # R4: a spine is much smaller in the picture than a cover
 MAX_BOOKS = 40  # R5
-MAX_TEXT = 200  # as long as a listing's title and author can be
+MAX_TITLE, MAX_AUTHOR = 200, 120  # as long as a listing's can be
 
 PROMPT = f"""This is a photo of books on a shelf or in a pile. List the books whose spine or cover you can read.
 - Go from left to right, shelf by shelf from the top. In a pile, go from top to bottom. At most {MAX_BOOKS} books.
 - Spines can be turned sideways or upside down. Read each one in its own language and script; don't translate.
-- title: the book's title as printed. Not the author, the publisher or the series.
+- title: the book's title. Not the author, the publisher or the series.
 - author: the author's name as printed, or "" if you can't read it.
+- Write titles and names with normal capital letters, also when they are printed in capitals: "A Game of Thrones", not
+  "A GAME OF THRONES".
 - language: the language of the text on the spine: EN, HE, RU, or OTHER.
 Only list what you can really read in the photo. Never guess a book from its colours or from the books next to it, and
 never complete a title you can only read a small part of: leave that book out.
@@ -77,7 +79,8 @@ def clean(answer) -> list[dict]:
     for item in answer if isinstance(answer, list) else []:
         if not isinstance(item, dict):
             continue
-        title, author = (str(item.get(field) or "").strip()[:MAX_TEXT] for field in ("title", "author"))
+        title = str(item.get("title") or "").strip()[:MAX_TITLE]
+        author = str(item.get("author") or "").strip()[:MAX_AUTHOR]
         key = (search_key(title), search_key(author))
         if not key[0] or key in seen:
             continue

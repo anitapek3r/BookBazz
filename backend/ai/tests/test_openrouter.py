@@ -111,7 +111,7 @@ def test_a_shelf_is_read_by_the_stronger_model(reader):  # noqa: F811
     books = [{"title": "Dune", "author": "Frank Herbert", "language": "EN"}]
     reply = answer(json.dumps({"books": books}))
     res, fake = post([reply], reader, "/api/ai/read-shelf/", {"image": photo()}, format="multipart")
-    assert res.data == {"books": books}
+    assert res.data == {"books": [{**books[0], "owned": False}]}
     assert fake.requests[0]["model"] == "maker/strong-model"
     assert fake.requests[0]["reasoning"] == {"effort": "low"}
 

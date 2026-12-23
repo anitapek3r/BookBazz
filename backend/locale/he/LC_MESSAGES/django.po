@@ -200,8 +200,8 @@ msgstr "המודעה כבר פעילה."
 msgid "Use SELL or BUY."
 msgstr "יש להשתמש ב־SELL או BUY."
 
-msgid "Use ACTIVE, SOLD, BOUGHT or HIDDEN."
-msgstr "יש להשתמש ב־ACTIVE, SOLD, BOUGHT או HIDDEN."
+msgid "Use ACTIVE, SOLD, BOUGHT, HIDDEN or DRAFT."
+msgstr "יש להשתמש ב־ACTIVE, SOLD, BOUGHT, HIDDEN או DRAFT."
 
 msgid "Use one of: {choices}."
 msgstr "יש להשתמש באחד מאלה: {choices}."
@@ -464,3 +464,9 @@ msgstr "אי אפשר לחסום את עצמך."
 
 msgid "This is no longer here to report."
 msgstr "הפריט הזה כבר לא נמצא כאן ואי אפשר לדווח עליו."
+
+msgid "This book is a draft. For now you can only delete it."
+msgstr "הספר הזה הוא טיוטה. כרגע אפשר רק למחוק אותו."
+
+msgid "You can have at most {max} drafts. Delete some you don't need first."
+msgstr "אפשר לשמור עד {max} טיוטות. כדאי למחוק קודם טיוטות מיותרות."

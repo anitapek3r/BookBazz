@@ -16,7 +16,7 @@ from rest_framework.views import APIView
 
 from users import places
 
-from . import alerts, covers, services
+from . import alerts, covers, drafts, services
 from . import isbn as isbn_lookup
 from .filters import MarketFilter, MarketOrderingFilter
 from .models import MAX_PHOTOS, Genre, Listing, ListingPhoto, WishlistAlert
@@ -75,6 +75,7 @@ class ListingViewSet(viewsets.ModelViewSet):
     /api/listings/<id>/photos/<photo_id>/rotate/  POST = turn it a quarter to the right
     /api/listings/<id>/close/   POST {final_price} = mark Sold (Selling) / Bought (Buying)
     /api/listings/<id>/reopen/  POST = undo Sold/Bought
+    /api/listings/drafts/       POST {books: [{title, author, language}]} = save books from a shelf photo as drafts
     """
 
     serializer_class = ListingSerializer
@@ -109,7 +110,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         listing_status = params.get("status")
         if listing_status:
             if listing_status not in Listing.Status.values:
-                raise ValidationError({"status": _("Use ACTIVE, SOLD, BOUGHT or HIDDEN.")})
+                raise ValidationError({"status": _("Use ACTIVE, SOLD, BOUGHT, HIDDEN or DRAFT.")})
             qs = qs.filter(status=listing_status)
 
         ordering = params.get("ordering", "newest")
@@ -132,6 +133,18 @@ class ListingViewSet(viewsets.ModelViewSet):
             services.refresh_cover(listing)
         covers.warm([listing.cover_url])
         alerts.sync_listing(listing)  # the title or the books in the bundle may have changed
+
+    # ------------------------------------------------------------------ drafts
+
+    @action(detail=False, methods=["post"], url_path="drafts")
+    def save_drafts(self, request):
+        serializer = drafts.DraftsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            created = drafts.create_drafts(request.user, serializer.validated_data["books"])
+        except drafts.TooManyDrafts as e:
+            raise ValidationError({"detail": str(e)}) from e
+        return Response({"created": len(created)}, status=status.HTTP_201_CREATED)
 
     # ------------------------------------------------------------------ sold / bought
 

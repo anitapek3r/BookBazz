@@ -8,6 +8,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
+from books.drafts import mark_owned
 from books.models import Genre
 from books.serializers import MarketListingSerializer
 
@@ -190,7 +191,8 @@ class ReadCoverView(GenericAPIView):
 class ReadShelfView(GenericAPIView):
     """
     POST /api/ai/read-shelf/  multipart {image}
-    -> {"books": [{"title", "author", "language"}]}   the books whose spines could be read (1-40). Nothing is saved.
+    -> {"books": [{"title", "author", "language", "owned"}]}   the books whose spines could be read (1-40). Nothing is
+    saved. owned = the reader already has this book for sale or as a draft.
     422 = not a picture, or no book could be read · 429 = too many photos · 503 = the AI isn't available
     """
 
@@ -206,7 +208,7 @@ class ReadShelfView(GenericAPIView):
         if problem := photo_problem(image):
             return problem
         try:
-            return Response({"books": shelf.read_shelf(image)})
+            return Response({"books": mark_owned(request.user, shelf.read_shelf(image))})
         except shelf.NoBooks:
             return Response(
                 {"detail": _("No books could be read in this photo. Try a sharp, closer photo with good light.")},

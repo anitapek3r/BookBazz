@@ -1,0 +1,87 @@
+/* Photo of a shelf (/profile/shelf): the photo on one side, the books that were read on the other */
+.shelf-intro {
+  max-width: 40rem;
+}
+.shelf-page .form-error p {
+  margin: 0 0 0.25rem;
+}
+.shelf-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+.shelf-photo {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+.shelf-photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 32rem;
+  border: var(--line);
+  border-radius: var(--radius);
+}
+/* always left button on the left, in Hebrew too */
+.shelf-turn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.shelf-turn .turn-left {
+  transform: scaleX(-1);
+}
+.shelf-photo label {
+  cursor: pointer;
+}
+.shelf-photo label.disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.shelf-photo label:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.shelf-photo p,
+.shelf-result p {
+  margin: 0;
+}
+.shelf-reading {
+  text-align: center;
+}
+.shelf-result h2 {
+  margin: 0 0 0.25rem;
+  outline: none; /* focused by the page only, so the list is announced */
+}
+.shelf-result ol {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: book;
+}
+.shelf-result li {
+  counter-increment: book;
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  padding: 0.6rem 0;
+  border-top: var(--line);
+  overflow-wrap: anywhere;
+}
+.shelf-result li::before {
+  content: counter(book);
+  grid-row: span 2;
+  color: var(--muted);
+}
+.shelf-title {
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  .shelf-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .shelf-photo img {
+    max-height: 18rem;
+  }
+}

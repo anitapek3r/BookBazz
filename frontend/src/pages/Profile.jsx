@@ -147,6 +147,11 @@ export default function Profile() {
             options={LIBRARY_SORTS.map(([value, label]) => [value, t(label)])}
             onChange={(v) => set({ ordering: v })}
           />
+          {library === "SELL" && (
+            <Link to="/profile/shelf" className="btn">
+              {t("Photo of a shelf")}
+            </Link>
+          )}
           <Link
             to={`/profile/add?library=${library}`}
             className="btn btn-primary origin-fill"

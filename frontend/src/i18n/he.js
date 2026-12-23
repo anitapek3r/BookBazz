@@ -559,6 +559,31 @@ export default {
   "Couldn't read the cover.": "לא הצלחנו לקרוא את הכריכה.",
   "Reading the cover…": "קוראים את הכריכה…",
   "Read the cover": "קריאת הכריכה",
+  // photo of a shelf (docs/spiral/turn-1.md)
+  "Photo of a shelf": "תמונה של מדף",
+  "Take one photo of your books, and the AI lists the titles and authors it can read on the spines.":
+    "מצלמים תמונה אחת של הספרים, והבינה המלאכותית רושמת את השמות והסופרים שהיא מצליחה לקרוא.",
+  "Add a book by hand": "הוספת ספר ידנית",
+  "The photo you chose": "התמונה שבחרת",
+  "Try another photo": "תמונה אחרת",
+  "The photo is sent to an AI service to be read. BookBazz doesn't save it.":
+    "התמונה נשלחת לשירות בינה מלאכותית כדי לקרוא אותה. BookBazz לא שומר אותה.",
+  "A sharp photo of one shelf, taken from close up, works best.": "הכי טוב לצלם מדף אחד, מקרוב ובתמונה חדה.",
+  "Turn the photo until the titles lie flat. Titles on their side are often misread.":
+    "כדאי לסובב את התמונה עד שהשמות שוכבים. שמות שעומדים על הצד נקראים הרבה פעמים לא נכון.",
+  "Turn left": "סיבוב שמאלה",
+  "Turn right": "סיבוב ימינה",
+  "Couldn't turn the photo.": "לא הצלחנו לסובב את התמונה.",
+  "This photo is small, so the list may have more mistakes. A photo taken closer works better.":
+    "התמונה קטנה, ולכן ייתכנו יותר טעויות ברשימה. תמונה שצולמה מקרוב עובדת טוב יותר.",
+  "Read the shelf": "קריאת המדף",
+  "Reading the shelf…": "קוראים את המדף…",
+  "Couldn't read the shelf.": "לא הצלחנו לקרוא את המדף.",
+  "The AI can make mistakes, and some books may be missing. Nothing was added to your library yet.":
+    "הבינה המלאכותית יכולה לטעות, וייתכן שחסרים ספרים. עדיין לא נוסף כלום לספרייה.",
+  "{count} book found": "נמצא ספר אחד",
+  "{count} books found": "נמצאו {count} ספרים",
+  "Author not read": "הסופר לא נקרא",
   "{min} to {max}": "{min} עד {max}",
   "from {min}": "מ־{min}",
   "up to {max}": "עד {max}",

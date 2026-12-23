@@ -13,6 +13,7 @@ import ListingForm from "./pages/ListingForm";
 import Messages from "./pages/Messages";
 import Profile from "./pages/Profile";
 import ExploreStats from "./pages/ExploreStats";
+import ShelfReader from "./pages/ShelfReader";
 
 export default function App() {
   const { user, checking } = useAuth();
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/profile" element={<Profile />} />
         <Route path="/profile/stats" element={<ExploreStats />} />
         <Route path="/profile/add" element={<ListingForm />} />
+        <Route path="/profile/shelf" element={<ShelfReader />} />
         <Route path="/listings/:id/edit" element={<ListingForm />} />
         <Route path="/messages" element={<Messages />} />
         <Route path="/messages/:id" element={<Messages />} />

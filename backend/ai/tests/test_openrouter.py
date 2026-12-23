@@ -21,6 +21,7 @@ from .test_helpers import photo
 def openrouter_key(settings):
     settings.OPENROUTER_API_KEY = "or-key"
     settings.OPENROUTER_MODEL = "maker/cheap-model"
+    settings.OPENROUTER_SHELF_MODEL = "maker/strong-model"
     settings.GEMINI_API_KEY = "test-key"  # OpenRouter is preferred when both are set
 
 
@@ -101,6 +102,18 @@ def test_cover_photo_is_sent(reader):  # noqa: F811
     assert res.data["title"] == "Dune"
     picture, text = fake.requests[0]["messages"][0]["content"]
     assert picture["image_url"]["url"].startswith("data:image/jpeg;base64,") and text["type"] == "text"
+    assert fake.requests[0]["model"] == "maker/cheap-model"
+    assert fake.requests[0]["reasoning"] == {"effort": "none"}
+
+
+def test_a_shelf_is_read_by_the_stronger_model(reader):  # noqa: F811
+    """R14 of docs/spiral/turn-1.md. Stronger models refuse a request with thinking switched off."""
+    books = [{"title": "Dune", "author": "Frank Herbert", "language": "EN"}]
+    reply = answer(json.dumps({"books": books}))
+    res, fake = post([reply], reader, "/api/ai/read-shelf/", {"image": photo()}, format="multipart")
+    assert res.data == {"books": books}
+    assert fake.requests[0]["model"] == "maker/strong-model"
+    assert fake.requests[0]["reasoning"] == {"effort": "low"}
 
 
 @pytest.mark.parametrize(

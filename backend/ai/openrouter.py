@@ -4,7 +4,7 @@ is set, gemini.generate() sends every AI request of the site here instead of to 
 
 The rest of the app speaks one format, Gemini's (`contents` with `parts`); this file translates a request to OpenRouter's
 chat format and the answer back, so the agent, the chat and the cover reader don't know which service answers.
-Standard library only, like gemini.py. The model is a setting (OPENROUTER_MODEL): it must be able to use tools, read
+Standard library only, like gemini.py. The model is a setting (OPENROUTER_MODEL; the shelf reader has its own): it must be able to use tools, read
 pictures and answer in a JSON schema.
 """
 
@@ -18,15 +18,25 @@ API_URL = "https://openrouter.ai/api/v1/chat/completions"
 TIMEOUT_SECONDS = 40
 
 
-def generate(contents, *, system="", tools=None, tool_config=None, max_output_tokens=4096, json_schema=None) -> dict:
+def generate(
+    contents,
+    *,
+    system="",
+    tools=None,
+    tool_config=None,
+    max_output_tokens=4096,
+    json_schema=None,
+    model="",
+    effort="none",
+) -> dict:
     """The same call as gemini.generate, answered by OpenRouter. Raises gemini.AIUnavailable."""
     from .gemini import AIUnavailable
 
     body = {
-        "model": settings.OPENROUTER_MODEL,
+        "model": model or settings.OPENROUTER_MODEL,
         "messages": ([{"role": "system", "content": system}] if system else []) + to_messages(contents),
         "max_tokens": max_output_tokens,
-        "reasoning": {"effort": "none"},  # quick, cheap answers: no hidden "thinking" to pay for
+        "reasoning": {"effort": effort},  # "none" = quick and cheap; stronger models refuse it and need at least "low"
     }
     if tools:
         body["tools"] = [

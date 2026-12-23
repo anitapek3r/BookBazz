@@ -423,6 +423,15 @@ msgstr "לא הצלחנו לקרוא כריכה של ספר בתמונה. כדא
 msgid "Reading a cover needs the AI, which isn't available right now. Scan the barcode or type the title."
 msgstr "קריאת כריכה צריכה את הבינה המלאכותית, והיא לא זמינה כרגע. אפשר לסרוק את הברקוד או להקליד את השם."
 
+msgid "No books could be read in this photo. Try a sharp, closer photo with good light."
+msgstr "לא הצלחנו לקרוא ספרים בתמונה. כדאי לנסות תמונה חדה וקרובה יותר, באור טוב."
+
+msgid "Reading a shelf needs the AI, which isn't available right now."
+msgstr "קריאת מדף צריכה את הבינה המלאכותית, והיא לא זמינה כרגע."
+
+msgid "You've reached the limit for shelf photos. Try again later."
+msgstr "הגעת למגבלה של תמונות מדף. אפשר לנסות שוב מאוחר יותר."
+
 msgid "Nothing like that is for sale right now. Try describing it differently."
 msgstr "אין כרגע ספר כזה למכירה. כדאי לנסות לתאר אותו אחרת."
 

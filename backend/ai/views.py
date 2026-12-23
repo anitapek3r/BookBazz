@@ -2,6 +2,7 @@ import logging
 
 from django.utils.translation import gettext as _
 from rest_framework import serializers, status
+from rest_framework.exceptions import Throttled
 from rest_framework.generics import GenericAPIView
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
@@ -10,7 +11,7 @@ from rest_framework.throttling import UserRateThrottle
 from books.models import Genre
 from books.serializers import MarketListingSerializer
 
-from . import agent, cover, gemini, site_help
+from . import agent, cover, gemini, shelf, site_help
 
 log = logging.getLogger(__name__)
 
@@ -27,6 +28,16 @@ class AskThrottle(UserRateThrottle):
 class CoverThrottle(UserRateThrottle):
     scope = "ai-cover"
     rate = "6/min"
+
+
+class ShelfMinuteThrottle(UserRateThrottle):
+    scope = "ai-shelf-minute"
+    rate = "3/min"
+
+
+class ShelfDayThrottle(UserRateThrottle):
+    scope = "ai-shelf-day"
+    rate = "20/day"  # a shelf is the biggest picture we send, so the most expensive one
 
 
 class SuggestRequestSerializer(serializers.Serializer):
@@ -134,6 +145,15 @@ class AgentAskView(GenericAPIView):
         return Response({**result, "suggestions": cards(result["suggestions"], request)})
 
 
+def photo_problem(image) -> Response | None:
+    """The 400 answer for a missing or too big photo, or None if it can be read."""
+    if not image:
+        return Response({"image": [_("No file was submitted.")]}, status=status.HTTP_400_BAD_REQUEST)
+    if image.size > 10 * 1024 * 1024:
+        return Response({"detail": _("The photo is too big (max 10 MB).")}, status=status.HTTP_400_BAD_REQUEST)
+    return None
+
+
 class ReadCoverView(GenericAPIView):
     """
     POST /api/ai/read-cover/  multipart {image}
@@ -146,10 +166,8 @@ class ReadCoverView(GenericAPIView):
 
     def post(self, request):
         image = request.FILES.get("image")
-        if not image:
-            return Response({"image": [_("No file was submitted.")]}, status=status.HTTP_400_BAD_REQUEST)
-        if image.size > 10 * 1024 * 1024:
-            return Response({"detail": _("The photo is too big (max 10 MB).")}, status=status.HTTP_400_BAD_REQUEST)
+        if problem := photo_problem(image):
+            return problem
         try:
             return Response(cover.read_cover(image))
         except cover.NotACover:
@@ -165,5 +183,38 @@ class ReadCoverView(GenericAPIView):
                         "Reading a cover needs the AI, which isn't available right now. Scan the barcode or type the title."
                     )
                 },  # noqa: E501
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+
+class ReadShelfView(GenericAPIView):
+    """
+    POST /api/ai/read-shelf/  multipart {image}
+    -> {"books": [{"title", "author", "language"}]}   the books whose spines could be read (1-40). Nothing is saved.
+    422 = not a picture, or no book could be read · 429 = too many photos · 503 = the AI isn't available
+    """
+
+    parser_classes = [MultiPartParser]
+    throttle_classes = [ShelfMinuteThrottle, ShelfDayThrottle]
+
+    def throttled(self, request, wait):
+        # our own sentence: the usual one would say "available in 71000 seconds"
+        raise Throttled(detail=_("You've reached the limit for shelf photos. Try again later."))
+
+    def post(self, request):
+        image = request.FILES.get("image")
+        if problem := photo_problem(image):
+            return problem
+        try:
+            return Response({"books": shelf.read_shelf(image)})
+        except shelf.NoBooks:
+            return Response(
+                {"detail": _("No books could be read in this photo. Try a sharp, closer photo with good light.")},
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
+        except gemini.AIUnavailable as e:
+            log.warning("Reading a shelf failed: %s", e)
+            return Response(
+                {"detail": _("Reading a shelf needs the AI, which isn't available right now.")},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )

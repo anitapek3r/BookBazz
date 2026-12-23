@@ -38,12 +38,15 @@ def generate(
     temperature: float = 0.5,
     max_output_tokens: int = 4096,
     json_schema: dict | None = None,
+    openrouter_model: str = "",
+    effort: str = "none",
 ) -> dict:
     """
     One generateContent call. `contents` is the conversation: [{"role": "user"|"model", "parts": [...]}].
     Returns the model's reply content {"role": "model", "parts": [...]} — append it to `contents` unchanged
     (it can carry thought signatures that must be sent back as-is in the next turn).
     With json_schema the reply is JSON in that shape (read it with json_of).
+    openrouter_model and effort are for OpenRouter only: another model than OPENROUTER_MODEL, and how much it may think.
     """
     if not enabled():
         raise AIUnavailable("No OPENROUTER_API_KEY or GEMINI_API_KEY set.")
@@ -55,6 +58,8 @@ def generate(
             tool_config=tool_config,
             max_output_tokens=max_output_tokens,
             json_schema=json_schema,
+            model=openrouter_model,
+            effort=effort,
         )
     body = {
         "contents": contents,

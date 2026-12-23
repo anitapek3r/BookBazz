@@ -161,10 +161,12 @@ CORS_ALLOWED_ORIGIN_REGEXES = env("CORS_ALLOWED_ORIGIN_REGEXES")
 # (a real site without demo data).
 DEMO_LOGIN_EMAIL = env("DEMO_LOGIN_EMAIL", default="noa@demo.bookbazz.app")
 
-# The AI behind Bazz and "Read the cover" (ai app). OpenRouter is used when its key is set (paid per use), else Google
+# The AI behind Bazz, "Read the cover" and "Photo of a shelf" (ai app). OpenRouter is used when its key is set (paid per use), else Google
 # Gemini's free tier. Without either, the rest of the site works and Bazz says he can't answer right now.
 OPENROUTER_API_KEY = env("OPENROUTER_API_KEY", default="")
 OPENROUTER_MODEL = env("OPENROUTER_MODEL", default="anthropic/claude-haiku-5.5")
+# "Photo of a shelf" needs better eyes: about 1.5 cents a photo, measured in docs/spiral/turn-1.md
+OPENROUTER_SHELF_MODEL = env("OPENROUTER_SHELF_MODEL", default="anthropic/claude-sonnet-5.6")
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-3.5-flash")
 # Google Books works without a key; a key only raises the daily limit.

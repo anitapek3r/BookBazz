@@ -45,14 +45,14 @@ class NotACover(Exception):
     """The picture could not be read as a book cover."""
 
 
-def small_jpeg(file) -> bytes:
-    """The photo turned the right way up (phone photos say so in their EXIF), at most MAX_SIDE px, as JPEG."""
+def small_jpeg(file, max_side=MAX_SIDE) -> bytes:
+    """The photo turned the right way up (phone photos say so in their EXIF), at most max_side px, as JPEG."""
     try:
         image = ImageOps.exif_transpose(Image.open(file))
-    except (UnidentifiedImageError, OSError) as exc:
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise NotACover from exc
     image = image.convert("RGB")
-    image.thumbnail((MAX_SIDE, MAX_SIDE))
+    image.thumbnail((max_side, max_side))
     out = io.BytesIO()
     image.save(out, "JPEG", quality=85)
     return out.getvalue()

@@ -106,3 +106,27 @@ test("deleting the only book on the last page goes to the page before", async ()
   await waitFor(() => expect(router.state.location.search).not.toContain("page"));
   expect(screen.queryByText("Your selling library is empty")).not.toBeInTheDocument();
 });
+
+test("my drafts have their own list, where a book can only be deleted", async () => {
+  const asked = [];
+  const draft = { ...book(5, "Dune"), status: "DRAFT", author: "", price: null, condition: "" };
+  const { user } = open("/profile?library=SELL&show=DRAFT", <Profile />, {
+    "GET /profile/stats/": [200, { active_selling: 0, active_wishlist: 0 }],
+    "GET /profile/cities/": [200, []],
+    "GET /blocks/": [200, []],
+    "GET /listings/": (config) => {
+      asked.push([config.params.library, config.params.status]);
+      return config.params.status === "DRAFT" ? page(draft) : page();
+    },
+  });
+  expect(await screen.findByText("Dune")).toBeInTheDocument();
+  expect(screen.getByText("Author not known")).toBeInTheDocument();
+  expect(screen.getByText(/Only you can see drafts/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+  for (const name of ["Sold", "Reopen"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("tab", { name: /Wishlist/ })); // the wishlist has no drafts
+  await waitFor(() => expect(asked.at(-1)).toEqual(["BUY", "ACTIVE"]));
+  expect(asked).not.toContainEqual(["BUY", "DRAFT"]);
+});

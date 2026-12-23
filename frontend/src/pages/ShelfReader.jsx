@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import Icon from "../components/Icon";
+import Modal from "../components/Modal";
+import ShelfList from "../components/ShelfList";
 import Spinner from "../components/Spinner";
-import { translate as t, translatePlural as tn } from "../i18n";
-import { languageLabel } from "../lib/labels";
+import { translate as t } from "../i18n";
 import { rotatePhoto } from "../lib/rotatePhoto";
 import "../styles/shelf.css";
 
@@ -13,8 +14,8 @@ const SMALL = 1200; // R13: under this many pixels on the longer side, small spi
 
 /**
  * Photo of a shelf (/profile/shelf, docs/spiral/turn-1.md): the seller chooses a photo, turns it until the titles lie
- * flat (sideways Hebrew is hardly read at all), and the AI lists the books it can read. Turn 1 only shows the list;
- * nothing is saved, not the photo and not the books.
+ * flat (sideways Hebrew is hardly read at all), and the AI lists the books it can read. The seller corrects the list and
+ * saves it as private drafts (components/ShelfList.jsx, turn-2.md). The photo is never saved.
  */
 export default function ShelfReader() {
   const [original, setOriginal] = useState(null); // the file as it was chosen: every turn starts from it
@@ -22,28 +23,36 @@ export default function ShelfReader() {
   const [small, setSmall] = useState(false);
   const [turning, setTurning] = useState(false);
   const [books, setBooks] = useState(null);
+  const [changed, setChanged] = useState(false); // the seller corrected the list
+  const [replace, setReplace] = useState(null); // what waits for "replace the list?" (R24)
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
   const degrees = useRef(0);
-  const result = useRef(null);
 
   const url = photo?.url;
   useEffect(() => () => url && URL.revokeObjectURL(url), [url]); // frees the last picture when another is shown
 
-  useEffect(() => {
-    if (books) result.current?.focus(); // on a phone the list is below the photo; also read out by screen readers
-  }, [books]);
+  /** Do it now, or ask first if it would throw away corrections. */
+  const askFirst = (action) => (changed ? setReplace(() => action) : action());
 
   function show(file) {
     setPhoto(file && { file, url: URL.createObjectURL(file) });
+    clearList();
+  }
+
+  function clearList() {
     setBooks(null);
+    setChanged(false);
     setError("");
   }
 
-  function choose(e) {
+  function onFile(e) {
     const file = e.target.files?.[0];
     e.target.value = ""; // so the same photo can be chosen again
-    if (!file) return;
+    if (file) askFirst(() => choose(file));
+  }
+
+  function choose(file) {
     const tooBig = file.size > MAX_MB * 1024 * 1024;
     degrees.current = 0;
     setSmall(false);
@@ -69,8 +78,7 @@ export default function ShelfReader() {
   }
 
   async function read() {
-    setBooks(null);
-    setError("");
+    clearList();
     setReading(true);
     try {
       const data = new FormData();
@@ -112,10 +120,20 @@ export default function ShelfReader() {
               />
               <p>{t("Turn the photo until the titles lie flat. Titles on their side are often misread.")}</p>
               <div className="shelf-turn" dir="ltr">
-                <button type="button" className="btn btn-small" onClick={() => turn(-90)} disabled={reading}>
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  onClick={() => askFirst(() => turn(-90))}
+                  disabled={reading}
+                >
                   <Icon name="rotate" className="turn-left" /> {t("Turn left")}
                 </button>
-                <button type="button" className="btn btn-small" onClick={() => turn(90)} disabled={reading}>
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  onClick={() => askFirst(() => turn(90))}
+                  disabled={reading}
+                >
                   <Icon name="rotate" /> {t("Turn right")}
                 </button>
               </div>
@@ -124,7 +142,12 @@ export default function ShelfReader() {
                   {t("This photo is small, so the list may have more mistakes. A photo taken closer works better.")}
                 </p>
               )}
-              <button type="button" className="btn btn-primary" onClick={read} disabled={reading || turning}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => askFirst(read)}
+                disabled={reading || turning}
+              >
                 {t("Read the shelf")}
               </button>
             </>
@@ -132,7 +155,7 @@ export default function ShelfReader() {
           <label className={`btn ${photo ? "" : "btn-primary"} ${reading ? "disabled" : ""}`}>
             <Icon name="camera" />
             {photo ? t("Try another photo") : t("Choose a photo")}
-            <input type="file" accept="image/*" onChange={choose} disabled={reading} className="visually-hidden" />
+            <input type="file" accept="image/*" onChange={onFile} disabled={reading} className="visually-hidden" />
           </label>
           <p className="muted">
             {t("The photo is sent to an AI service to be read. BookBazz doesn't save it.")}{" "}
@@ -147,30 +170,27 @@ export default function ShelfReader() {
           </div>
         )}
 
-        {books && (
-          <section className="shelf-result">
-            <h2 ref={result} tabIndex={-1}>
-              {tn("{count} book found", "{count} books found", books.length)}
-            </h2>
-            <p className="muted">
-              {t("The AI can make mistakes, and some books may be missing. Nothing was added to your library yet.")}
-            </p>
-            <ol>
-              {books.map((book) => (
-                <li key={`${book.title}|${book.author}`}>
-                  <span className="shelf-title">
-                    <bdi>{book.title}</bdi>
-                  </span>
-                  <span className="muted">
-                    <bdi>{book.author || t("Author not read")}</bdi>
-                    {book.language && ` · ${languageLabel(book.language)}`}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
+        {books && <ShelfList books={books} onChanged={() => setChanged(true)} />}
       </div>
+
+      <Modal open={!!replace} onClose={() => setReplace(null)} title={t("Replace the list?")}>
+        <p>{t("You changed the list and didn't save it. Your changes will be lost.")}</p>
+        <div className="form-actions">
+          <button type="button" className="btn btn-ghost" onClick={() => setReplace(null)}>
+            {t("Keep the list")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => {
+              setReplace(null);
+              replace();
+            }}
+          >
+            {t("Replace")}
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

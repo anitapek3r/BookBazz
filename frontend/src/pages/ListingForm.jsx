@@ -401,11 +401,13 @@ export default function ListingForm() {
   if (editing && form.status && form.status !== "ACTIVE") {
     return (
       <div className="page form-page">
-        <h1>{t("This book is closed")}</h1>
+        <h1>{form.status === "DRAFT" ? t("This book is a draft") : t("This book is closed")}</h1>
         <p>
-          {form.status === "SOLD"
-            ? t("It's marked as sold. Reopen it from your profile to edit it.")
-            : t("It's marked as bought. Reopen it from your profile to edit it.")}
+          {form.status === "DRAFT"
+            ? t("For now you can only delete a draft from your profile.")
+            : form.status === "SOLD"
+              ? t("It's marked as sold. Reopen it from your profile to edit it.")
+              : t("It's marked as bought. Reopen it from your profile to edit it.")}
         </p>
         <Link to="/profile" className="btn">
           {t("Back to your profile")}

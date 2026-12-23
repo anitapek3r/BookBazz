@@ -83,7 +83,7 @@ export default function ListingDetail() {
             )}
             <h1 dir="auto">{listing.title}</h1>
             <p className="listing-author" dir="auto">
-              {t("by {author}", { author: listing.author })}
+              {listing.author ? t("by {author}", { author: listing.author }) : t("Author not known")}
             </p>
           </div>
           {listing.price != null && (
@@ -108,14 +108,18 @@ export default function ListingDetail() {
               <dd>{conditionLabel(listing.condition)}</dd>
             </div>
           )}
-          <div>
-            <dt>{listing.translations.length ? t("Languages") : t("Language")}</dt>
-            <dd>{[listing, ...listing.translations].map((b) => languageLabel(b.language)).join(", ")}</dd>
-          </div>
-          <div>
-            <dt>{t("Genres")}</dt>
-            <dd>{listing.genre_names.map(genreLabel).join(", ")}</dd>
-          </div>
+          {listing.language && (
+            <div>
+              <dt>{listing.translations.length ? t("Languages") : t("Language")}</dt>
+              <dd>{[listing, ...listing.translations].map((b) => languageLabel(b.language)).join(", ")}</dd>
+            </div>
+          )}
+          {listing.genre_names.length > 0 && (
+            <div>
+              <dt>{t("Genres")}</dt>
+              <dd>{listing.genre_names.map(genreLabel).join(", ")}</dd>
+            </div>
+          )}
           {listing.isbn && (
             <div>
               <dt>{t("ISBN")}</dt>
@@ -188,9 +192,11 @@ export default function ListingDetail() {
                 <p className="tag tag-closed">
                   {listing.status === "HIDDEN"
                     ? t("Removed by a moderator")
-                    : listing.status === "SOLD"
-                      ? t("Sold for {price}", { price: formatPrice(listing.final_price) })
-                      : t("Bought for {price}", { price: formatPrice(listing.final_price) })}
+                    : listing.status === "DRAFT"
+                      ? t("Draft: only you can see it")
+                      : listing.status === "SOLD"
+                        ? t("Sold for {price}", { price: formatPrice(listing.final_price) })
+                        : t("Bought for {price}", { price: formatPrice(listing.final_price) })}
                 </p>
               )}
               <Link to={`/profile?library=${listing.library}`} className="btn btn-ghost">

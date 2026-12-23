@@ -30,7 +30,7 @@ export default function Profile() {
   const [toast, setToast] = useState("");
 
   const library = params.get("library") === "BUY" ? "BUY" : "SELL";
-  const show = params.get("show") || "ACTIVE"; // ACTIVE | CLOSED | HIDDEN (removed by a moderator)
+  const show = params.get("show") || "ACTIVE"; // ACTIVE | CLOSED | HIDDEN (removed by a moderator) | DRAFT (Selling only)
   const ordering = params.get("ordering") || "newest";
   const page = Number(params.get("page") || 1);
   const closedStatus = library === "SELL" ? "SOLD" : "BOUGHT";
@@ -118,7 +118,7 @@ export default function Profile() {
         <PixelTabs
           label={t("Libraries")}
           value={library}
-          onChange={(v) => set({ library: v })}
+          onChange={(v) => set({ library: v, show: show === "DRAFT" ? "ACTIVE" : show })}
           tabs={[
             { value: "SELL", label: t("Selling library"), count: stats?.active_selling },
             { value: "BUY", label: t("Wishlist"), count: stats?.active_wishlist },
@@ -134,6 +134,7 @@ export default function Profile() {
             options={[
               ["ACTIVE", library === "SELL" ? t("For sale") : t("Still wanted")],
               ["CLOSED", library === "SELL" ? t("Sold") : t("Bought")],
+              ...(library === "SELL" ? [["DRAFT", t("Drafts")]] : []),
               ["HIDDEN", t("Removed by a moderator")],
             ]}
             onChange={(v) => set({ show: v })}
@@ -163,6 +164,12 @@ export default function Profile() {
         </div>
       </div>
 
+      {show === "DRAFT" && (
+        <p className="muted">
+          {t("Only you can see drafts. A draft isn't for sale: it still needs a photo, a price and other details.")}
+        </p>
+      )}
+
       {!books ? (
         <Spinner />
       ) : books.results.length === 0 ? (
@@ -170,13 +177,15 @@ export default function Profile() {
           title={
             show === "HIDDEN"
               ? t("Nothing was removed")
-              : show === "CLOSED"
-                ? library === "SELL"
-                  ? t("Nothing sold yet")
-                  : t("Nothing bought yet")
-                : library === "SELL"
-                  ? t("Your selling library is empty")
-                  : t("Your wishlist is empty")
+              : show === "DRAFT"
+                ? t("You have no drafts")
+                : show === "CLOSED"
+                  ? library === "SELL"
+                    ? t("Nothing sold yet")
+                    : t("Nothing bought yet")
+                  : library === "SELL"
+                    ? t("Your selling library is empty")
+                    : t("Your wishlist is empty")
           }
         >
           {show === "ACTIVE" && (
@@ -245,6 +254,7 @@ export default function Profile() {
 
 function MyBookRow({ listing, onClose, onReopen, onDelete }) {
   const active = listing.status === "ACTIVE";
+  const draft = listing.status === "DRAFT";
   const cover = coverOf(listing);
   return (
     <li className={`my-book ${active ? "" : "closed"}`}>
@@ -256,13 +266,14 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
           {listing.title}
         </Link>
         <span className="muted" dir="auto">
-          {listing.author}
+          {listing.author || (draft && t("Author not known"))}
         </span>
         <span className="my-book-meta">
           {listing.is_bundle && (
             <span className="tag tag-bundle">{t("Bundle of {count}", { count: listing.book_count })}</span>
           )}
           {listing.condition && <span className="tag">{conditionLabel(listing.condition)}</span>}
+          {draft && listing.language && <span className="tag">{languageLabel(listing.language)}</span>}
           {listing.library === "BUY" &&
             [listing, ...listing.translations].map((b) => (
               <span key={b.language} className="tag">
@@ -302,7 +313,8 @@ function MyBookRow({ listing, onClose, onReopen, onDelete }) {
             </Link>
           </>
         ) : (
-          listing.status !== "HIDDEN" && (
+          listing.status !== "HIDDEN" &&
+          !draft && (
             <button type="button" className="btn btn-small" onClick={onReopen}>
               {t("Reopen")}
             </button>
@@ -413,7 +425,9 @@ function DeleteDialog({ listing, onDone }) {
         </strong>{" "}
         {t("and its photos will be deleted for good. This can't be undone.")}
       </p>
-      {listing.status !== "ACTIVE" && <p className="muted">{t("It also won't count in your stats anymore.")}</p>}
+      {(listing.status === "SOLD" || listing.status === "BOUGHT") && (
+        <p className="muted">{t("It also won't count in your stats anymore.")}</p>
+      )}
       {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button type="button" className="btn btn-ghost" onClick={() => onDone()}>

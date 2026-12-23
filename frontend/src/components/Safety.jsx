@@ -147,16 +147,16 @@ export function SafetyTips() {
   );
 }
 
-/** On my profile: the readers I blocked, to unblock them. Nothing when there are none. */
+/** On my settings page: the readers I blocked, to unblock them. */
 export function BlockedReaders() {
-  const [blocked, setBlocked] = useState([]);
+  const [blocked, setBlocked] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     api
       .get("/blocks/")
       .then((res) => setBlocked(res.data))
-      .catch(() => {}); // the rest of the profile works without this list
+      .catch((err) => setError(errorMessage(err)));
   }, []);
 
   async function unblock(id) {
@@ -169,17 +169,16 @@ export function BlockedReaders() {
     }
   }
 
-  if (blocked.length === 0) return null;
   return (
-    <section className="blocked-readers" aria-labelledby="blocked-title">
-      <h2 id="blocked-title">{t("Blocked users")}</h2>
+    <div className="blocked-readers">
+      {blocked?.length === 0 && <p className="muted">{t("You haven't blocked anyone.")}</p>}
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
       )}
       <ul>
-        {blocked.map((b) => (
+        {blocked?.map((b) => (
           <li key={b.id}>
             <Link to={`/users/${b.id}`} dir="auto">
               {b.display_name}
@@ -190,6 +189,6 @@ export function BlockedReaders() {
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }

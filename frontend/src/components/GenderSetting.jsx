@@ -5,7 +5,7 @@ import { useT } from "../i18n";
 import GenderChoice from "./GenderChoice";
 import Modal from "./Modal";
 
-/** On my profile: change my gender (only changes how Hebrew texts address me). Saved as soon as it's clicked. */
+/** On my settings page: change my gender (only changes how Hebrew texts address me). Saved as soon as it's clicked. */
 export function GenderSetting() {
   const { user, updateUser } = useAuth();
   const { t } = useT();
@@ -26,15 +26,12 @@ export function GenderSetting() {
   }
 
   return (
-    <section className="pickup-cities gender-setting" role="group" aria-labelledby="gender-title">
-      <h2 id="gender-title" className="pickup-title">
-        {t("Gender")}
-      </h2>
+    <div role="group" aria-label={t("Gender")}>
       <GenderChoice name="gender-setting" value={user.gender} onChange={choose} disabled={busy} />
-      <span className="muted pickup-hint-inline" role="status">
+      <p className="hint" role="status">
         {status || t("Only used so Hebrew texts address you correctly.")}
-      </span>
-    </section>
+      </p>
+    </div>
   );
 }
 

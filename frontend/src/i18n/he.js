@@ -698,4 +698,22 @@ export default {
   "Remove picture": "הסרת התמונה",
   "This file isn't a photo we can use. Try a JPG, PNG or WebP photo.":
     "אי אפשר להשתמש בקובץ הזה כתמונה. אפשר לנסות תמונת JPG, PNG או WebP.",
+
+  // Settings page (2026-12-23)
+  Settings: "הגדרות",
+  "This is the demo account, shared by all visitors. Its name and password can't be changed.":
+    "זה חשבון ההדגמה, והוא משותף לכל המבקרים. אי אפשר לשנות בו את השם ואת הסיסמה.",
+  "You log in with this email. Other readers don't see it.": "עם האימייל הזה מתחברים לאתר. קוראים אחרים לא רואים אותו.",
+  "Other readers see this name.": "קוראים אחרים רואים את השם הזה.",
+  "Change password": "שינוי סיסמה",
+  "Current password": "הסיסמה הנוכחית",
+  "Your password was changed. Other devices were logged out.": "הסיסמה שונתה, והחשבון נותק ממכשירים אחרים.",
+  "You haven't blocked anyone.": "לא חסמת אף אחד.",
+  "Delete my account": "מחיקת החשבון שלי",
+  "Delete your account?": "למחוק את החשבון?",
+  "Your books, photos, wishlist and every message you wrote will be deleted for good. This can't be undone.":
+    "הספרים, התמונות, רשימת המשאלות וכל ההודעות שכתבת יימחקו לתמיד. אי אפשר לבטל את זה.",
+  "Your password": "הסיסמה שלך",
+  "Keep my account": "השארת החשבון",
+  Save: "שמירה",
 };

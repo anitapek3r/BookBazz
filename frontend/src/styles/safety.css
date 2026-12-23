@@ -120,15 +120,7 @@
 }
 
 /* my profile: the readers I blocked */
-.blocked-readers {
-  margin: 0 0 1.5rem;
-}
-.blocked-readers h2 {
-  margin: 0 0 0.25rem;
-  font-size: var(--t-lg);
-}
 .blocked-readers ul {
-  max-width: 24rem;
   margin: 0;
   padding: 0;
   list-style: none;

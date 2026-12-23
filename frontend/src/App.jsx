@@ -14,6 +14,7 @@ import Messages from "./pages/Messages";
 import { ForgotPassword, ResetPassword } from "./pages/Passwords";
 import Profile from "./pages/Profile";
 import ExploreStats from "./pages/ExploreStats";
+import Settings from "./pages/Settings";
 import ShelfReader from "./pages/ShelfReader";
 
 export default function App() {
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="/users/:id" element={<UserProfile />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/profile/stats" element={<ExploreStats />} />
+        <Route path="/profile/settings" element={<Settings />} />
         <Route path="/profile/add" element={<ListingForm />} />
         <Route path="/profile/shelf" element={<ShelfReader />} />
         <Route path="/listings/:id/edit" element={<ListingForm />} />

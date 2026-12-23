@@ -67,6 +67,20 @@ export function AuthProvider({ children }) {
     [setUser],
   );
 
+  /** Every other device is logged out; this one goes on with the new tokens in the answer. */
+  const changePassword = useCallback(async (current_password, password) => {
+    const res = await api.post("/auth/password/change/", { current_password, password });
+    tokens.save(res.data);
+  }, []);
+
+  const deleteAccount = useCallback(
+    async (current_password) => {
+      await api.post("/auth/me/delete/", { current_password });
+      logout();
+    },
+    [logout],
+  );
+
   /** Save my profile picture (a photo file), or remove it (null). */
   const savePicture = useCallback(
     async (file) => {
@@ -79,8 +93,19 @@ export function AuthProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ user, checking, login, loginDemo, register, updateUser, savePicture, logout }),
-    [user, checking, login, loginDemo, register, updateUser, savePicture, logout],
+    () => ({
+      user,
+      checking,
+      login,
+      loginDemo,
+      register,
+      updateUser,
+      savePicture,
+      changePassword,
+      deleteAccount,
+      logout,
+    }),
+    [user, checking, login, loginDemo, register, updateUser, savePicture, changePassword, deleteAccount, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

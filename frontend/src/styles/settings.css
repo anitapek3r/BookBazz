@@ -1,0 +1,57 @@
+/* My settings (pages/Settings.jsx): one line per setting, its name at the side */
+.settings {
+  max-width: 48rem;
+}
+.settings .panel {
+  padding-block: 0;
+}
+.settings-note {
+  max-width: none;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--mint);
+}
+.setting {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0.5rem 1.5rem;
+  padding: 1.25rem 0;
+}
+.setting + .setting {
+  border-top: var(--line);
+}
+.setting > h2 {
+  margin: 0;
+  padding-top: 0.5rem;
+  font-family: var(--font-body);
+  font-size: var(--t-base);
+}
+.setting > div > form,
+.setting .blocked-readers ul {
+  max-width: 24rem;
+}
+.setting > div > p,
+.setting p.hint,
+.setting .blocked-readers p {
+  margin: 0.5rem 0 0;
+}
+.setting form .form-error {
+  margin: 0 0 0.75rem;
+}
+.setting-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.setting-line input {
+  flex: 1;
+  min-width: 10rem;
+}
+@media (max-width: 580px) {
+  .setting {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setting > h2 {
+    padding-top: 0;
+  }
+}

@@ -9,10 +9,8 @@ import BookCover, { coverOf } from "../components/BookCover";
 import Modal from "../components/Modal";
 import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
-import { GenderSetting } from "../components/GenderSetting";
 import PictureEditor from "../components/PictureEditor";
 import PickupCities from "../components/PickupCities";
-import { BlockedReaders } from "../components/Safety";
 import Spinner from "../components/Spinner";
 import { fillFrom } from "../lib/originFill";
 import { conditionLabel, formatDate, formatPrice, languageLabel } from "../lib/labels";
@@ -99,14 +97,24 @@ export default function Profile() {
         <PictureEditor />
         <div className="profile-id">
           <h1 dir="auto">{user.display_name}</h1>
-          <Link
-            to="/profile/stats"
-            className="btn btn-small explore-btn origin-fill fill-green"
-            onPointerEnter={fillFrom}
-            onPointerDown={fillFrom}
-          >
-            {t("Explore My Stats")}
-          </Link>
+          <div className="profile-links">
+            <Link
+              to="/profile/stats"
+              className="btn btn-small explore-btn origin-fill fill-green"
+              onPointerEnter={fillFrom}
+              onPointerDown={fillFrom}
+            >
+              {t("Explore My Stats")}
+            </Link>
+            <Link
+              to="/profile/settings"
+              className="btn btn-small explore-btn origin-fill fill-green"
+              onPointerEnter={fillFrom}
+              onPointerDown={fillFrom}
+            >
+              {t("Settings")}
+            </Link>
+          </div>
         </div>
         <button type="button" className="btn btn-small profile-logout" onClick={logout}>
           {t("Log out")}
@@ -114,8 +122,6 @@ export default function Profile() {
       </header>
 
       <PickupCities />
-      <GenderSetting />
-      <BlockedReaders />
 
       <div className="library-bar">
         <PixelTabs

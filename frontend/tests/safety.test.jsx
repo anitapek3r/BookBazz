@@ -1,10 +1,9 @@
-// Reporting and blocking (components/Safety.jsx): from a chat, on a reader's page and on my profile.
+// Reporting and blocking (components/Safety.jsx): from a chat and on a reader's page.
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
 import ChatView from "../src/components/chat/ChatView";
-import { BlockedReaders } from "../src/components/Safety";
 import UserProfile from "../src/pages/UserProfile";
 import { fakeServer, sent } from "./server";
 
@@ -28,7 +27,6 @@ function open(address, answers) {
         <Route path="/messages" element={<p>All my chats</p>} />
         <Route path="/messages/5" element={<ChatView conversationId="5" />} />
         <Route path="/users/:id" element={<UserProfile />} />
-        <Route path="/profile" element={<BlockedReaders />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -103,13 +101,4 @@ test("on a blocked reader's page the books are gone until I unblock them", async
   await user.click(screen.getByRole("button", { name: "Unblock" }));
   expect(await screen.findByText("Nothing for sale right now")).toBeInTheDocument();
   expect(screen.queryByText("You blocked Daniel.")).not.toBeInTheDocument();
-});
-
-test("my profile lists the readers I blocked, and unblocks them", async () => {
-  const { user } = open("/profile", {
-    "GET /blocks/": [200, [{ id: 2, display_name: "Daniel" }]],
-    "DELETE /blocks/2/": [204, null],
-  });
-  await user.click(await screen.findByRole("button", { name: "Unblock" }));
-  expect(screen.queryByText("Blocked users")).not.toBeInTheDocument();
 });

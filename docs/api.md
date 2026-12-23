@@ -39,7 +39,9 @@ In development the base URL is `http://127.0.0.1:8000`.
 | POST | `/api/auth/login/` | – | `{email, password}` → `{access, refresh, user}` |
 | POST | `/api/auth/refresh/` | – | `{refresh}` → new `access` token |
 | GET / POST | `/api/auth/demo/` | – | GET `{available}`: is there a demo account? POST → `{access, refresh, user}` of the demo reader (`DEMO_LOGIN_EMAIL`; `""` = off). POST limited to 20/min |
-| GET / PATCH | `/api/auth/me/` | Bearer | Current user `{id, email, display_name, gender, picture, date_joined}` / change display name or gender (can't be cleared) |
+| GET / PATCH | `/api/auth/me/` | Bearer | Current user `{id, email, display_name, gender, picture, is_demo, date_joined}` / change display name or gender (can't be cleared) |
+| POST | `/api/auth/me/delete/` | Bearer | Delete my account for good: `{current_password}` → 204. Not for staff or demo readers (403) |
+| POST | `/api/auth/password/change/` | Bearer | `{current_password, password}` → new `{access, refresh}`; every other device is logged out. 10 tries an hour, together with deleting |
 | PUT / DELETE | `/api/auth/me/picture/` | Bearer | My profile picture: `{image}` (multipart, max 5 MB; stored as a 512 px square) / remove it → the current user. `picture` is `null` without one; it is also in public profiles and chats. 30/hour |
 | POST | `/api/auth/password/forgot/` | – | `{email}` → `204`, whether or not there is such an account; its owner gets an email with a link to `/reset-password#<key>` (once, 1 hour). 503 no email service |
 | POST | `/api/auth/password/reset/` | – | `{key, password}` → `204`; `400` `{"detail"}` = the link is old or used, `{"password"}` = too weak |

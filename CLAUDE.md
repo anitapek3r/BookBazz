@@ -127,6 +127,12 @@ bookbazz/
   file is kept, so no place where it was taken). None = the mascot's face; in a chat header the first letter. Seen on the
   reader's page and in the chat header (not on phones, no room). Moderators remove it in `/admin/` (Reports or Users);
   `seed_demo` removes what visitors put on the demo readers at every start.
+- **Settings** (owner, 2026-12-23): button next to *Explore My Stats* → `/profile/settings` (`pages/Settings.jsx`,
+  `users/accounts.py`): name, gender (moved here from the profile), language, email (shown, can't be changed), change password,
+  blocked users (moved here), delete my account. Changing the password and deleting ask for the current password (10 tries
+  an hour); a new password logs out every other device. Deleting erases the books, photos, wishlist and own messages; the
+  people they chatted with keep their own messages next to "Deleted user". Not for staff. The demo readers' name and
+  password can't be changed and they can't be deleted (`is_demo`), because all visitors share them.
 - **Two libraries**: **Selling Library** (books I sell) and **Buying Library** (my wishlist).
 - **Add Book**: user chooses the target library, then fills **required** fields:
   - **Selling library**: Title, Author, Condition, Language, Genre(s), Price, Photos (**min 1, max 10**); optional Details.
@@ -200,7 +206,7 @@ bookbazz/
   different languages. Old notes without `event` show their stored text.
 - User content (titles, messages, names) is never translated; it keeps `dir="auto"` but aligns with the page.
 - **Gender (owner, 2026-12-16)**: `User.gender` M/F (`""` = old account, not chosen). Required at sign-up
-  (`GenderChoice.jsx` chips), changeable on my profile (`GenderSetting`), asked once in a modal (`GenderQuestion` in
+  (`GenderChoice.jsx` chips), changeable in Settings (`GenderSetting`), asked once in a modal (`GenderQuestion` in
   `Layout`) if empty. Only grammar: a `he.js` value may be `{ m, f }`; `t(text, values)` uses my gender
   (`setMyGender`, kept in sync by `AuthContext`), `t(text, values, person.gender)` someone else's. User summaries,
   public profiles and trade events (`values.gender` = gender of `{name}`) carry it; Gemini gets `reader_gender`.
@@ -227,7 +233,7 @@ bookbazz/
 ### 4.10 Block and report (owner, 2026-12-22)
 - `safety/` app. **Block** (chat → More, or a reader's page): works both ways — no messages or trades, neither sees the
   other's books, an open trade is cancelled, the chat leaves the blocker's list. The other side isn't told. Unblock on their
-  page or on my profile (*Blocked users*, shown only when there are any).
+  page or in Settings (*Blocked users*).
 - **Report** a reader, a book or a message (`components/Safety.jsx`). Handled in `/admin/` → Reports: hide the book
   (`HIDDEN`), suspend the account (`is_active=False`), or dismiss. A report keeps a snapshot of what was reported.
 - **Anything that lists books for a user goes through `Listing.objects.visible_to(user)`**; chat and trades call
@@ -406,6 +412,8 @@ POST /api/auth/register/          {email, display_name, gender: M|F, password}
 POST /api/auth/login/             {email, password} -> {access, refresh}
 POST /api/auth/refresh/           {refresh} -> {access}
 GET  /api/auth/me/                PATCH {display_name?, gender?}
+POST /api/auth/me/delete/         {current_password} -> 204, the account is gone for good
+POST /api/auth/password/change/   {current_password, password} -> {access, refresh}
 PUT  /api/auth/me/picture/        multipart {image} -> user   DELETE -> user   ("picture": url | null)
 POST /api/auth/password/forgot/   {email} -> 204 always (503 = no email service)
 POST /api/auth/password/reset/    {key, password} -> 204
@@ -893,6 +901,7 @@ npm run dev                       # http://localhost:5173
   `tests/draft.test.jsx`. 437 tests + 82 frontend. Measured (`docs/spiral/turn-3.md`, section 8):
   5 books in 2:40 from pressing Add a bookshelf, 3:05 by hand, no mistakes; the target of two thirds was missed.
 - [x] **Step 20** — **Profile picture** (4.2): `users/pictures.py`, `PictureEditor.jsx`, `ProfilePicture.jsx`. 479 tests + 96 frontend.
+- [x] **Step 21** — **Settings** (4.2): `users/accounts.py`, `pages/Settings.jsx`, tests in both. 489 tests + 104 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

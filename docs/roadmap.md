@@ -31,6 +31,7 @@ What each turn taught us is in section 8 of its file.
 
 - [x] **Forgot password**: an email with a link that works once, for an hour.
 - [x] **Profile picture**: upload, change or remove it.
+- [x] **Settings**: name, gender, language, password, blocked users, deleting the account.
 
 ## Last: stage 8, before handing in
 

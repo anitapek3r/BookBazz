@@ -1,0 +1,88 @@
+/* Profile pictures: on a profile (ProfilePicture.jsx) and the window that changes mine (PictureEditor.jsx) */
+.profile-pic {
+  width: 6rem;
+  height: 6rem;
+  flex: none;
+}
+.profile-pic.own {
+  border: 3px solid var(--green);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.picture-button {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  line-height: 0;
+  cursor: pointer;
+}
+.picture-camera {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  transition: background-color 0.15s;
+}
+.picture-button:hover .picture-camera {
+  background: var(--green-mid);
+}
+
+.modal .picture-hint {
+  margin: 0 0 1rem;
+}
+.picture-now {
+  display: grid;
+  place-items: center;
+}
+.modal .picture-now .profile-pic {
+  width: 10rem;
+  height: 10rem;
+}
+.picture-stage {
+  position: relative;
+  width: 15rem;
+  height: 15rem;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--mint);
+  cursor: grab;
+  touch-action: none; /* a finger moves the photo, not the page */
+}
+.picture-stage:active {
+  cursor: grabbing;
+}
+.picture-stage img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+}
+.picture-zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 15rem;
+  margin: 1rem auto 0;
+}
+.picture-zoom input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  accent-color: var(--green);
+}
+@media (max-width: 480px) {
+  .profile-head .profile-pic {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+}

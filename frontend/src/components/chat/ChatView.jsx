@@ -8,6 +8,7 @@ import { useRealtime, useRealtimeState } from "../../realtime/RealtimeContext";
 import Modal from "../Modal";
 import { BlockDialog, ReportDialog, SafetyTips } from "../Safety";
 import { fillFrom } from "../../lib/originFill";
+import ProfilePicture from "../ProfilePicture";
 import Spinner from "../Spinner";
 import MessageItem from "./MessageItem";
 import { translate as t, N_ } from "../../i18n";
@@ -273,7 +274,7 @@ export default function ChatView({ conversationId, onChanged }) {
           <Icon name="back" size={22} className="arrow" />
         </Link>
         <span className="chat-avatar" aria-hidden="true">
-          {other?.display_name?.[0] ?? "?"}
+          {other?.picture ? <ProfilePicture src={other.picture} /> : (other?.display_name?.[0] ?? "?")}
         </span>
         <div className="chat-head-text">
           {other ? (

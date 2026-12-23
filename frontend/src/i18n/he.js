@@ -686,4 +686,16 @@ export default {
   "New password": "סיסמה חדשה",
   "Save the new password": "שמירת הסיסמה החדשה",
   "Ask for a new link": "בקשת קישור חדש",
+  "Profile picture": "תמונת פרופיל",
+  "Add a profile picture": "הוספת תמונת פרופיל",
+  "Change your profile picture": "שינוי תמונת הפרופיל",
+  "Other readers see it next to your name.": "קוראים אחרים רואים אותה ליד השם שלך.",
+  "Drag the photo to choose what shows in the circle.": "אפשר לגרור את התמונה כדי לבחור מה יופיע בעיגול.",
+  "Move the photo with the arrow keys": "הזזת התמונה עם מקשי החצים",
+  Zoom: "הגדלה",
+  "Another photo": "תמונה אחרת",
+  "Save picture": "שמירת התמונה",
+  "Remove picture": "הסרת התמונה",
+  "This file isn't a photo we can use. Try a JPG, PNG or WebP photo.":
+    "אי אפשר להשתמש בקובץ הזה כתמונה. אפשר לנסות תמונת JPG, PNG או WebP.",
 };

@@ -67,9 +67,20 @@ export function AuthProvider({ children }) {
     [setUser],
   );
 
+  /** Save my profile picture (a photo file), or remove it (null). */
+  const savePicture = useCallback(
+    async (file) => {
+      const body = new FormData();
+      if (file) body.append("image", file);
+      const res = await (file ? api.put("/auth/me/picture/", body) : api.delete("/auth/me/picture/"));
+      setUser(res.data);
+    },
+    [setUser],
+  );
+
   const value = useMemo(
-    () => ({ user, checking, login, loginDemo, register, updateUser, logout }),
-    [user, checking, login, loginDemo, register, updateUser, logout],
+    () => ({ user, checking, login, loginDemo, register, updateUser, savePicture, logout }),
+    [user, checking, login, loginDemo, register, updateUser, savePicture, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

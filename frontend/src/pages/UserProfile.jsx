@@ -5,13 +5,13 @@ import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import EmptyState from "../components/EmptyState";
 import ListingCard from "../components/ListingCard";
+import ProfilePicture from "../components/ProfilePicture";
 import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
 import { BlockDialog, ReportDialog } from "../components/Safety";
 import Spinner from "../components/Spinner";
 import NotFound from "./NotFound";
 import { formatDate } from "../lib/labels";
-import profilePic from "../assets/profile-pic.png";
 import "../styles/profile.css";
 import "../styles/bookshelf.css";
 import { translate as t, N_ } from "../i18n";
@@ -84,7 +84,7 @@ export default function UserProfile() {
   return (
     <div className="page">
       <header className="profile-head">
-        <img src={profilePic} alt="" className="profile-pic" />
+        <ProfilePicture src={profile.picture} />
         <div>
           <h1 dir="auto">{profile.display_name}</h1>
           <p className="muted">

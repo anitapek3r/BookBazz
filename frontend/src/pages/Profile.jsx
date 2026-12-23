@@ -10,13 +10,13 @@ import Modal from "../components/Modal";
 import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
 import { GenderSetting } from "../components/GenderSetting";
+import PictureEditor from "../components/PictureEditor";
 import PickupCities from "../components/PickupCities";
 import { BlockedReaders } from "../components/Safety";
 import Spinner from "../components/Spinner";
 import { fillFrom } from "../lib/originFill";
 import { conditionLabel, formatDate, formatPrice, languageLabel } from "../lib/labels";
 import { LIBRARY_SORTS } from "./UserProfile";
-import profilePic from "../assets/profile-pic.png";
 import "../styles/profile.css";
 import { N_, translate as t } from "../i18n";
 
@@ -96,7 +96,7 @@ export default function Profile() {
   return (
     <div className="page">
       <header className="profile-head">
-        <img src={profilePic} alt="" className="profile-pic" />
+        <PictureEditor />
         <div className="profile-id">
           <h1 dir="auto">{user.display_name}</h1>
           <Link

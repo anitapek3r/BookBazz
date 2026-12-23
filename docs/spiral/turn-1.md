@@ -1,7 +1,7 @@
 # Turn 1: Read the shelf
 
-Specification written on 23 December 2026, before any code for this feature. Changed the same day, after the first
-measurements: rules R12 and R13 are new. Section 8 says why.
+Specification written on 23 December 2026, before any code for this feature. Changed the same day, after the
+measurements: rules R12, R13 and R14 are new. Section 8 says why.
 
 ## 1. The problem
 
@@ -45,6 +45,7 @@ library yet.
 | R11 | Every text is in English and Hebrew, and the page works on a phone. |
 | R12 *(new)* | The seller can turn the photo a quarter at a time, left or right, before it is read. The page explains that titles are read best when they lie flat. The photo is sent the way it is shown, and nothing is sent before the seller presses the button. |
 | R13 *(new)* | For a photo smaller than 1200 px on its longer side, the page warns that the list may have more mistakes and that a closer photo works better. The seller can still have it read. |
+| R14 *(new)* | The shelf is read by its own AI model, Claude Sonnet 5.6, which is stronger and dearer. Bazz and Read the cover keep the cheap one (Claude Haiku 5.5). The model is a setting. |
 
 ## 4. The API
 
@@ -72,6 +73,7 @@ result. They check that our code handles an answer correctly, not that the AI re
 - Frontend: the list appears after a photo is chosen; a photo with no books and an unavailable AI show their messages.
   For R12: a turned photo is sent turned, and nothing is sent before the button is pressed. For R13: a small photo gets
   the warning and can still be read.
+- Backend, for R14: the shelf's photo goes to the stronger model, and Read the cover still goes to the cheap one.
 
 **A measurement with real shelves.** This checks what the tests can't: how well the AI reads.
 
@@ -191,19 +193,48 @@ hadn't been used yet. The list of titles was again written first, and each photo
   that isn't there. Both targets are missed on the new photos.
 - **Volumes of a series disappear.** F, G and I each hold two books with the same title and author, and R6 keeps only one.
 
+### A fourth run, with other AI models (23 December 2026)
+
+The first three runs used the cheapest model, Claude Haiku 5.5. To see whether the photos or the model caused the mistakes,
+six models read the same five photos: D (turned), F, G, H and I. Together a person can read 93 titles in them. A script
+compared the titles this time, the same way for every model, so the numbers for Haiku differ a little from the ones above.
+A title counts as read if it is the same or has a small spelling mistake.
+
+| Model | Titles read | Listed but wrong | Cost of one photo | Time |
+|---|---|---|---|---|
+| Claude Haiku 5.5 | 65 (70%) | 15 of 80 (19%) | $0.0005 | 2 to 6 s |
+| GPT-6.1 Terra | 74 (80%) | 10 of 84 (12%) | $0.003 | 3 to 10 s |
+| Gemini 3.8 Flash | 81 (87%) | 14 of 95 (15%) | $0.003 | 4 to 14 s |
+| GPT-6.2 Sol | 84 (90%) | 11 of 95 (12%) | $0.008 | 3 to 10 s |
+| Gemini 4 Hydrogen | 89 (96%) | 2 of 91 (2%) | $0.014 | 6 to 15 s |
+| **Claude Sonnet 5.6** | **88 (95%)** | **1 of 89 (1%)** | **$0.015** | 6 to 13 s |
+
+- **The model mattered most.** The same photos that Haiku read badly were read almost completely, even the small ones: in
+  photo H, Sonnet read 17 of 18 titles and Haiku 7.
+- **Two models meet all the targets**, and they are practically equal. Sonnet was chosen because it had the fewest wrong
+  titles, and a wrong title is worse for the seller than a missing one.
+- **Turning still helps, but less.** Sideways, Sonnet read all 18 titles of D, but only 4 of 7 on the small photo I (turned:
+  6 of 7). So R12 stays.
+- **Three of the five titles Sonnet missed are the second volume of a series.** Correcting the list stays the job of turn 2.
+- **The price:** about 30 times more than Haiku, but still about 65 photos for one dollar. With the limit in R10, one
+  account can cost at most about 30 cents a day.
+- **What this doesn't prove:** each model read each photo once, and there were only five photos. The model was also chosen
+  on these photos, so on others it may do a little worse.
+
 ### What changed in the specification
 
 | Change | Because |
 |---|---|
 | R12: the seller turns the photo before it is read | Turned, the Hebrew shelf (D) went from 1 to 16 correct titles out of 18, and a new shelf (I) was read well |
 | R13: a warning for small photos, not a refusal | Small photos were often read badly (C, H), but not always (G, I) |
+| R14: a stronger model for the shelf | On the same five photos, titles read went from 70% to 95%, and wrong ones in the list from 19% to 1% |
 
 The seller turns the photo, not the site, because Hebrew and English spines are printed in opposite directions and the
 site can't know which ones are in the photo. On a shelf with both, one language will still be sideways. English should
 be the one, because it was also read well that way.
 
-**For turn 2.** About one title in five was wrong on the new photos, so the list can't be used as it is: the seller must be
-able to correct a title, remove a book, and add a missing one, such as the second volume of a series.
+**For turn 2.** Even a good list isn't always right or complete. The seller must be able to correct a title, remove a book,
+and add a missing one, such as the second volume of a series.
 
 ### What we learned from the whole turn
 

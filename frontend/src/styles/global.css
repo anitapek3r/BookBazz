@@ -14,7 +14,7 @@
   --on-green-muted: #bfd3c9;
   --gold: #eeb044; /* the one accent: TRADE, badges, highlights */
   --gold-soft: #fbecc9; /* notices */
-  --orange: #ec9b36; /* TRADE, send a message */
+  --orange: #ec9b36; /* TRADE, send a message, Add a bookshelf */
   --orange-soft: #fce3c2; /* the other person's messages */
   --ink: #1b2925; /* text */
   --muted: #56655f; /* secondary text (AA on bg, surface and mint) */
@@ -195,6 +195,12 @@ a {
   background: var(--green);
   border-color: var(--green);
   color: var(--on-green);
+}
+.btn-orange,
+.btn-orange:hover {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--green);
 }
 .btn-primary:hover,
 .btn-green:hover {
@@ -552,7 +558,7 @@ textarea {
   background: var(--gold);
 }
 /* Buttons that fill with a cream circle from where the mouse came in (lib/originFill.js), and their text turns green.
-   Keyboard focus fills from the middle. Used in the top bar and for "Add a book to sell" / "Add to wishlist" / "Explore My Stats". */
+   Keyboard focus fills from the middle. Used in the top bar and for the main buttons of the profile and the book form. */
 .origin-fill {
   position: relative;
   isolation: isolate;

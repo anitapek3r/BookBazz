@@ -185,7 +185,12 @@ export default function ListingDetail() {
           {mine ? (
             <div className="owner-actions">
               {(listing.status === "ACTIVE" || listing.status === "DRAFT") && (
-                <Link to={`/listings/${listing.id}/edit`} className="btn">
+                <Link
+                  to={`/listings/${listing.id}/edit`}
+                  className="btn origin-fill fill-green"
+                  onPointerEnter={fillFrom}
+                  onPointerDown={fillFrom}
+                >
                   {t("Edit")}
                 </Link>
               )}

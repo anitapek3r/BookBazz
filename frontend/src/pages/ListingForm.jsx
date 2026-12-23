@@ -11,6 +11,7 @@ import { chosenLanguages, LanguageChips, OtherLanguages, toggleLanguage } from "
 import NotFound from "./NotFound";
 import { CONDITIONS, LANGUAGES, conditionLabel, languageLabel } from "../lib/labels";
 import { draftsAfter } from "../lib/drafts";
+import { fillFrom } from "../lib/originFill";
 import "../styles/form.css";
 import { N_, translate as t, translatePlural as tn } from "../i18n";
 import { rotatePhoto } from "../lib/rotatePhoto";
@@ -888,7 +889,13 @@ function BookForm({ id }) {
               {t("Cancel")}
             </Link>
           )}
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <button
+            type="submit"
+            className="btn btn-primary origin-fill"
+            disabled={busy}
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+          >
             {busy
               ? t("Saving…")
               : draft

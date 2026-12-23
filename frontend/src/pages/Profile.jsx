@@ -158,7 +158,12 @@ export default function Profile() {
             onChange={(v) => set({ ordering: v })}
           />
           {library === "SELL" && (
-            <Link to="/profile/shelf" className="btn">
+            <Link
+              to="/profile/shelf"
+              className="btn btn-orange origin-fill"
+              onPointerEnter={fillFrom}
+              onPointerDown={fillFrom}
+            >
               {t("Add a bookshelf")}
             </Link>
           )}
@@ -320,7 +325,12 @@ function MyBookRow({ listing, ordering, onClose, onReopen, onDelete }) {
             >
               {listing.library === "SELL" ? t("Sold") : t("Bought")}
             </button>
-            <Link to={`/listings/${listing.id}/edit`} className="btn btn-small">
+            <Link
+              to={`/listings/${listing.id}/edit`}
+              className="btn btn-small origin-fill fill-green"
+              onPointerEnter={fillFrom}
+              onPointerDown={fillFrom}
+            >
               {t("Edit")}
             </Link>
           </>
@@ -333,7 +343,13 @@ function MyBookRow({ listing, ordering, onClose, onReopen, onDelete }) {
           )
         )}
         {draft && (
-          <Link to={`/listings/${listing.id}/edit`} state={{ ordering }} className="btn btn-small">
+          <Link
+            to={`/listings/${listing.id}/edit`}
+            state={{ ordering }}
+            className="btn btn-small origin-fill fill-green"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+          >
             {t("Edit")}
           </Link>
         )}

@@ -662,7 +662,9 @@ export default {
   "Meet in a public place, look at the book before you pay, and never send money ahead.":
     "כדאי להיפגש במקום ציבורי, לבדוק את הספר לפני התשלום, ולא לשלוח כסף מראש.",
   "Removed by a moderator": "הוסר על ידי הנהלת האתר",
+  Removed: "הוסר",
   "Nothing was removed": "שום ספר לא הוסר",
+  "If a moderator removes one of your books, it shows up here.": "אם הנהלת האתר תסיר ספר שלך, הוא יופיע כאן.",
   "You blocked {name}.": "חסמת את {name}.",
   More: "עוד",
   "Report {name}": "דיווח על {name}",

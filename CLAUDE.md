@@ -163,7 +163,7 @@ bookbazz/
 - Small **"Explore My Stats"** button under the name on my profile → `/profile/stats`. The profile header shows only
   the mascot + name; the stats bar moved to this page.
 - Stats bar, **"Genres you've bought"** chart (books per genre, bundle = N) and next to it the **agent panel**,
-  **history** tabs Bought / Sold (final price + date, newest first, **10 per page**, numbered pages).
+  **history** tabs Bought / Sold / Removed (by a moderator) (final price + date, newest first, **10 per page**, numbered pages).
 - **Bazz, the AI book agent**: the waving mascot (`design/agent_mascot_wave.png`, "find me a book") sits in its own
   panel next to the genre chart; pressing it opens the chat in that same panel.
   Chat: *Something I'll like* (→ *which genres?* one or more, toggle chips + Next) / *Try a new genre* /
@@ -219,8 +219,8 @@ bookbazz/
 - **Report** a reader, a book or a message (`components/Safety.jsx`). Handled in `/admin/` → Reports: hide the book
   (`HIDDEN`), suspend the account (`is_active=False`), or dismiss. A report keeps a snapshot of what was reported.
 - **Anything that lists books for a user goes through `Listing.objects.visible_to(user)`**; chat and trades call
-  `chat/services.check_can_talk`. No emails (the site has none yet): an owner sees "Removed by a moderator" on their
-  profile. `seed_demo` (runs at every start) lifts the demo readers' blocks and, when a visitor
+  `chat/services.check_can_talk`. No emails (the site has none yet): an owner sees the book under
+  *Removed* on Explore My Stats (next to Bought and Sold; owner, 2026-12-23), where it can be deleted. `seed_demo` (runs at every start) lifts the demo readers' blocks and, when a visitor
   used the sample chats, deletes and remakes them (`refresh_chats`), because visitors share that account.
 - Brought over from the branch `real-site`; the migrations are the same files, so the branches can still be merged.
 
@@ -399,7 +399,7 @@ GET  /api/auth/demo/              {available}     POST -> {access, refresh, user
 Profile & libraries
 ```
 GET    /api/profile/stats/                       money_earned, money_spent, books_sold, books_bought, top_genre,
-                                                 active_selling, active_wishlist, drafts
+                                                 active_selling, active_wishlist, drafts, removed
 GET    /api/listings/?library=SELL|BUY&status=&ordering=title|-title|author|-author|newest   (only MY listings)
 POST   /api/listings/                            multipart (fields + uploaded_photos[] + bundle_items JSON string)
 POST   /api/listings/{id}/photos/                {image}  (max 10)
@@ -876,7 +876,7 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 18** — **Photo of a shelf, turn 2** (4.7): drafts (`books/drafts.py`, migration 0012), `ShelfList.jsx`, the
   Drafts tab. Measured (`docs/spiral/turn-2.md`, section 8); one listing by hand takes about 40 s, 15 drafts from a photo under a minute. 406 tests + 68 frontend.
 - [x] **Step 19** — **Photo of a shelf, turn 3** (4.7): edit and publish drafts one after the other, `POST /publish/`,
-  `tests/draft.test.jsx`. 437 tests + 80 frontend. The owner's measurement goes in `docs/spiral/turn-3.md`, section 8.
+  `tests/draft.test.jsx`. 437 tests + 82 frontend. The owner's measurement goes in `docs/spiral/turn-3.md`, section 8.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

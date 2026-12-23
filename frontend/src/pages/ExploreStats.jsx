@@ -3,12 +3,14 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "../api/client";
 import BookAgent from "../components/BookAgent";
+import DeleteDialog from "../components/DeleteDialog";
 import EmptyState from "../components/EmptyState";
 import BookCover, { coverOf } from "../components/BookCover";
 import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
 import Spinner from "../components/Spinner";
 import StatsBar from "../components/StatsBar";
+import { fillFrom } from "../lib/originFill";
 import { formatDate, formatPrice, genreLabel } from "../lib/labels";
 import "../styles/profile.css";
 import "../styles/stats.css";
@@ -19,25 +21,36 @@ const HISTORY_PAGE_SIZE = 10;
 const HISTORY_TABS = [
   ["BOUGHT", N_("Bought")],
   ["SOLD", N_("Sold")],
+  ["HIDDEN", N_("Removed")], // by a moderator
 ];
+const COUNTS = { BOUGHT: "books_bought", SOLD: "books_sold", HIDDEN: "removed" };
+const EMPTY = {
+  BOUGHT: [N_("Nothing bought yet"), N_("When you mark a book as Bought on your profile, it shows up here.")],
+  SOLD: [N_("Nothing sold yet"), N_("When you mark a book as Sold on your profile, it shows up here.")],
+  HIDDEN: [N_("Nothing was removed"), N_("If a moderator removes one of your books, it shows up here.")],
+};
 
 /** /profile/stats — "Explore My Stats": numbers, genre chart, Bazz the book agent and purchase/sale history (10 per page). */
 export default function ExploreStats() {
   const [params, setParams] = useSearchParams();
   const [insights, setInsights] = useState(null);
   const [history, setHistory] = useState(null);
-  const tab = params.get("history") === "SOLD" ? "SOLD" : "BOUGHT";
+  const [deleting, setDeleting] = useState(null);
+  const [changes, setChanges] = useState(0); // goes up after a delete: load everything again
+  const tab = params.get("history") in COUNTS ? params.get("history") : "BOUGHT";
   const page = Number(params.get("page") || 1);
 
   useEffect(() => {
     api.get("/profile/insights/").then((res) => setInsights(res.data));
-  }, []);
+  }, [changes]);
 
   useEffect(() => {
     let stale = false; // something else was chosen before this answer came
     setHistory(null);
     api
-      .get("/listings/", { params: { status: tab, ordering: "closed", page, page_size: HISTORY_PAGE_SIZE } })
+      .get("/listings/", {
+        params: { status: tab, ordering: tab === "HIDDEN" ? "newest" : "closed", page, page_size: HISTORY_PAGE_SIZE },
+      })
       .then((res) => !stale && setHistory(res.data))
       .catch((err) => {
         if (stale) return;
@@ -49,7 +62,7 @@ export default function ExploreStats() {
       stale = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, page]);
+  }, [tab, page, changes]);
 
   return (
     <div className="page explore">
@@ -82,25 +95,21 @@ export default function ExploreStats() {
             tabs={HISTORY_TABS.map(([value, label]) => ({
               value,
               label: t(label),
-              count: insights && (value === "SOLD" ? insights.books_sold : insights.books_bought),
+              count: insights?.[COUNTS[value]],
             }))}
           />
         </div>
         {!history ? (
           <Spinner />
         ) : history.results.length === 0 ? (
-          <EmptyState title={tab === "SOLD" ? t("Nothing sold yet") : t("Nothing bought yet")}>
-            <p className="muted">
-              {tab === "SOLD"
-                ? t("When you mark a book as Sold on your profile, it shows up here.")
-                : t("When you mark a book as Bought on your profile, it shows up here.")}
-            </p>
+          <EmptyState title={t(EMPTY[tab][0])}>
+            <p className="muted">{t(EMPTY[tab][1])}</p>
           </EmptyState>
         ) : (
           <>
             <ul className="history-list">
               {history.results.map((listing) => (
-                <HistoryRow key={listing.id} listing={listing} />
+                <HistoryRow key={listing.id} listing={listing} onDelete={() => setDeleting(listing)} />
               ))}
             </ul>
             <Pagination
@@ -112,11 +121,18 @@ export default function ExploreStats() {
           </>
         )}
       </section>
+      <DeleteDialog
+        listing={deleting}
+        onDone={(message) => {
+          setDeleting(null);
+          if (message) setChanges((n) => n + 1);
+        }}
+      />
     </div>
   );
 }
 
-function HistoryRow({ listing }) {
+function HistoryRow({ listing, onDelete }) {
   const cover = coverOf(listing);
   return (
     <li className="history-row">
@@ -133,10 +149,25 @@ function HistoryRow({ listing }) {
         </span>
         <span className="history-genres muted">{listing.genre_names.map(genreLabel).join(", ")}</span>
       </div>
-      <div className="history-deal">
-        <strong>{formatPrice(listing.final_price)}</strong>
-        <span className="muted">{formatDate(listing.closed_at)}</span>
-      </div>
+      {listing.status === "HIDDEN" ? (
+        <div className="history-removed">
+          <span className="tag tag-closed">{t("Removed by a moderator")}</span>
+          <button
+            type="button"
+            className="btn btn-small btn-danger origin-fill fill-red"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+            onClick={onDelete}
+          >
+            {t("Delete")}
+          </button>
+        </div>
+      ) : (
+        <div className="history-deal">
+          <strong>{formatPrice(listing.final_price)}</strong>
+          <span className="muted">{formatDate(listing.closed_at)}</span>
+        </div>
+      )}
     </li>
   );
 }

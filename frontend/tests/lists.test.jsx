@@ -1,8 +1,10 @@
-// Lists with filters and pages: the Market's search box and filters (pages/Market.jsx), my libraries (pages/Profile.jsx).
+// Lists with filters and pages: the Market's search box and filters (pages/Market.jsx), my libraries (pages/Profile.jsx),
+// my history (pages/ExploreStats.jsx).
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { expect, test, vi } from "vitest";
+import ExploreStats from "../src/pages/ExploreStats";
 import Market from "../src/pages/Market";
 import Profile from "../src/pages/Profile";
 import { fakeServer } from "./server";
@@ -140,4 +142,38 @@ test("my drafts have their own list, where a book can be edited or deleted", asy
   await user.click(screen.getByRole("tab", { name: /Wishlist/ })); // the wishlist has no drafts
   await waitFor(() => expect(asked.at(-1)).toEqual(["BUY", "ACTIVE"]));
   expect(asked).not.toContainEqual(["BUY", "DRAFT"]);
+});
+
+test("books a moderator removed are next to Bought and Sold, and can be deleted", async () => {
+  let removed = [{ ...book(4, "Bad ad"), status: "HIDDEN", final_price: null, closed_at: null }];
+  const { user } = open("/profile/stats", <ExploreStats />, {
+    "GET /profile/insights/": () => [
+      200,
+      { books_bought: 0, books_sold: 0, removed: removed.length, genres_bought: [], money_earned: 0, money_spent: 0 },
+    ],
+    "GET /listings/": ({ params }) => page(...(params.status === "HIDDEN" ? removed : [])),
+    "DELETE /listings/4/": () => {
+      removed = [];
+      return [204, ""];
+    },
+  });
+  await user.click(await screen.findByRole("tab", { name: /^Removed ?1$/ }));
+  expect(await screen.findByText("Bad ad")).toBeInTheDocument();
+  expect(screen.getByText("Removed by a moderator")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Delete" }));
+  await user.click(screen.getAllByRole("button", { name: "Delete" }).at(-1));
+  expect(await screen.findByText("Nothing was removed")).toBeInTheDocument();
+  expect(await screen.findByRole("tab", { name: /^Removed ?0$/ })).toBeInTheDocument();
+});
+
+test("the profile's Show list has only what is for sale and what is sold", async () => {
+  const { user } = open("/profile?library=SELL&show=HIDDEN", <Profile />, {
+    "GET /profile/stats/": [200, {}],
+    "GET /profile/cities/": [200, []],
+    "GET /blocks/": [200, []],
+    "GET /listings/": ({ params }) => (params.status === "ACTIVE" ? page(book(1, "Emma")) : page()),
+  });
+  expect(await screen.findByText("Emma")).toBeInTheDocument();
+  await user.click(screen.getByRole("combobox", { name: "Show" }));
+  expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["For sale", "Sold"]);
 });

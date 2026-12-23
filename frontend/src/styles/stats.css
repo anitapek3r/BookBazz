@@ -109,6 +109,12 @@
 .history-deal .muted {
   font-size: var(--t-sm);
 }
+.history-removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
 
 /* --------------------------------------------------------------------------
    Bazz, the book agent: lives in the panel next to the genre chart.
@@ -194,6 +200,9 @@
   }
   .history-row .my-book-cover {
     width: 2.75rem;
+  }
+  .history-removed {
+    grid-column: 2;
   }
   .history-deal {
     grid-column: 2;

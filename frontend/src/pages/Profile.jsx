@@ -3,6 +3,7 @@ import MorphSelect from "../components/MorphSelect";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import DeleteDialog from "../components/DeleteDialog";
 import EmptyState from "../components/EmptyState";
 import BookCover, { coverOf } from "../components/BookCover";
 import Modal from "../components/Modal";
@@ -32,8 +33,7 @@ export default function Profile() {
 
   const library = params.get("library") === "BUY" ? "BUY" : "SELL";
   const drafts = library === "SELL" && params.get("show") === "DRAFT"; // drafts are Selling books with their own tab
-  const chosen = params.get("show") || "ACTIVE"; // ACTIVE | CLOSED | HIDDEN (removed by a moderator)
-  const show = chosen === "DRAFT" && !drafts ? "ACTIVE" : chosen;
+  const show = drafts ? "DRAFT" : params.get("show") === "CLOSED" ? "CLOSED" : "ACTIVE";
   const ordering = params.get("ordering") || "newest";
   const page = Number(params.get("page") || 1);
   const closedStatus = library === "SELL" ? "SOLD" : "BOUGHT";
@@ -142,7 +142,6 @@ export default function Profile() {
                 options={[
                   ["ACTIVE", library === "SELL" ? t("For sale") : t("Still wanted")],
                   ["CLOSED", library === "SELL" ? t("Sold") : t("Bought")],
-                  ["HIDDEN", t("Removed by a moderator")],
                 ]}
                 onChange={(v) => set({ show: v })}
               />
@@ -191,17 +190,15 @@ export default function Profile() {
       ) : books.results.length === 0 ? (
         <EmptyState
           title={
-            show === "HIDDEN"
-              ? t("Nothing was removed")
-              : drafts
-                ? t("You have no drafts")
-                : show === "CLOSED"
-                  ? library === "SELL"
-                    ? t("Nothing sold yet")
-                    : t("Nothing bought yet")
-                  : library === "SELL"
-                    ? t("Your selling library is empty")
-                    : t("Your wishlist is empty")
+            drafts
+              ? t("You have no drafts")
+              : show === "CLOSED"
+                ? library === "SELL"
+                  ? t("Nothing sold yet")
+                  : t("Nothing bought yet")
+                : library === "SELL"
+                  ? t("Your selling library is empty")
+                  : t("Your wishlist is empty")
           }
         >
           {show === "ACTIVE" && (
@@ -297,7 +294,6 @@ function MyBookRow({ listing, ordering, onClose, onReopen, onDelete }) {
                 {languageLabel(b.language)}
               </span>
             ))}
-          {listing.status === "HIDDEN" && <span className="tag tag-closed">{t("Removed by a moderator")}</span>}
           {(listing.status === "SOLD" || listing.status === "BOUGHT") && (
             <span className="tag tag-closed">
               {t(listing.status === "SOLD" ? N_("Sold for {price} on {date}") : N_("Bought for {price} on {date}"), {
@@ -335,7 +331,6 @@ function MyBookRow({ listing, ordering, onClose, onReopen, onDelete }) {
             </Link>
           </>
         ) : (
-          listing.status !== "HIDDEN" &&
           !draft && (
             <button type="button" className="btn btn-small" onClick={onReopen}>
               {t("Reopen")}
@@ -429,54 +424,6 @@ function CloseDialog({ listing, onDone }) {
           </button>
         </div>
       </form>
-    </Modal>
-  );
-}
-
-function DeleteDialog({ listing, onDone }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  if (!listing) return <Modal open={false} onClose={() => onDone()} title="" />;
-
-  async function remove() {
-    setBusy(true);
-    try {
-      await api.delete(`/listings/${listing.id}/`);
-      onDone(t("“{title}” deleted.", { title: listing.title }));
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Modal open onClose={() => onDone()} title={t("Delete this book?")}>
-      <p>
-        <strong>
-          <bdi>{listing.title}</bdi>
-        </strong>{" "}
-        {t("and its photos will be deleted for good. This can't be undone.")}
-      </p>
-      {(listing.status === "SOLD" || listing.status === "BOUGHT") && (
-        <p className="muted">{t("It also won't count in your stats anymore.")}</p>
-      )}
-      {error && <p className="form-error">{error}</p>}
-      <div className="form-actions">
-        <button type="button" className="btn btn-ghost" onClick={() => onDone()}>
-          {t("Keep it")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-danger origin-fill fill-red"
-          onPointerEnter={fillFrom}
-          onPointerDown={fillFrom}
-          onClick={remove}
-          disabled={busy}
-        >
-          {t("Delete")}
-        </button>
-      </div>
     </Modal>
   );
 }

@@ -868,8 +868,8 @@ npm run dev                       # http://localhost:5173
   tests, Hebrew texts and docs.
 - [x] **Step 16** — **Block and report** (4.10): `safety` app, `components/Safety.jsx`, `tests/safety.test.jsx`. 357 tests.
 - [x] **Step 17** — **Photo of a shelf, turn 1** (4.7): `ai/shelf.py`, `ShelfReader.jsx`, `tests/shelf.test.jsx`. 378 tests + 55 frontend.
-- [ ] **Step 18** — **Photo of a shelf, turn 2** (4.7): drafts (`books/drafts.py`, migration 0012), `ShelfList.jsx`. Built; the
-  measurement with new photos and "What we learned" in `docs/spiral/turn-2.md` are still open. 406 tests + 68 frontend.
+- [x] **Step 18** — **Photo of a shelf, turn 2** (4.7): drafts (`books/drafts.py`, migration 0012), `ShelfList.jsx`, the
+  Drafts tab. Measured (`docs/spiral/turn-2.md`, section 8); one listing by hand takes about 40 s, 15 drafts from a photo under a minute. 406 tests + 68 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

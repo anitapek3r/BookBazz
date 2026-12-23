@@ -111,4 +111,44 @@ saves work.
 
 ## 8. What we learned, and what changed in the specification
 
-To be written during and at the end of the turn.
+### The measurement (23 December 2026)
+
+The owner tried two new photos on the live site and timed them by hand, so the times are rough.
+
+| Photo | Books | Before pressing Read the shelf | Checking and correcting | Rows changed, removed or added |
+|---|---|---|---|---|
+| 1 | 15 | 13 s | at most 25 s | 1 added: the AI missed "זר" by Stephen King |
+| 2 | 16 | not written down | about 10 s | 0 |
+
+How long the AI took to read these two photos wasn't timed. In turn 1 it took 6 to 13 seconds a photo.
+
+For R23, photo A from turn 1 (20 English books) was read again: 0 of 20 titles and 0 of 20 authors were in capitals.
+
+| What | Target | Result |
+|---|---|---|
+| Rows that need a correction | At most 1 in 10 | 1 row for 31 books: met |
+| Titles still written in capitals | At most 1 in 10 | 0 of 20: met |
+| Time for each book, compared with typing by hand | At most half | The shelf is faster, by estimate: under a minute for 15 books, against about 40 s for one book by hand |
+
+The owner made one listing by hand in the normal form, and it took about 40 seconds. At that pace ten listings take almost
+7 minutes, while the 15 books of photo 1 were saved as drafts in under a minute. The 40 seconds include the photo, price
+and details, which a draft still needs, so this compares getting the books into the library, not finishing them.
+
+### What changed in the specification
+
+- **Drafts got a tab of its own.** The plan was a choice in the list with For sale and Sold. The first thing the owner said
+  after trying it was that it belongs next to Selling library and Wishlist.
+- **The button is now called "Add a bookshelf"** instead of "Photo of a shelf". The new name says what the seller gets.
+
+### What we learned
+
+- **Checking a list is quick when the list is good.** Fifteen books were checked, and one was added, in at most 25 seconds.
+  Adding the same books one by one in the normal form would take about 10 minutes.
+- **Add a missing book was needed on the first real photo.** The AI's one mistake was a book it left out. That is harder
+  to notice than a wrong title, because nothing on the page points to it. The seller has to compare the list with the shelf.
+- **We still don't know if sellers notice a wrong title.** These two photos had none, so that question stays open.
+- **People expect to edit what they saved.** The owner looked for an Edit button next to Delete right away. We had left it
+  for turn 3 on purpose, but on the page it looks like something is missing.
+- **What it means for turn 3:** reading and checking is no longer the slow part. At about 40 seconds for a full listing,
+  15 books take about 10 minutes, and most of what is left is the photo, price, condition and genre. So turn 3
+  should make finishing each draft as short as possible.

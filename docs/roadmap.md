@@ -22,8 +22,8 @@ committed before its code, then the code, the tests, and what we learned.
 | Turn | What it adds | Status |
 |---|---|---|
 | [1](spiral/turn-1.md) | Read the titles and authors on a photo of a shelf | Done: 88 of 93 titles read in the last measurement, 1 wrong |
-| [2](spiral/turn-2.md) | Correct the list and save the chosen books as private drafts | Built and tested; the measurement with new photos is next |
-| 3 | Finish the drafts one after another and publish them | Planned; depends on turn 2 |
+| [2](spiral/turn-2.md) | Correct the list and save the chosen books as private drafts | Done: 1 correction for 31 books on two new photos |
+| 3 | Finish the drafts one after another and publish them | Next: its specification |
 
 Turn 3 may change. What a turn teaches decides the next specification.
 

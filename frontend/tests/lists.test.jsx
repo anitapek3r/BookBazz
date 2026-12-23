@@ -111,7 +111,7 @@ test("my drafts have their own list, where a book can only be deleted", async ()
   const asked = [];
   const draft = { ...book(5, "Dune"), status: "DRAFT", author: "", price: null, condition: "" };
   const { user } = open("/profile?library=SELL&show=DRAFT", <Profile />, {
-    "GET /profile/stats/": [200, { active_selling: 0, active_wishlist: 0 }],
+    "GET /profile/stats/": [200, { active_selling: 0, active_wishlist: 0, drafts: 1 }],
     "GET /profile/cities/": [200, []],
     "GET /blocks/": [200, []],
     "GET /listings/": (config) => {
@@ -125,6 +125,17 @@ test("my drafts have their own list, where a book can only be deleted", async ()
   expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
   for (const name of ["Sold", "Reopen"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
+
+  // a tab of its own, not a choice in the "Show" list
+  expect(screen.getByRole("tab", { name: /^Drafts ?1$/ })).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByRole("combobox", { name: "Show" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("tab", { name: /Selling library/ }));
+  await waitFor(() => expect(asked.at(-1)).toEqual(["SELL", "ACTIVE"]));
+  await user.click(screen.getByRole("combobox", { name: "Show" }));
+  expect(screen.queryByRole("option", { name: "Drafts" })).not.toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByRole("tab", { name: /Drafts/ }));
+  expect(await screen.findByText("Dune")).toBeInTheDocument();
 
   await user.click(screen.getByRole("tab", { name: /Wishlist/ })); // the wishlist has no drafts
   await waitFor(() => expect(asked.at(-1)).toEqual(["BUY", "ACTIVE"]));

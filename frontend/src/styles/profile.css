@@ -73,6 +73,21 @@
   color: var(--green);
   font-size: var(--t-sm);
 }
+/* phones: Selling library, Wishlist and Drafts on one line */
+@media (max-width: 480px) {
+  .library-tabs {
+    gap: 0.7rem;
+  }
+  .library-tabs button {
+    gap: 0.25rem;
+    font-size: var(--t-sm);
+  }
+  .library-tabs .count {
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 0.25rem;
+  }
+}
 
 .profile-head p {
   margin: 0;

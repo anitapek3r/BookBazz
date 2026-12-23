@@ -25,8 +25,9 @@ After the shelf is read, the list can be edited:
 2. The seller corrects a mistake by typing, and unchecks or removes a book that shouldn't be saved.
 3. **Add a missing book** adds an empty row, for example for the second volume of a series.
 4. **Save as drafts** saves the checked books. The button says how many.
-5. The seller lands in the Selling library, which has a new choice, **Drafts**, next to For sale and Sold. The drafts are
-   listed there, and can be deleted.
+5. The seller lands on **Drafts**, a tab of its own next to Selling library and Wishlist, with the number of drafts. The
+   drafts are listed there, and can be deleted.
+   *(Changed after the first try: Drafts was a choice in the list with For sale and Sold, where it was hard to find.)*
 
 The page says that nobody else sees drafts, and that a book isn't for sale until it is finished.
 

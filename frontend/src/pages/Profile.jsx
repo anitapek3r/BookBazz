@@ -30,7 +30,9 @@ export default function Profile() {
   const [toast, setToast] = useState("");
 
   const library = params.get("library") === "BUY" ? "BUY" : "SELL";
-  const show = params.get("show") || "ACTIVE"; // ACTIVE | CLOSED | HIDDEN (removed by a moderator) | DRAFT (Selling only)
+  const drafts = library === "SELL" && params.get("show") === "DRAFT"; // drafts are Selling books with their own tab
+  const chosen = params.get("show") || "ACTIVE"; // ACTIVE | CLOSED | HIDDEN (removed by a moderator)
+  const show = chosen === "DRAFT" && !drafts ? "ACTIVE" : chosen;
   const ordering = params.get("ordering") || "newest";
   const page = Number(params.get("page") || 1);
   const closedStatus = library === "SELL" ? "SOLD" : "BOUGHT";
@@ -117,28 +119,34 @@ export default function Profile() {
       <div className="library-bar">
         <PixelTabs
           label={t("Libraries")}
-          value={library}
-          onChange={(v) => set({ library: v, show: show === "DRAFT" ? "ACTIVE" : show })}
+          value={drafts ? "DRAFT" : library}
+          onChange={(v) =>
+            set(v === "DRAFT" ? { library: "SELL", show: v } : { library: v, show: drafts ? "ACTIVE" : show })
+          }
           tabs={[
             { value: "SELL", label: t("Selling library"), count: stats?.active_selling },
             { value: "BUY", label: t("Wishlist"), count: stats?.active_wishlist },
+            { value: "DRAFT", label: t("Drafts"), count: stats?.drafts },
           ]}
         />
         <div className="library-tools">
-          <label htmlFor="show" className="visually-hidden">
-            {t("Show")}
-          </label>
-          <MorphSelect
-            id="show"
-            value={show}
-            options={[
-              ["ACTIVE", library === "SELL" ? t("For sale") : t("Still wanted")],
-              ["CLOSED", library === "SELL" ? t("Sold") : t("Bought")],
-              ...(library === "SELL" ? [["DRAFT", t("Drafts")]] : []),
-              ["HIDDEN", t("Removed by a moderator")],
-            ]}
-            onChange={(v) => set({ show: v })}
-          />
+          {!drafts && (
+            <>
+              <label htmlFor="show" className="visually-hidden">
+                {t("Show")}
+              </label>
+              <MorphSelect
+                id="show"
+                value={show}
+                options={[
+                  ["ACTIVE", library === "SELL" ? t("For sale") : t("Still wanted")],
+                  ["CLOSED", library === "SELL" ? t("Sold") : t("Bought")],
+                  ["HIDDEN", t("Removed by a moderator")],
+                ]}
+                onChange={(v) => set({ show: v })}
+              />
+            </>
+          )}
           <label htmlFor="my-sort" className="visually-hidden">
             {t("Sort")}
           </label>
@@ -153,18 +161,20 @@ export default function Profile() {
               {t("Add a bookshelf")}
             </Link>
           )}
-          <Link
-            to={`/profile/add?library=${library}`}
-            className="btn btn-primary origin-fill"
-            onPointerEnter={fillFrom}
-            onPointerDown={fillFrom}
-          >
-            {library === "SELL" ? t("Add a book to sell") : t("Add to wishlist")}
-          </Link>
+          {!drafts && (
+            <Link
+              to={`/profile/add?library=${library}`}
+              className="btn btn-primary origin-fill"
+              onPointerEnter={fillFrom}
+              onPointerDown={fillFrom}
+            >
+              {library === "SELL" ? t("Add a book to sell") : t("Add to wishlist")}
+            </Link>
+          )}
         </div>
       </div>
 
-      {show === "DRAFT" && (
+      {drafts && (
         <p className="muted">
           {t("Only you can see drafts. A draft isn't for sale: it still needs a photo, a price and other details.")}
         </p>
@@ -177,7 +187,7 @@ export default function Profile() {
           title={
             show === "HIDDEN"
               ? t("Nothing was removed")
-              : show === "DRAFT"
+              : drafts
                 ? t("You have no drafts")
                 : show === "CLOSED"
                   ? library === "SELL"

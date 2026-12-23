@@ -106,6 +106,7 @@ def test_r16_not_in_a_trade(draft, dana, wish, omer):
 def test_r16_not_in_the_stats(api, draft):
     stats = api.get("/api/profile/stats/").data
     assert (stats["active_selling"], stats["books_sold"], stats["top_genre"]) == (0, 0, None)
+    assert stats["drafts"] == 1  # only the number on the owner's own Drafts tab
 
 
 def test_r16_no_chat_and_no_report(draft, omer):

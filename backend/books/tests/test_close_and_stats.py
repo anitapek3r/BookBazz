@@ -136,6 +136,7 @@ def test_stats_empty_user(api):
         "top_genre": None,
         "active_selling": 0,
         "active_wishlist": 0,
+        "drafts": 0,
     }
 
 

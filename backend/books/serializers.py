@@ -366,6 +366,7 @@ class StatsSerializer(serializers.Serializer):
     top_genre = serializers.CharField(allow_null=True)
     active_selling = serializers.IntegerField()
     active_wishlist = serializers.IntegerField()
+    drafts = serializers.IntegerField()  # only the owner gets these numbers
 
 
 class PhotoUploadSerializer(serializers.Serializer):

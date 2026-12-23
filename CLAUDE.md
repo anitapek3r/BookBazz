@@ -228,7 +228,7 @@ bookbazz/
 - **Read the cover** (Add Book, books for sale): a photo of the front cover → `POST /api/ai/read-cover/` → Gemini
   reads title, author, language, series (used for a bundle's name) and up to 3 of our genres. The photo is made smaller
   (≤1024 px JPEG) first; it also becomes the first photo if the listing has none. Needs AI: 503 without it.
-- **Photo of a shelf** (my profile → Selling library → `/profile/shelf`, `pages/ShelfReader.jsx`, `ai/shelf.py`): the seller
+- **Photo of a shelf** (on the site: *Add a bookshelf*; my profile → Selling library or Drafts → `/profile/shelf`, `pages/ShelfReader.jsx`, `ai/shelf.py`): the seller
   chooses a photo, turns it until the titles lie flat (sideways Hebrew is hardly read), presses *Read the shelf* → a list of
   title, author, language. Has its own stronger model (`OPENROUTER_SHELF_MODEL`, default
   `anthropic/claude-sonnet-5.6`, ~1.5 cents a photo, `effort="low"` because it refuses `none`); the rest of the AI stays on Haiku. Under 1200 px: a warning, not a refusal. 3/min and 20/day per user. The rules
@@ -238,7 +238,8 @@ bookbazz/
   list, unchecks / removes / adds books, and saves up to 40 as `Listing(library=SELL, status=DRAFT)`: title, maybe author and
   language, nothing else. **Private**: whatever shows books to others must ask for `ACTIVE` (`visible_to`). Close, reopen and
   edit refuse a draft (reopen would put it up for sale with no photo or price). Books already owned start unchecked
-  (`mark_owned`). Max 200 per account; `seed_demo` deletes the demo readers' drafts at every start. Profile → *Drafts*.
+  (`mark_owned`). Max 200 per account; `seed_demo` deletes the demo readers' drafts at every start. Profile → *Drafts*,
+  a tab next to Selling library and Wishlist (address `?library=SELL&show=DRAFT`).
 - **Write to Bazz**: a chat box under Bazz's three buttons (each button explains itself on hover/focus), for two things
   (owner, 2026-12-22: the plain-words search moved here from the Market). `POST /api/agent/ask/` {question, history} →
   one Gemini request decides:
@@ -394,7 +395,7 @@ GET  /api/auth/demo/              {available}     POST -> {access, refresh, user
 Profile & libraries
 ```
 GET    /api/profile/stats/                       money_earned, money_spent, books_sold, books_bought, top_genre,
-                                                 active_selling, active_wishlist
+                                                 active_selling, active_wishlist, drafts
 GET    /api/listings/?library=SELL|BUY&status=&ordering=title|-title|author|-author|newest   (only MY listings)
 POST   /api/listings/                            multipart (fields + uploaded_photos[] + bundle_items JSON string)
 POST   /api/listings/{id}/photos/                {image}  (max 10)

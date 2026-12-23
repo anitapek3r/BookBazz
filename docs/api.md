@@ -51,7 +51,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 | POST | `/api/listings/<id>/photos/<photo_id>/rotate/` | Owner | Turn it a quarter to the right → the photo (new `image` address) |
 | POST | `/api/listings/<id>/close/` | Owner | `{final_price}` → marks **Sold** (Selling) or **Bought** (Buying) |
 | POST | `/api/listings/<id>/reopen/` | Owner | Undo Sold/Bought (deal fell through) |
-| GET | `/api/profile/stats/` | Bearer | Money earned/spent, books sold/bought, top genre |
+| GET | `/api/profile/stats/` | Bearer | Money earned/spent, books sold/bought, top genre, and how many books I have for sale, on the wishlist and as drafts |
 | GET | `/api/profile/insights/` | Bearer | Explore My Stats: the stats + `genres_bought` |
 | GET | `/api/listings/?status=SOLD\|BOUGHT&ordering=closed&page_size=10` | Bearer | My sold / bought history, newest first (`page_size` up to 28) |
 | GET / POST | `/api/profile/cities/` | Bearer | My pickup cities (max 5) / add one `{name, full_name, latitude, longitude}` |

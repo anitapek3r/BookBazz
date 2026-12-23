@@ -122,6 +122,7 @@ def user_stats(user) -> dict:
         "top_genre": top_genre(user),
         "active_selling": mine.filter(library=Listing.Library.SELL, status=Listing.Status.ACTIVE).count(),
         "active_wishlist": mine.filter(library=Listing.Library.BUY, status=Listing.Status.ACTIVE).count(),
+        "drafts": mine.filter(status=Listing.Status.DRAFT).count(),
     }
 
 

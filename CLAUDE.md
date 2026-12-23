@@ -63,7 +63,7 @@ bookbazz/
 │   ├── intent.md             # why the site exists, what must stay true (check new ideas against it)
 │   ├── framing.md            # problem, users, definition of done, out of scope
 │   ├── architecture.md       # how the parts fit together (update when a part is added or moved)
-│   ├── roadmap.md            # done / now / next (update when a step or turn is finished)
+│   ├── roadmap.md            # done / now / next, in stages without dates (update when a step or turn is finished)
 │   ├── spiral/turn-<n>.md    # specification spiral: the spec is committed BEFORE its code
 │   └── api.md                # endpoint reference
 ├── design/
@@ -230,10 +230,15 @@ bookbazz/
   (≤1024 px JPEG) first; it also becomes the first photo if the listing has none. Needs AI: 503 without it.
 - **Photo of a shelf** (my profile → Selling library → `/profile/shelf`, `pages/ShelfReader.jsx`, `ai/shelf.py`): the seller
   chooses a photo, turns it until the titles lie flat (sideways Hebrew is hardly read), presses *Read the shelf* → a list of
-  title, author, language. Saves nothing. Has its own stronger model (`OPENROUTER_SHELF_MODEL`, default
+  title, author, language. Has its own stronger model (`OPENROUTER_SHELF_MODEL`, default
   `anthropic/claude-sonnet-5.6`, ~1.5 cents a photo, `effort="low"` because it refuses `none`); the rest of the AI stays on Haiku. Under 1200 px: a warning, not a refusal. 3/min and 20/day per user. The rules
-  (R1–R14) and the measurements are in `docs/spiral/turn-1.md`; turns 2 (correct the list, drafts) and 3 (publish) follow.
+  (R1–R14) and the measurements are in `docs/spiral/turn-1.md`; turn 3 (finish and publish the drafts) follows.
   **Spiral: a turn's specification is committed before its code.** The test photos of shelves stay out of the repo.
+- **Drafts** (turn 2, `docs/spiral/turn-2.md`, R15–R26; `components/ShelfList.jsx`, `books/drafts.py`): the seller corrects the
+  list, unchecks / removes / adds books, and saves up to 40 as `Listing(library=SELL, status=DRAFT)`: title, maybe author and
+  language, nothing else. **Private**: whatever shows books to others must ask for `ACTIVE` (`visible_to`). Close, reopen and
+  edit refuse a draft (reopen would put it up for sale with no photo or price). Books already owned start unchecked
+  (`mark_owned`). Max 200 per account; `seed_demo` deletes the demo readers' drafts at every start. Profile → *Drafts*.
 - **Write to Bazz**: a chat box under Bazz's three buttons (each button explains itself on hover/focus), for two things
   (owner, 2026-12-22: the plain-words search moved here from the Market). `POST /api/agent/ask/` {question, history} →
   one Gemini request decides:
@@ -283,7 +288,7 @@ Listing                               # one row per book OR bundle
   title_key      str, indexed        # search key of the title alone ("thehobbit"), set in save()
   cover_url      url, blank           # wishlist (BUY): Open Library cover picked by the user (only covers.openlibrary.org
                                       # URLs accepted; rejected for SELL); if none picked + no photo, best match on save
-  status         "ACTIVE" | "SOLD" | "BOUGHT" | "HIDDEN" (removed by a moderator)
+  status         "ACTIVE" | "SOLD" | "BOUGHT" | "HIDDEN" (removed by a moderator) | "DRAFT" (private, unfinished)
   final_price    Decimal, nullable    # set when marked SOLD/BOUGHT
   closed_at      datetime, nullable
   created_at, updated_at
@@ -402,6 +407,7 @@ PATCH  /api/listings/{id}/
 DELETE /api/listings/{id}/
 POST   /api/listings/{id}/close/                 {final_price} -> SOLD (SELL) or BOUGHT (BUY)
 POST   /api/listings/{id}/reopen/                undo Sold/Bought -> ACTIVE (final_price cleared)
+POST   /api/listings/drafts/                     {books: [{title, author, language}]} (1-40, all or none) -> 201 {created}
 GET    /api/isbn/{isbn}/                         Open Library lookup -> {isbn, title, author, authors, genre_ids,
                                                  genre_names, subjects, cover_url, publish_date, number_of_pages}
 GET    /api/genres/
@@ -409,7 +415,7 @@ GET    /api/covers/search/?title=&author=        Open Library covers to choose f
                                                  thumb_url, title, author, year}]} (max 12); 503 if Open Library is down
 POST   /api/ai/read-cover/                       multipart {image} -> {title, series, author, language, genre_ids,
                                                  genre_names}; 422 no cover read, 503 no AI          (ai app)
-POST   /api/ai/read-shelf/                       multipart {image} -> {books: [{title, author, language}]} (1-40);
+POST   /api/ai/read-shelf/                       multipart {image} -> {books: [{title, author, language, owned}]} (1-40);
                                                  422 no book read, 429 over the limit, 503 no AI
 POST   /api/agent/ask/                           {question, history?} -> {answer,                (503 = no AI)
                                                  suggestions: [{listing, reason}], market_query}
@@ -854,13 +860,15 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 11 (deploy)** — Neon (Frankfurt) + Cloudinary + Render Blueprint created by the owner; live at
   https://bookbazz.onrender.com (API https://bookbazz-api.onrender.com). First deploy failed: CLOUDINARY_URL still had
   Cloudinary's `<your_api_key>` placeholders → seed_demo's photo upload was refused; fixed in Render's Environment tab.
-- [ ] **Step 15** (planned, from 2026-12-28) — **Forgot password**: "Forgot your password?" on the login page → an email with
+- [ ] **Step 15** (planned) — **Forgot password**: "Forgot your password?" on the login page → an email with
   a link that works once and expires → choose a new password. Never says whether an email has an account. Needs an email
   service (e.g. Brevo's free plan; the owner opens the account, its login goes in Render's settings).
   A first version was already built on the branch `real-site` (`docs/real-site-roadmap.md` there); bring it over with its
   tests, Hebrew texts and docs.
 - [x] **Step 16** — **Block and report** (4.10): `safety` app, `components/Safety.jsx`, `tests/safety.test.jsx`. 357 tests.
 - [x] **Step 17** — **Photo of a shelf, turn 1** (4.7): `ai/shelf.py`, `ShelfReader.jsx`, `tests/shelf.test.jsx`. 378 tests + 55 frontend.
+- [ ] **Step 18** — **Photo of a shelf, turn 2** (4.7): drafts (`books/drafts.py`, migration 0012), `ShelfList.jsx`. Built; the
+  measurement with new photos and "What we learned" in `docs/spiral/turn-2.md` are still open. 406 tests + 68 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

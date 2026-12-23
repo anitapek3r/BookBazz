@@ -39,8 +39,8 @@ API: https://bookbazz-api.onrender.com/api/health/
 - **Bazz, the book agent** — a little mascot in the corner of the pages that opens a chat: recommends books for sale
   right now, finds a book you describe in your own words, answers questions about the site (AI), or picks 3 random books.
 - **Read the cover** — a photo of the front cover fills in the title, author, language and genres (AI).
-- **Photo of a shelf** — one photo of your books, and the AI lists the titles and authors it can read on the spines. For
-  now it only shows the list; how well it reads was [measured](docs/spiral/turn-1.md) with real photos (AI).
+- **Photo of a shelf** — one photo of your books, and the AI lists the titles and authors it can read on the spines. You
+  correct the list and save the books as private drafts. How well it reads was [measured](docs/spiral/turn-1.md) (AI).
 - **English or Hebrew** — one button in the top bar switches the whole site, right-to-left layout included; error
   messages, Bazz's answers and trade notes follow (each person in a chat sees them in their own language).
   Sign-up asks male / female, so Hebrew addresses each person correctly ("את מוכרת" / "אתה מוכר", "Noa דחתה")
@@ -151,12 +151,12 @@ everything else works and Bazz says he can't answer right now. Use one of these 
 
 ```powershell
 cd backend
-pytest                 # 378 tests: auth, listings, market, stats, every TRADE step, chat, block and report, AI agent, both languages
+pytest                 # 406 tests: auth, listings, market, stats, every TRADE step, chat, block and report, AI agent, both languages
 ruff check .           # lint
 black .                # format
 
 cd ..\frontend
-npm test               # 55 tests: log in / sign up, add a book, trade, chat, block and report, photo of a shelf
+npm test               # 68 tests: log in / sign up, add a book, trade, chat, block and report, photo of a shelf
 npm run lint           # every text has a Hebrew translation (npm run i18n:check), then ESLint
 npm run format         # Prettier
 ```

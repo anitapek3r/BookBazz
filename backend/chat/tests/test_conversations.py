@@ -33,7 +33,7 @@ def messages(user, conversation_id, **params):
 def test_buyer_starts_chat_from_listing(buyer, seller, listing):
     res = start(buyer, listing)
     assert res.status_code == 201, res.data
-    assert res.data["other_user"] == {"id": seller.id, "display_name": "Sara", "gender": ""}
+    assert res.data["other_user"] == {"id": seller.id, "display_name": "Sara", "gender": "", "picture": None}
     assert res.data["listing"]["title"] == "Dune"
     assert res.data["my_role"] == "BUYER"
     assert res.data["unread_count"] == 0

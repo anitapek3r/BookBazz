@@ -8,25 +8,39 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, Toke
 
 from safety.models import Block
 
-from . import passwords
+from . import passwords, pictures
 from .models import MAX_PICKUP_CITIES, PickupCity
 
 User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
+    picture = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ("id", "email", "display_name", "gender", "date_joined")
+        fields = ("id", "email", "display_name", "gender", "picture", "date_joined")
         read_only_fields = ("id", "email", "date_joined")
         # once chosen, gender can be changed but not cleared
         extra_kwargs = {"gender": {"allow_blank": False}}
+
+    def get_picture(self, obj):
+        return pictures.picture_url(obj)
 
     def validate_display_name(self, value):
         value = value.strip()
         if not value:
             raise serializers.ValidationError(_("Display name cannot be empty."))
         return value
+
+
+class PictureSerializer(serializers.Serializer):
+    image = serializers.FileField()  # users/pictures.py decides whether it is a photo
+
+    def validate_image(self, image):
+        if image.size > pictures.MAX_PICTURE_MB * 1024 * 1024:
+            raise serializers.ValidationError(_("Photos must be at most {mb} MB.").format(mb=pictures.MAX_PICTURE_MB))
+        return image
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -140,6 +154,7 @@ class PublicProfileSerializer(serializers.ModelSerializer):
     wishlist_count = serializers.IntegerField(read_only=True)
     pickup_cities = serializers.SlugRelatedField(slug_field="name", many=True, read_only=True)
     blocked_by_me = serializers.SerializerMethodField()
+    picture = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -147,12 +162,16 @@ class PublicProfileSerializer(serializers.ModelSerializer):
             "id",
             "display_name",
             "gender",
+            "picture",
             "date_joined",
             "selling_count",
             "wishlist_count",
             "pickup_cities",
             "blocked_by_me",
         )
+
+    def get_picture(self, obj):
+        return pictures.picture_url(obj)
 
     def get_blocked_by_me(self, obj) -> bool:
         return Block.objects.filter(blocker=self.context["request"].user, blocked=obj).exists()

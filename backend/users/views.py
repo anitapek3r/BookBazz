@@ -13,11 +13,12 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from safety.services import blocked_by
 
-from . import passwords, places
+from . import passwords, pictures, places
 from .serializers import (
     EmailTokenObtainPairSerializer,
     ForgotPasswordSerializer,
     PickupCitySerializer,
+    PictureSerializer,
     PublicProfileSerializer,
     RegisterSerializer,
     ResetPasswordSerializer,
@@ -145,6 +146,33 @@ class MeView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class PictureThrottle(UserRateThrottle):
+    scope = "picture"
+    rate = "30/hour"
+
+
+class PictureView(generics.GenericAPIView):
+    """PUT /api/auth/me/picture/ {image} (multipart) and DELETE -> the user. The photo is cut to a small square."""
+
+    serializer_class = PictureSerializer
+    throttle_classes = [PictureThrottle]
+
+    def put(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            pictures.set_picture(request.user, serializer.validated_data["image"])
+        except ValueError:
+            raise ValidationError(
+                {"detail": _("This file isn't a photo we can use. Try a JPG, PNG or WebP photo.")}
+            ) from None
+        return Response(UserSerializer(request.user).data)
+
+    def delete(self, request):
+        pictures.remove_picture(request.user)
+        return Response(UserSerializer(request.user).data)
 
 
 class PublicProfileView(generics.RetrieveAPIView):

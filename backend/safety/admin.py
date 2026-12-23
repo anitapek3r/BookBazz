@@ -4,6 +4,8 @@ from django.contrib import admin, messages
 from django.urls import reverse
 from django.utils.html import format_html
 
+from users.pictures import remove_picture
+
 from . import services
 from .models import Block, Report
 
@@ -27,7 +29,7 @@ class ReportAdmin(admin.ModelAdmin):
     search_fields = ("reported_user__email", "reported_user__display_name", "details")
     list_select_related = ("reported_user", "reporter")
     ordering = ("-status", "-created_at")  # OPEN, DISMISSED, ACTED
-    actions = ("hide_listings", "suspend_accounts", "dismiss")
+    actions = ("hide_listings", "remove_pictures", "suspend_accounts", "dismiss")
     fields = (
         "status",
         "kind",
@@ -77,6 +79,16 @@ class ReportAdmin(admin.ModelAdmin):
                 services.close_report(report, request.user, Report.Status.ACTED)
                 done += 1
         self.message_user(request, f"{done} listing(s) hidden.", messages.SUCCESS if done else messages.WARNING)
+
+    @admin.action(description="Remove the reported users' profile pictures", permissions=["change"])
+    def remove_pictures(self, request, queryset):
+        done = 0
+        for report in queryset.select_related("reported_user"):
+            if report.reported_user and report.reported_user.picture:
+                remove_picture(report.reported_user)
+                services.close_report(report, request.user, Report.Status.ACTED)
+                done += 1
+        self.message_user(request, f"{done} picture(s) removed.", messages.SUCCESS if done else messages.WARNING)
 
     @admin.action(description="Suspend the reported accounts", permissions=["change"])
     def suspend_accounts(self, request, queryset):

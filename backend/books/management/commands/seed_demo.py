@@ -22,6 +22,7 @@ from books.demo_books import BOOKS_FOR_SALE, PHOTOS_DIR
 from books.models import BundleItem, Genre, Listing, ListingPhoto, WishlistAlert, WishTranslation
 from safety.models import Block
 from users.models import DEMO_DOMAIN, PickupCity
+from users.pictures import remove_picture
 
 DEMO_PASSWORD = "bookbazz-demo"
 SAMPLE_CHATS = 4  # what seed_chats makes
@@ -171,6 +172,8 @@ class Command(BaseCommand):
             # everyone shares the demo reader: a block made while trying it out must not hide books from the next visitor
             Block.objects.filter(blocker__in=demo_users).delete()
             Listing.objects.filter(owner__in=demo_users, status=Listing.Status.DRAFT).delete()  # visitors' drafts
+            for reader in demo_users.exclude(picture=""):  # a picture a visitor put on the shared account
+                remove_picture(reader)
             self.refresh_chats(demo_users)
             # demo readers created before genders existed (2026-12-16) get theirs, so Hebrew addresses them right
             for key, _name, gender in READERS:

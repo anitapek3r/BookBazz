@@ -7,6 +7,8 @@ from channels.layers import get_channel_layer
 from django.db import transaction
 from django.utils import timezone
 
+from users.pictures import picture_url
+
 from .models import Block, Report
 
 
@@ -68,7 +70,7 @@ def report(reporter, *, kind, target, reason, details="") -> Report:
             "sent_at": target.created_at.isoformat(),
         }
     else:
-        reported, snapshot = target, {}
+        reported, snapshot = target, {"photo": picture_url(target)}
     snapshot["user"] = reported.display_name
     saved, _created = Report.objects.update_or_create(
         reporter=reporter,

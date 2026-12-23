@@ -45,6 +45,7 @@ class User(AbstractUser):
     email = models.EmailField("email address", unique=True)
     display_name = models.CharField(max_length=50)
     gender = models.CharField(max_length=1, choices=Gender.choices, blank=True)
+    picture = models.ImageField(upload_to="profiles/", blank=True)  # "" = the mascot; written only by users/pictures.py
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["display_name"]

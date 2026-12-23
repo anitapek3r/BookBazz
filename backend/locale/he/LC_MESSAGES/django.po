@@ -509,3 +509,6 @@ msgstr "האתר לא יכול לשלוח אימיילים כרגע. אפשר ל
 
 msgid "Log in again."
 msgstr "צריך להתחבר שוב."
+
+msgid "This file isn't a photo we can use. Try a JPG, PNG or WebP photo."
+msgstr "אי אפשר להשתמש בקובץ הזה כתמונה. אפשר לנסות תמונת JPG, PNG או WebP."

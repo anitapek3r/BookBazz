@@ -2,6 +2,7 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from books.models import Listing
+from users.pictures import picture_url
 
 from .models import Conversation, Message, TradeRequest
 
@@ -11,7 +12,14 @@ MAX_TEXT_LENGTH = 2000
 
 def user_summary(user):
     # gender: so Hebrew can write "Noa declined" / "the seller is choosing" with the right verb form
-    return {"id": user.id, "display_name": user.display_name, "gender": user.gender} if user else None
+    if not user:
+        return None
+    return {
+        "id": user.id,
+        "display_name": user.display_name,
+        "gender": user.gender,
+        "picture": picture_url(user),
+    }
 
 
 class MessageSerializer(serializers.ModelSerializer):

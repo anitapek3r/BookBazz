@@ -38,7 +38,7 @@ Original spec: `docs/BookBazzInfo.txt`.
 | CORS | `django-cors-headers` |
 | Frontend | **React + Vite** (JavaScript), `react-router-dom`, `axios` |
 | Barcode scanner | `html5-qrcode` (camera, EAN-13) → ISBN → backend `/api/isbn/` → **Open Library Books API** (`/api/books?bibkeys=ISBN:…&jscmd=data`), **Google Books API** as backup |
-| AI | **OpenRouter** (`OPENROUTER_API_KEY`, paid from prepaid credits, model `OPENROUTER_MODEL`, default `anthropic/claude-haiku-5.5`), else **Google Gemini API** free tier (`GEMINI_API_KEY`, `GEMINI_MODEL`); REST with the stdlib only, no SDK: tool-calling **book agent**, **site questions** and **books described in plain words** (Bazz), **read a cover photo**. Only the AI answers: without it Bazz says he can't answer right now (503) |
+| AI | **OpenRouter** (`OPENROUTER_API_KEY`, paid from prepaid credits, model `OPENROUTER_MODEL`, default `anthropic/claude-haiku-5.5`; the shelf reader: `OPENROUTER_SHELF_MODEL`, `anthropic/claude-sonnet-5.6`), else **Google Gemini API** free tier (`GEMINI_API_KEY`, `GEMINI_MODEL`); REST with the stdlib only, no SDK: tool-calling **book agent**, **site questions** and **books described in plain words** (Bazz), **read a cover photo**. Only the AI answers: without it Bazz says he can't answer right now (503) |
 | Maps (free) | **OpenStreetMap Nominatim** city search (pickup cities), proxied + cached by the backend, ≤1 req/s |
 | Tests | `pytest` + `pytest-django` (backend), Vitest + Testing Library (frontend, `npm test`) |
 | Lint/format | `ruff` + `black` (Python), ESLint + Prettier (JS) |
@@ -85,7 +85,7 @@ bookbazz/
 │   ├── safety/               # Block, Report; blocking, reporting, the moderators' screen in /admin/
 │   ├── chat/                 # Conversation, Message, TradeRequest; REST + WebSocket consumers
 │   └── ai/                   # gemini.py (client), openrouter.py (the same calls through OpenRouter), agent.py (book agent), site_help.py (questions about the site), cover.py
-│                             # (read a cover photo), market_query.py (books described in plain words)
+│                             # (read a cover photo), shelf.py (read a photo of a shelf), market_query.py (books described in plain words)
 └── frontend/
     ├── package.json          # scripts: dev, build, test, lint, format, format:check
     ├── tests/                # Vitest: login, add-book, trade, chat; server.js = pretend API (only its answers are fake)
@@ -228,6 +228,12 @@ bookbazz/
 - **Read the cover** (Add Book, books for sale): a photo of the front cover → `POST /api/ai/read-cover/` → Gemini
   reads title, author, language, series (used for a bundle's name) and up to 3 of our genres. The photo is made smaller
   (≤1024 px JPEG) first; it also becomes the first photo if the listing has none. Needs AI: 503 without it.
+- **Photo of a shelf** (my profile → Selling library → `/profile/shelf`, `pages/ShelfReader.jsx`, `ai/shelf.py`): the seller
+  chooses a photo, turns it until the titles lie flat (sideways Hebrew is hardly read), presses *Read the shelf* → a list of
+  title, author, language. Saves nothing. Has its own stronger model (`OPENROUTER_SHELF_MODEL`, default
+  `anthropic/claude-sonnet-5.6`, ~1.5 cents a photo, `effort="low"` because it refuses `none`); the rest of the AI stays on Haiku. Under 1200 px: a warning, not a refusal. 3/min and 20/day per user. The rules
+  (R1–R14) and the measurements are in `docs/spiral/turn-1.md`; turns 2 (correct the list, drafts) and 3 (publish) follow.
+  **Spiral: a turn's specification is committed before its code.** The test photos of shelves stay out of the repo.
 - **Write to Bazz**: a chat box under Bazz's three buttons (each button explains itself on hover/focus), for two things
   (owner, 2026-12-22: the plain-words search moved here from the Market). `POST /api/agent/ask/` {question, history} →
   one Gemini request decides:
@@ -403,6 +409,8 @@ GET    /api/covers/search/?title=&author=        Open Library covers to choose f
                                                  thumb_url, title, author, year}]} (max 12); 503 if Open Library is down
 POST   /api/ai/read-cover/                       multipart {image} -> {title, series, author, language, genre_ids,
                                                  genre_names}; 422 no cover read, 503 no AI          (ai app)
+POST   /api/ai/read-shelf/                       multipart {image} -> {books: [{title, author, language}]} (1-40);
+                                                 422 no book read, 429 over the limit, 503 no AI
 POST   /api/agent/ask/                           {question, history?} -> {answer,                (503 = no AI)
                                                  suggestions: [{listing, reason}], market_query}
 GET    /api/profile/insights/                    stats + genres_bought [{genre, books}]
@@ -506,6 +514,9 @@ Market shows only `library=SELL, status=ACTIVE`.
 - Search keys are casefolded in Python, so Russian/Hebrew search is case-insensitive on SQLite too.
 
 ### Decisions log
+- 2026-12-23: owner — **Photo of a shelf** in three spiral turns (professor's request). Turn 1 only reads and measures.
+  Six AI models were compared on five photos: Haiku read 70% of the titles (19% of its list wrong), **Sonnet 5.6** 95% (1%), so
+  the shelf reader uses Sonnet. Turn 2 lets the seller correct the list.
 - 2026-12-22: owner — **block and report** on `main` (4.10), the first part of `real-site` brought over, without its emails and
   account page.
 - 2026-12-22: **bug fixes**, each with a test. Reloading after 30 minutes logged people out (`/auth/me/` now refreshes the
@@ -849,6 +860,7 @@ npm run dev                       # http://localhost:5173
   A first version was already built on the branch `real-site` (`docs/real-site-roadmap.md` there); bring it over with its
   tests, Hebrew texts and docs.
 - [x] **Step 16** — **Block and report** (4.10): `safety` app, `components/Safety.jsx`, `tests/safety.test.jsx`. 357 tests.
+- [x] **Step 17** — **Photo of a shelf, turn 1** (4.7): `ai/shelf.py`, `ShelfReader.jsx`, `tests/shelf.test.jsx`. 378 tests + 55 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

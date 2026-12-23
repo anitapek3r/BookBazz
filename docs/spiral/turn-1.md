@@ -238,4 +238,14 @@ and add a missing one, such as the second volume of a series.
 
 ### What we learned from the whole turn
 
-To be written at the end of the turn.
+- **The question of this turn is answered: yes, the AI can read book spines, with the right model and a photo taken well.**
+  With the final model, 88 of 93 titles on five photos were read and 1 of the 89 listed was wrong. All three targets are
+  met. With the first model they weren't.
+- **The cheapest model gave a wrong picture of what is possible.** After three runs we were changing the photos and the
+  rules to work around mistakes that came mostly from the model. Next time, a stronger model is tried early.
+- **Measuring before deciding saved us from a bad rule.** Refusing small photos looked right after five photos and was
+  wrong after nine. The final model reads small photos well.
+- **Our tests can't see how well the AI reads.** They passed from the start, while the first real Hebrew shelf gave 1 of
+  17 titles. A feature that depends on AI needs both: tests for our code, and measurements with real photos.
+- **What it means for turn 2:** the list is good enough to build on, but not to trust blindly. The seller checks it, corrects
+  it and adds what is missing, such as a second volume, before anything goes into the library.

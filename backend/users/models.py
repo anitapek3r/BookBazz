@@ -1,6 +1,9 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 
+# The demo readers (seed_demo) have addresses here. The domain doesn't exist, so nothing is ever emailed to them.
+DEMO_DOMAIN = "demo.bookbazz.app"
+
 
 class UserManager(BaseUserManager):
     """Manager for a user model that logs in with email instead of username."""

@@ -6,9 +6,10 @@
 #   bookbazz-redis  Key Value (Redis) for the live-chat layer  internal only
 #
 # Not on Render: the database is Neon PostgreSQL (free, never expires — Render's free Postgres is deleted after
-# 30 days) and photos are on Cloudinary (a free Render server forgets its files on restart). Their secret URLs are
+# 30 days), photos are on Cloudinary (a free Render server forgets its files on restart) and Brevo sends the
+# "Forgot your password?" emails (free, 300 a day). Their secrets are
 # typed in once when the Blueprint is created (`sync: false`), never committed.
-# Render names a service with a short suffix if its name is taken; nothing here depends on the exact address.
+# Render names a service with a short suffix if its name is taken; then correct FRONTEND_URL below.
 
 services:
   - type: web
@@ -40,6 +41,17 @@ services:
       - key: OPENROUTER_API_KEY # the AI behind Bazz (openrouter.ai, paid from prepaid credits)
         sync: false
       - key: GEMINI_API_KEY # optional: used only when OPENROUTER_API_KEY is empty (free tier)
+        sync: false
+      # "Forgot your password?" (backend/config/settings.py): works once the three secret values are filled in
+      - key: FRONTEND_URL # the site's address, for the link in the email
+        value: https://bookbazz.onrender.com
+      - key: EMAIL_HOST
+        value: smtp-relay.brevo.com
+      - key: EMAIL_HOST_USER # Brevo: Settings -> SMTP & API -> SMTP -> Login
+        sync: false
+      - key: EMAIL_HOST_PASSWORD # the SMTP key made on that page
+        sync: false
+      - key: EMAIL_FROM # the sender's address, verified at Brevo
         sync: false
       - key: REDIS_URL
         fromService:

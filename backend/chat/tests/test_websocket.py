@@ -45,6 +45,13 @@ async def test_rejects_bad_token():
     await assert_closed_with_4001(ws)
 
 
+async def test_rejects_a_login_from_before_a_new_password(buyer):
+    ws = connect(await token_for(buyer))
+    buyer.set_password("Another-good-one-7")
+    await database_sync_to_async(buyer.save)()
+    await assert_closed_with_4001(ws)
+
+
 async def test_ping_pong(buyer):
     ws = connect(await token_for(buyer))
     connected, _ = await ws.connect()

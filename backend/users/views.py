@@ -1,3 +1,5 @@
+import hashlib
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
@@ -11,12 +13,14 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from safety.services import blocked_by
 
-from . import places
+from . import passwords, places
 from .serializers import (
     EmailTokenObtainPairSerializer,
+    ForgotPasswordSerializer,
     PickupCitySerializer,
     PublicProfileSerializer,
     RegisterSerializer,
+    ResetPasswordSerializer,
     UserSerializer,
 )
 
@@ -79,6 +83,59 @@ class DemoLoginView(generics.GenericAPIView):
         return Response(
             {"user": UserSerializer(user).data, "access": str(refresh.access_token), "refresh": str(refresh)}
         )
+
+
+class PasswordLinkThrottle(AnonRateThrottle):
+    scope = "password-link"
+    rate = "20/hour"
+
+
+class ForgotPerEmailThrottle(AnonRateThrottle):
+    """Per address written in the form, with or without an account: nobody's inbox gets flooded."""
+
+    scope = "forgot-email"
+    rate = "3/hour"
+
+    def get_cache_key(self, request, view):
+        email = str(request.data.get("email", "")).strip().lower()
+        return self.cache_format % {"scope": self.scope, "ident": hashlib.sha256(email.encode()).hexdigest()}
+
+
+class ForgotPasswordView(generics.GenericAPIView):
+    """POST /api/auth/password/forgot/ {email} -> 204, the same answer whether or not the account exists."""
+
+    serializer_class = ForgotPasswordSerializer
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [PasswordLinkThrottle, ForgotPerEmailThrottle]
+
+    def post(self, request):
+        if not settings.EMAIL_AVAILABLE:
+            return Response(
+                {"detail": _("The site can't send emails right now. Try again later.")},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        passwords.send_link(serializer.validated_data["email"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ResetPasswordView(generics.GenericAPIView):
+    """POST /api/auth/password/reset/ {key, password} -> 204. The link works once; every device is logged out."""
+
+    serializer_class = ResetPasswordSerializer
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [PasswordLinkThrottle]
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data["user"]
+        user.set_password(serializer.validated_data["password"])
+        user.save(update_fields=["password"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MeView(generics.RetrieveUpdateAPIView):

@@ -21,10 +21,9 @@ from books import alerts, covers
 from books.demo_books import BOOKS_FOR_SALE, PHOTOS_DIR
 from books.models import BundleItem, Genre, Listing, ListingPhoto, WishlistAlert, WishTranslation
 from safety.models import Block
-from users.models import PickupCity
+from users.models import DEMO_DOMAIN, PickupCity
 
 DEMO_PASSWORD = "bookbazz-demo"
-DEMO_DOMAIN = "demo.bookbazz.app"
 SAMPLE_CHATS = 4  # what seed_chats makes
 
 READERS = [

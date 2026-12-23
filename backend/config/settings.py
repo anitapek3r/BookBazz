@@ -145,7 +145,45 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "AUTH_HEADER_TYPES": ("Bearer",),
+    # Tokens carry a fingerprint of the password: a new password ends every login made with the old one.
+    "CHECK_REVOKE_TOKEN": True,
+    "TOKEN_REFRESH_SERIALIZER": "users.serializers.CurrentRefreshSerializer",
 }
+
+# --------------------------------------------------------------------------- email ("Forgot your password?")
+# On your computer the emails are printed in the terminal where `runserver` runs. In production set all of these
+# (Brevo's free plan: 300 emails a day). Port 2525, because Render's free servers block 587.
+
+PASSWORD_RESET_TIMEOUT = 60 * 60  # the link works for an hour
+mail_server = env("EMAIL_HOST", default="")
+mail_user = env("EMAIL_HOST_USER", default="")
+mail_key = env("EMAIL_HOST_PASSWORD", default="")
+mail_from = env("EMAIL_FROM", default="")  # the sender's address, verified at the email service
+DEFAULT_FROM_EMAIL = f"BookBazz <{mail_from or 'no-reply@localhost'}>"
+mail_server_ready = all([mail_server, mail_user, mail_key, mail_from])
+EMAIL_AVAILABLE = mail_server_ready or DEBUG  # not available: the page says so instead of promising an email
+EMAIL_IN_BACKGROUND = not DEBUG
+SHOW_EMAIL_LINKS = DEBUG and not mail_server_ready  # printed Hebrew emails are encoded, so print the link by itself too
+if mail_server_ready:
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": mail_server,
+                "port": env.int("EMAIL_PORT", default=2525),
+                "username": mail_user,
+                "password": mail_key,
+                "use_tls": True,
+                "timeout": 15,
+            },
+        }
+    }
+else:
+    # Never print them in production: a link opens an account, and logs are kept.
+    MAILERS = {"default": {"BACKEND": f"django.core.mail.backends.{'console' if DEBUG else 'dummy'}.EmailBackend"}}
+
+# The website's address, for the links in emails. Never taken from the request: a visitor could fake it.
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173").rstrip("/")
 
 # --------------------------------------------------------------------------- CORS (which sites may call the API)
 # Local: the React dev server. Production: the frontend site, e.g. CORS_ALLOWED_ORIGINS=https://bookbazz.onrender.com,

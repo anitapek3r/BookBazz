@@ -70,6 +70,8 @@ for you ("Something I'll like", "Try a new genre", "Random books"), finds a book
 answers questions about the site, with AI.
 Try the demo: the login page has a button to look around as a demo reader, no sign-up.
 Account: sign up with email and password; you choose male or female (only so the Hebrew texts address you right).
+Forgot the password: press "Forgot your password?" on the login page. An email with a link to choose a new one arrives
+(look in the spam folder too); the link works once, for an hour.
 Report and block: in a chat, press "More" to report or block the other reader, or "Report" next to a message. A
 reader's page has both buttons too, and a book's page has a report button. Only the moderators see a report. After you
 block someone, neither of you can write to the other or see the other's books, and an open trade is cancelled; the other

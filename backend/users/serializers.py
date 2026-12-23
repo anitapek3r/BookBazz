@@ -1,12 +1,14 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext as _
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 
 from safety.models import Block
 
+from . import passwords
 from .models import MAX_PICKUP_CITIES, PickupCity
 
 User = get_user_model()
@@ -75,6 +77,38 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
             raise
         data["user"] = UserSerializer(self.user).data
         return data
+
+
+class CurrentRefreshSerializer(TokenRefreshSerializer):
+    """Refuses a refresh token from before the password was changed (or of a deleted account): log in again."""
+
+    def validate(self, attrs):
+        token = self.token_class(attrs["refresh"])
+        user = User.objects.filter(pk=token.get("user_id")).first()
+        if user is None or not passwords.login_is_current(token, user):
+            raise AuthenticationFailed(_("Log in again."))
+        return super().validate(attrs)
+
+
+class ForgotPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    """{key, password}: `key` is what comes after "#" in the emailed link."""
+
+    key = serializers.CharField(allow_blank=True)
+    password = serializers.CharField(trim_whitespace=False)
+
+    def validate(self, attrs):
+        user = passwords.user_from_key(attrs["key"])
+        if user is None:
+            raise serializers.ValidationError({"detail": _("This link doesn't work any more. Ask for a new one.")})
+        try:
+            validate_password(attrs["password"], user=user)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError({"password": e.messages}) from e
+        return {"user": user, "password": attrs["password"]}
 
 
 class PickupCitySerializer(serializers.ModelSerializer):

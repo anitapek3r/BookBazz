@@ -13,12 +13,15 @@ from django.contrib.auth.models import AnonymousUser
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import AccessToken
 
+from users.passwords import login_is_current
+
 
 @database_sync_to_async
 def user_from_token(raw_token):
     try:
         token = AccessToken(raw_token)
-        return get_user_model().objects.get(pk=token["user_id"], is_active=True)
+        user = get_user_model().objects.get(pk=token["user_id"], is_active=True)
+        return user if login_is_current(token, user) else AnonymousUser()
     except (TokenError, KeyError, get_user_model().DoesNotExist):
         return AnonymousUser()
 

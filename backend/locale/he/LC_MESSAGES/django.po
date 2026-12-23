@@ -488,3 +488,24 @@ msgstr "הספר הזה כבר לא טיוטה."
 
 msgid "You can have at most {max} drafts. Delete some you don't need first."
 msgstr "אפשר לשמור עד {max} טיוטות. כדאי למחוק קודם טיוטות מיותרות."
+
+msgid "Choose a new BookBazz password"
+msgstr "בחירת סיסמה חדשה ל־BookBazz"
+
+msgid "Choose a new password"
+msgstr "לבחירת סיסמה חדשה"
+
+msgid "Press the button to choose a new password. The link works once, for 1 hour."
+msgstr "לבחירת סיסמה חדשה יש ללחוץ על הכפתור. הקישור עובד פעם אחת, במשך שעה."
+
+msgid "If you didn't ask for this, ignore this email. Your password stays the same."
+msgstr "אם לא ביקשת את זה, אפשר להתעלם מההודעה הזו. הסיסמה שלך לא תשתנה."
+
+msgid "This link doesn't work any more. Ask for a new one."
+msgstr "הקישור הזה כבר לא עובד. אפשר לבקש קישור חדש."
+
+msgid "The site can't send emails right now. Try again later."
+msgstr "האתר לא יכול לשלוח אימיילים כרגע. אפשר לנסות שוב מאוחר יותר."
+
+msgid "Log in again."
+msgstr "צריך להתחבר שוב."

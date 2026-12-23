@@ -23,7 +23,7 @@ committed before its code, then the code, the tests, and what we learned.
 |---|---|---|
 | [1](spiral/turn-1.md) | Read the titles and authors on a photo of a shelf | Done: 88 of 93 titles read in the last measurement, 1 wrong |
 | [2](spiral/turn-2.md) | Correct the list and save the chosen books as private drafts | Done: 1 correction for 31 books on two new photos |
-| [3](spiral/turn-3.md) | Finish the drafts one after another and publish them | Specification committed; being built |
+| [3](spiral/turn-3.md) | Finish the drafts one after another and publish them | Built and tested; the measurement is next |
 
 Turn 3 may change. What a turn teaches decides the next specification.
 

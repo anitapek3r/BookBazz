@@ -232,14 +232,18 @@ bookbazz/
   chooses a photo, turns it until the titles lie flat (sideways Hebrew is hardly read), presses *Read the shelf* → a list of
   title, author, language. Has its own stronger model (`OPENROUTER_SHELF_MODEL`, default
   `anthropic/claude-sonnet-5.6`, ~1.5 cents a photo, `effort="low"` because it refuses `none`); the rest of the AI stays on Haiku. Under 1200 px: a warning, not a refusal. 3/min and 20/day per user. The rules
-  (R1–R14) and the measurements are in `docs/spiral/turn-1.md`; turn 3 (finish and publish the drafts) follows.
+  (R1–R14) and the measurements are in `docs/spiral/turn-1.md`.
   **Spiral: a turn's specification is committed before its code.** The test photos of shelves stay out of the repo.
 - **Drafts** (turn 2, `docs/spiral/turn-2.md`, R15–R26; `components/ShelfList.jsx`, `books/drafts.py`): the seller corrects the
   list, unchecks / removes / adds books, and saves up to 40 as `Listing(library=SELL, status=DRAFT)`: title, maybe author and
-  language, nothing else. **Private**: whatever shows books to others must ask for `ACTIVE` (`visible_to`). Close, reopen and
-  edit refuse a draft (reopen would put it up for sale with no photo or price). Books already owned start unchecked
+  language, nothing else. **Private**: whatever shows books to others must ask for `ACTIVE` (`visible_to`). Close and reopen
+  refuse a draft (reopen would put it up for sale with no photo or price). Books already owned start unchecked
   (`mark_owned`). Max 200 per account; `seed_demo` deletes the demo readers' drafts at every start. Profile → *Drafts*,
   a tab next to Selling library and Wishlist (address `?library=SELL&show=DRAFT`).
+- **Finishing a draft** (turn 3, `docs/spiral/turn-3.md`, R27–R39; `pages/ListingForm.jsx`, `lib/drafts.js`): *Edit* opens the
+  usual form with Cancel / Skip / Save draft / Publish. A save needs only a title; `drafts.publish` checks everything a book for
+  sale needs, all or nothing, sets `created_at` to now and creates the alerts. Condition, price and genre are never filled in
+  for the seller. After Publish or Skip the next draft opens, in the order of the seller's list (skipped ones don't come back).
 - **Write to Bazz**: a chat box under Bazz's three buttons (each button explains itself on hover/focus), for two things
   (owner, 2026-12-22: the plain-words search moved here from the Market). `POST /api/agent/ask/` {question, history} →
   one Gemini request decides:
@@ -409,6 +413,7 @@ DELETE /api/listings/{id}/
 POST   /api/listings/{id}/close/                 {final_price} -> SOLD (SELL) or BOUGHT (BUY)
 POST   /api/listings/{id}/reopen/                undo Sold/Bought -> ACTIVE (final_price cleared)
 POST   /api/listings/drafts/                     {books: [{title, author, language}]} (1-40, all or none) -> 201 {created}
+POST   /api/listings/{id}/publish/               a draft (+ last changes) -> ACTIVE; 400 per missing field, nothing saved
 GET    /api/isbn/{isbn}/                         Open Library lookup -> {isbn, title, author, authors, genre_ids,
                                                  genre_names, subjects, cover_url, publish_date, number_of_pages}
 GET    /api/genres/
@@ -523,7 +528,7 @@ Market shows only `library=SELL, status=ACTIVE`.
 ### Decisions log
 - 2026-12-23: owner — **Photo of a shelf** in three spiral turns (professor's request). Turn 1 only reads and measures.
   Six AI models were compared on five photos: Haiku read 70% of the titles (19% of its list wrong), **Sonnet 5.6** 95% (1%), so
-  the shelf reader uses Sonnet. Turn 2 lets the seller correct the list.
+  the shelf reader uses Sonnet. Turn 2 lets the seller correct the list, turn 3 finishes and publishes the drafts.
 - 2026-12-22: owner — **block and report** on `main` (4.10), the first part of `real-site` brought over, without its emails and
   account page.
 - 2026-12-22: **bug fixes**, each with a test. Reloading after 30 minutes logged people out (`/auth/me/` now refreshes the
@@ -870,6 +875,8 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 17** — **Photo of a shelf, turn 1** (4.7): `ai/shelf.py`, `ShelfReader.jsx`, `tests/shelf.test.jsx`. 378 tests + 55 frontend.
 - [x] **Step 18** — **Photo of a shelf, turn 2** (4.7): drafts (`books/drafts.py`, migration 0012), `ShelfList.jsx`, the
   Drafts tab. Measured (`docs/spiral/turn-2.md`, section 8); one listing by hand takes about 40 s, 15 drafts from a photo under a minute. 406 tests + 68 frontend.
+- [x] **Step 19** — **Photo of a shelf, turn 3** (4.7): edit and publish drafts one after the other, `POST /publish/`,
+  `tests/draft.test.jsx`. 437 tests + 80 frontend. The owner's measurement goes in `docs/spiral/turn-3.md`, section 8.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

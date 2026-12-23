@@ -16,10 +16,11 @@ User = get_user_model()
 
 class UserSerializer(serializers.ModelSerializer):
     picture = serializers.SerializerMethodField()
+    is_demo = serializers.SerializerMethodField()  # shared by all visitors: some settings are closed
 
     class Meta:
         model = User
-        fields = ("id", "email", "display_name", "gender", "picture", "date_joined")
+        fields = ("id", "email", "display_name", "gender", "picture", "is_demo", "date_joined")
         read_only_fields = ("id", "email", "date_joined")
         # once chosen, gender can be changed but not cleared
         extra_kwargs = {"gender": {"allow_blank": False}}
@@ -27,11 +28,46 @@ class UserSerializer(serializers.ModelSerializer):
     def get_picture(self, obj):
         return pictures.picture_url(obj)
 
+    def get_is_demo(self, obj) -> bool:
+        return passwords.is_demo(obj)
+
     def validate_display_name(self, value):
         value = value.strip()
         if not value:
             raise serializers.ValidationError(_("Display name cannot be empty."))
+        if self.instance and value != self.instance.display_name:
+            refuse_demo(self.instance)
         return value
+
+
+def refuse_demo(user) -> None:
+    if passwords.is_demo(user):
+        raise PermissionDenied(_("The demo account is shared, so this can't be changed here."))
+
+
+class CurrentPasswordSerializer(serializers.Serializer):
+    """Asks for the password again before a serious change."""
+
+    current_password = serializers.CharField()
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        refuse_demo(user)
+        if not user.check_password(attrs["current_password"]):
+            raise serializers.ValidationError({"detail": _("That isn't your current password.")})
+        return attrs
+
+
+class ChangePasswordSerializer(CurrentPasswordSerializer):
+    password = serializers.CharField()
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        try:
+            validate_password(attrs["password"], user=self.context["request"].user)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError({"password": e.messages}) from e
+        return attrs
 
 
 class PictureSerializer(serializers.Serializer):

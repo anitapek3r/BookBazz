@@ -512,3 +512,12 @@ msgstr "צריך להתחבר שוב."
 
 msgid "This file isn't a photo we can use. Try a JPG, PNG or WebP photo."
 msgstr "אי אפשר להשתמש בקובץ הזה כתמונה. אפשר לנסות תמונת JPG, PNG או WebP."
+
+msgid "The demo account is shared, so this can't be changed here."
+msgstr "חשבון ההדגמה משותף לכולם, ולכן אי אפשר לשנות את זה כאן."
+
+msgid "That isn't your current password."
+msgstr "זו לא הסיסמה הנוכחית שלך."
+
+msgid "Staff accounts are deleted in the admin."
+msgstr "חשבונות צוות נמחקים דרך מסך הניהול."

@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from django.utils.translation import gettext as _
 from rest_framework import generics, permissions, status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -13,8 +13,10 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from safety.services import blocked_by
 
-from . import passwords, pictures, places
+from . import accounts, passwords, pictures, places
 from .serializers import (
+    ChangePasswordSerializer,
+    CurrentPasswordSerializer,
     EmailTokenObtainPairSerializer,
     ForgotPasswordSerializer,
     PickupCitySerializer,
@@ -146,6 +148,41 @@ class MeView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class CurrentPasswordThrottle(UserRateThrottle):
+    """Someone at a computer left logged in shouldn't be able to guess the password."""
+
+    scope = "current-password"
+    rate = "10/hour"
+
+
+class ChangePasswordView(generics.GenericAPIView):
+    """POST /api/auth/password/change/ {current_password, password} -> new tokens; other devices are logged out."""
+
+    serializer_class = ChangePasswordSerializer
+    throttle_classes = [CurrentPasswordThrottle]
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        accounts.change_password(request.user, serializer.validated_data["password"])
+        refresh = RefreshToken.for_user(request.user)
+        return Response({"access": str(refresh.access_token), "refresh": str(refresh)})
+
+
+class DeleteAccountView(generics.GenericAPIView):
+    """POST /api/auth/me/delete/ {current_password} -> 204. The account and everything it wrote are gone for good."""
+
+    serializer_class = CurrentPasswordSerializer
+    throttle_classes = [CurrentPasswordThrottle]
+
+    def post(self, request):
+        self.get_serializer(data=request.data).is_valid(raise_exception=True)
+        if request.user.is_staff:  # the last moderator could lock everyone out of the admin
+            raise PermissionDenied(_("Staff accounts are deleted in the admin."))
+        accounts.delete_account(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class PictureThrottle(UserRateThrottle):

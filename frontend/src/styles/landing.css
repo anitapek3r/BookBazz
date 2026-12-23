@@ -170,3 +170,9 @@
     outline-color: var(--gold);
   }
 }
+
+/* "Forgot your password?" under the password box */
+.forgot-link {
+  margin: 1rem 0 0;
+  text-align: center;
+}

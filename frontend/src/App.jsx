@@ -11,6 +11,7 @@ import NotFound from "./pages/NotFound";
 import UserProfile from "./pages/UserProfile";
 import ListingForm from "./pages/ListingForm";
 import Messages from "./pages/Messages";
+import { ForgotPassword, ResetPassword } from "./pages/Passwords";
 import Profile from "./pages/Profile";
 import ExploreStats from "./pages/ExploreStats";
 import ShelfReader from "./pages/ShelfReader";
@@ -22,6 +23,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={user ? <Navigate to="/market" replace /> : <Landing />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route
         element={
           <RequireAuth>

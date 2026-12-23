@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import GenderChoice from "../components/GenderChoice";
 import { useAuth } from "../auth/AuthContext";
@@ -204,6 +204,12 @@ export default function Landing() {
           >
             {busy ? t("One moment…") : signingUp ? t("Create account") : t("Log in")}
           </button>
+
+          {!signingUp && (
+            <p className="forgot-link">
+              <Link to="/forgot-password">{t("Forgot your password?")}</Link>
+            </p>
+          )}
 
           {demoAvailable && (
             <div className="demo-try">

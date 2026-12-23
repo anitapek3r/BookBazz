@@ -673,4 +673,17 @@ export default {
   "This account is no longer on BookBazz.": "החשבון הזה כבר לא נמצא ב־BookBazz.",
   "Blocked users": "משתמשים חסומים",
   Unblock: "ביטול חסימה",
+  "Forgot your password?": "שכחת את הסיסמה?",
+  "Go to the Market": "לשוק הספרים",
+  "Go to the login page": "לדף ההתחברות",
+  "Too many tries. Wait an hour and try again.": "יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.",
+  "If there is an account with this email, we sent it a link to choose a new password. It works for 1 hour. If it doesn't arrive, look in the spam folder.":
+    "אם יש חשבון עם האימייל הזה, שלחנו אליו קישור לבחירת סיסמה חדשה. הקישור עובד במשך שעה. אם הוא לא מגיע, כדאי לבדוק בתיקיית הספאם.",
+  "Write the email of your account and we'll send you a link.": "יש לכתוב את האימייל של החשבון ונשלח אליו קישור.",
+  "Send me a link": "שליחת קישור",
+  "Choose a new password": "בחירת סיסמה חדשה",
+  "Your password was changed. You can log in with it now.": "הסיסמה שונתה. עכשיו אפשר להתחבר איתה.",
+  "New password": "סיסמה חדשה",
+  "Save the new password": "שמירת הסיסמה החדשה",
+  "Ask for a new link": "בקשת קישור חדש",
 };

@@ -1,5 +1,5 @@
 BOOKBAZZ — Secondhand Book Buying, Selling, and Trading Platform
-(Last updated: 22 December 2026. The first version of this document is in the first commit.)
+(Last updated: 24 December 2026. The first version of this document is in the first commit.)
 ================================================================================
 MAIN PAGES
 
@@ -20,6 +20,9 @@ MAIN PAGES
 - Displays the BookBazz logo alongside a brief introductory paragraph explaining the platform.
 
 - Provides options to either Sign Up for a new account or Log In using an email address and password.
+
+- "Forgot your password?" sends an email with a link to choose a new password. The link works once, for an hour, and
+  the new password logs the user out on every device.
 
 - "Try the demo" logs in as a demo reader without signing up (see "Try the demo" at the end).
 ================================================================================
@@ -60,6 +63,19 @@ MAIN PAGES
 - Read the Cover (books for sale): the user takes a photo of the front cover and the AI fills in the title, author,
   language and genres. The user checks them before saving. The photo is also added to the listing.
 
+- Add a Bookshelf (books for sale): the user uploads one photo of a shelf or a pile of books, and the AI lists the titles
+  and authors it can read on the spines. The user corrects the list, removes or adds books, and saves up to 40 as drafts.
+
+- Drafts: unfinished books that only their owner sees. The user opens a draft, adds the missing details and photos and
+  presses Publish; then the next draft opens. A book can be published only when it has everything a book for sale needs.
+
+- Profile Picture: the user can upload, change or remove a picture, and drag and zoom it in a circle before saving.
+  Without a picture the site shows the mascot's face.
+
+- Settings: a button next to "Explore My Stats". Here the user can change the name, gender, language and password, see
+  the email, unblock readers and delete the account. Changing the password and deleting the account ask for the
+  current password.
+
 - Pickup Cities: A seller can add up to 5 cities where buyers can pick up their books, found with OpenStreetMap
   city search. The cities are shown on the seller's books and public profile.
 
@@ -76,15 +92,15 @@ MAIN PAGES
   * Top favorite genre
 
   These numbers are shown on the Explore My Stats page (section 5). Under the user's name on the profile there is
-  a small "Explore My Stats" button. The profile itself shows only the profile picture and the user's name.
+  a small "Explore My Stats" button, and next to it "Settings".
 ================================================================================
 3. BOOK MARKET
 ================================================================================
 - Displays all active books and bundles listed for sale across the platform, paginated at 28 listings per page.
 
 - Search: Users can search listings by Book Title, Series Title, or Author Name.
-  (Added) Capital letters, accents and symbols don't matter: "JRR tolkien" finds "J.R.R. Tolkien" and
-  "Gabriel Garcia Marquez" finds "Gabriel García Márquez"; the book still shows the name as the seller typed it.
+  (Added) Capital letters, accents and symbols don't matter: "george rr martin" finds "George R.R. Martin" and
+  "renee ahdieh" finds "Renée Ahdieh"; the book still shows the name as the seller typed it.
   TRADE matching and Bazz compare titles the same way.
 
 - Filtering & Sorting:
@@ -139,7 +155,7 @@ MAIN PAGES
 - Graph: Genres you've bought — a bar for every genre of the books the user bought (a bundle counts as its books).
 
 - History: the list of every book the user bought and sold, with the final price and the date (newest first),
-  10 books per page with arrows for the previous and next page.
+  10 books per page with arrows for the previous and next page. A third list shows books that a moderator removed.
 
 - AI Book Agent ("Bazz"): the waving mascot ("find me a book") sits in a panel next to the genre graph and opens a chat.
   On the other pages (except Messages) a little Bazz stands in the bottom corner; clicking him opens the same chat.
@@ -180,6 +196,12 @@ Wishlist alerts (added)
 - I can delete an alert (✕) or all of them ("Clear all"). A deleted alert doesn't come back for the same book,
   but if the book is sold and listed again later, that is a new alert.
 
+Block and report (added)
+- A user can block another reader, from the chat or from the reader's page. Then neither can write to the other or trade,
+  neither sees the other's books, and an open trade between them is cancelled. The other reader isn't told.
+- A user can report a reader, a book or a message. The site's moderators see the reports in the admin panel and can
+  hide the book, suspend the account or dismiss the report.
+
 Try the demo (added)
 - The login page has a "Try the demo" button: it logs in as a demo reader (with books, chats and trades) without
   signing up. A real site can turn it off (DEMO_LOGIN_EMAIL="").
@@ -192,6 +214,6 @@ Site language (added)
 - Everything the site writes is translated: buttons, labels, genres, dates, error messages, the answers of Bazz and
   the trade messages in the chat (each user sees those in their own language, even when the other user uses the
   other language). What users write themselves (book titles, messages) is shown as written.
-- Sign up asks whether the user is male or female (can be changed on the profile; older accounts are asked once
+- Sign up asks whether the user is male or female (can be changed in Settings; older accounts are asked once
   after logging in). It is used only for Hebrew grammar: the site writes "את מוכרת" or "אתה מוכר" instead of
   "את/ה מוכר/ת", and trade messages use the other person's form ("נועה דחתה", "דניאל דחה").

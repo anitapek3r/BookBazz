@@ -31,7 +31,7 @@ API: https://bookbazz-api.onrender.com/api/health/
 - **ISBN scanner** — scan a barcode with the camera (or upload a photo / type the number) to fill in the book.
 - **Bundles** — a whole series as one listing; search and TRADE also find the books inside it.
 - **Book Market** — every book for sale, 28 per page; search by title, series or author (capitals, accents and
-  symbols don't matter: "JRR tolkien" finds "J.R.R. Tolkien"); filter by language, genre,
+  symbols don't matter: "george rr martin" finds "George R.R. Martin"); filter by language, genre,
   condition, bundles, price and **near a city**; sort by price.
 - **Wishlist alerts** — a bell in the top bar tells you, live, when someone lists a book from your wishlist (also a
   book inside a bundle); adding a wish also finds books already for sale. Delete one alert or clear them all.

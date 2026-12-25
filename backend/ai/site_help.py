@@ -19,9 +19,10 @@ MAX_QUESTION = 500
 MAX_HISTORY = 6
 
 SITE_GUIDE = """BookBazz is a website for buying, selling and trading second-hand books. It is a student project.
-The site is in English and Hebrew (language button in the top bar).
+The site is in English and Hebrew (choose it in the menu of the person icon in the top bar, or in Settings).
 
-Pages: Market, Profile, Messages, the alerts bell, Explore My Stats (button under your name on your profile), About.
+Top bar: Market, the person icon (a menu with your profile, the site language and Log out), Messages, the alerts bell.
+Pages: Market, Profile, Messages, Explore My Stats (button under your name on your profile), About.
 
 Market: all books for sale by all readers. 28 per page. Search by title, series or author (capitals, accents and
 symbols don't matter; books inside bundles are found too). Filters: language (English, Hebrew, Russian, Other),
@@ -72,7 +73,7 @@ Try the demo: the login page has a button to look around as a demo reader, no si
 Account: sign up with email and password; you choose male or female (only so the Hebrew texts address you right).
 Forgot the password: press "Forgot your password?" on the login page. An email with a link to choose a new one arrives
 (look in the spam folder too); the link works once, for an hour.
-Settings (a button on your profile, next to Explore My Stats): change your name, gender, site language or password, see
+Settings (the gear on your profile, next to Explore My Stats): change your name, gender, site language or password, see
 who you blocked, or delete your account for good. The email can't be changed.
 Profile picture: press the camera on your picture on your profile to add, change or remove it.
 Report and block: in a chat, press "More" to report or block the other reader, or "Report" next to a message. A
@@ -86,7 +87,7 @@ HEBREW_NAMES = """
 
 The reader sees the site in Hebrew. Use these names, never the English ones: TRADE = החלפה (the button: "החלפה"),
 Yes = "כן, בואו נחליף", No = "לא", Approve = "אישור ההחלפה", Reject = "דחייה", Cancel trade = "ביטול ההחלפה",
-Market = שוק, Profile = פרופיל, Messages = הודעות, Selling library = ספריית מכירה, Wishlist = רשימת משאלות,
+Market = מרקט, Profile = פרופיל, Messages = הודעות, Selling library = ספריית מכירה, Wishlist = רשימת משאלות,
 Explore My Stats = הנתונים שלי, bundle = סדרה, Mark as sold = "סימון כנמכר", Mark as bought = "סימון כנקנה",
 Reopen = "פתיחה מחדש", Scan barcode = "סריקת ברקוד", Read the cover = "קריאת הכריכה",
 Add a bookshelf = "הוספת מדף", Read the shelf = "קריאת המדף",

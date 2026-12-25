@@ -31,7 +31,7 @@ msgid "Bazz thinks you'll like this one."
 msgstr "באז חושב שהספר הזה יתאים לך."
 
 msgid "Here's what I found in the Market for you:"
-msgstr "הנה מה שמצאתי לך בשוק:"
+msgstr "הנה מה שמצאתי לך במרקט:"
 
 msgid ""
 "That's everything I found for you for now. Try other genres or another "
@@ -41,10 +41,10 @@ msgstr "זה כל מה שמצאתי לך כרגע. אפשר לנסות ז׳אנ�
 msgid ""
 "I couldn't find a matching {genres} book in {language} in the Market right "
 "now."
-msgstr "לא מצאתי כרגע בשוק ספר {genres} מתאים ב{language}."
+msgstr "לא מצאתי כרגע במרקט ספר {genres} מתאים ב{language}."
 
 msgid "I couldn't find a matching book in {language} in the Market right now."
-msgstr "לא מצאתי כרגע בשוק ספר מתאים ב{language}."
+msgstr "לא מצאתי כרגע במרקט ספר מתאים ב{language}."
 
 msgid "A random {genre} pick."
 msgstr "בחירה אקראית מז׳אנר {genre}."
@@ -58,11 +58,11 @@ msgstr "בחירה אקראית: {genres}."
 msgid ""
 "That's every {genre} book in {language} in the Market right now. Try another"
 " genre!"
-msgstr "אלה כל ספרי ה{genre} ב{language} שיש כרגע בשוק. אפשר לנסות ז׳אנר אחר!"
+msgstr "אלה כל ספרי ה{genre} ב{language} שיש כרגע במרקט. אפשר לנסות ז׳אנר אחר!"
 
 msgid ""
 "That's every book in {language} in the Market right now. Try another genre!"
-msgstr "אלה כל הספרים ב{language} שיש כרגע בשוק. אפשר לנסות ז׳אנר אחר!"
+msgstr "אלה כל הספרים ב{language} שיש כרגע במרקט. אפשר לנסות ז׳אנר אחר!"
 
 msgid ""
 "There are no {genre} books in {language} for sale right now. Try another "

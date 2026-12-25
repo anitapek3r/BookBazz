@@ -30,6 +30,7 @@ RENDER_EXTERNAL_HOSTNAME = env("RENDER_EXTERNAL_HOSTNAME", default="")
 if RENDER_EXTERNAL_HOSTNAME:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")  # the /admin/ login form
+BEHIND_CLOUDFLARE = bool(RENDER_EXTERNAL_HOSTNAME)  # whose word to take for a visitor's address (config/visitors.py)
 
 # --------------------------------------------------------------------------- apps
 
@@ -117,6 +118,16 @@ DATABASES = {
 # --------------------------------------------------------------------------- auth
 
 AUTH_USER_MODEL = "users.User"
+AUTHENTICATION_BACKENDS = ["users.logins.LimitedLoginBackend"]  # Django's own, plus a limit on wrong passwords
+
+# In memory: lookups (covers, ISBN, cities) and the counters of all limits. Django keeps only 300 entries by default and
+# then drops some at random, so a busy hour could wipe the counters.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "OPTIONS": {"MAX_ENTRIES": 20_000},
+    }
+}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -207,6 +218,8 @@ OPENROUTER_MODEL = env("OPENROUTER_MODEL", default="anthropic/claude-haiku-5.5")
 OPENROUTER_SHELF_MODEL = env("OPENROUTER_SHELF_MODEL", default="anthropic/claude-sonnet-5.6")
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-3.5-flash")
+# For the whole site together, so nobody can use up the credits in one day (a photo of a shelf counts as 5)
+AI_REQUESTS_PER_DAY = env.int("AI_REQUESTS_PER_DAY", default=1000)
 # Google Books works without a key; a key only raises the daily limit.
 GOOGLE_BOOKS_API_KEY = env("GOOGLE_BOOKS_API_KEY", default="")
 

@@ -47,7 +47,7 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         await self.send_json({"type": "alert", "alert": event["alert"], "unseen_count": event["unseen_count"]})
 
     async def session_ended(self, event):
-        """The account was suspended (safety.services): this connection must not stay open."""
+        """The account was suspended or deleted, or has a new password (safety.services): this connection must not stay open."""
         await self.close(code=UNAUTHORIZED)
 
     async def chat_trade(self, event):

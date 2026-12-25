@@ -14,6 +14,8 @@ import urllib.error
 import urllib.request
 
 from django.conf import settings
+from django.core.cache import cache
+from django.utils import timezone
 
 from . import openrouter
 
@@ -50,6 +52,7 @@ def generate(
     """
     if not enabled():
         raise AIUnavailable("No OPENROUTER_API_KEY or GEMINI_API_KEY set.")
+    _count_request(5 if openrouter_model else 1)  # another model = the shelf reader's, about 5 times the price
     if settings.OPENROUTER_API_KEY:
         return openrouter.generate(
             contents,
@@ -96,6 +99,15 @@ def generate(
     content.setdefault("role", "model")
     content.setdefault("parts", [])
     return content
+
+
+def _count_request(cost: int) -> None:
+    """Raises AIUnavailable when the whole site has used today's requests (settings.AI_REQUESTS_PER_DAY)."""
+    key = f"ai-requests:{timezone.localdate()}"
+    cache.add(key, 0, 60 * 60 * 24)
+    if cache.get(key, 0) + cost > settings.AI_REQUESTS_PER_DAY:
+        raise AIUnavailable("The site's AI requests for today are used up (AI_REQUESTS_PER_DAY)")
+    cache.incr(key, cost)
 
 
 def text_of(content: dict) -> str:

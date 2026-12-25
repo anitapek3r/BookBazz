@@ -3,12 +3,12 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext as _
 from rest_framework import serializers
-from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied, Throttled
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 
 from safety.models import Block
 
-from . import passwords, pictures
+from . import logins, passwords, pictures
 from .models import MAX_PICKUP_CITIES, PickupCity
 
 User = get_user_model()
@@ -118,6 +118,8 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
         attrs[self.username_field] = attrs.get(self.username_field, "").strip().lower()
+        if logins.must_wait(self.context["request"], attrs[self.username_field]):
+            raise Throttled(detail=_("Too many wrong passwords. Try again in 15 minutes."))
         try:
             data = super().validate(attrs)
         except AuthenticationFailed:

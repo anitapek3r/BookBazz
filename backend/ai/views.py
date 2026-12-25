@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Mapping
 
 from django.utils.translation import gettext as _
 from rest_framework import serializers, status
@@ -11,32 +12,53 @@ from rest_framework.throttling import UserRateThrottle
 from books.drafts import mark_owned
 from books.models import Genre
 from books.serializers import MarketListingSerializer
+from config.visitors import client_ip
+from users.passwords import is_demo
 
 from . import agent, cover, gemini, shelf, site_help
 
 log = logging.getLogger(__name__)
 
 
-class AgentThrottle(UserRateThrottle):
+class ReaderThrottle(UserRateThrottle):
+    """Per reader. The demo account is shared by all visitors, so there each address counts as a reader."""
+
+    def get_cache_key(self, request, view):
+        ident = f"demo-{client_ip(request)}" if is_demo(request.user) else request.user.pk
+        return self.cache_format % {"scope": self.scope, "ident": ident}
+
+
+class BazzDayThrottle(ReaderThrottle):
+    scope = "ai-bazz-day"
+    rate = "100/day"
+
+
+class AgentThrottle(ReaderThrottle):
+    scope = "ai-suggest"
     rate = "10/min"  # keeps one user from using up the shared AI credits
 
 
-class AskThrottle(UserRateThrottle):
+class AskThrottle(ReaderThrottle):
     scope = "ai-ask"
     rate = "12/min"
 
 
-class CoverThrottle(UserRateThrottle):
+class CoverThrottle(ReaderThrottle):
     scope = "ai-cover"
     rate = "6/min"
 
 
-class ShelfMinuteThrottle(UserRateThrottle):
+class CoverDayThrottle(ReaderThrottle):
+    scope = "ai-cover-day"
+    rate = "60/day"
+
+
+class ShelfMinuteThrottle(ReaderThrottle):
     scope = "ai-shelf-minute"
     rate = "3/min"
 
 
-class ShelfDayThrottle(UserRateThrottle):
+class ShelfDayThrottle(ReaderThrottle):
     scope = "ai-shelf-day"
     rate = "20/day"  # a shelf is the biggest picture we send, so the most expensive one
 
@@ -61,7 +83,7 @@ class SuggestRequestSerializer(serializers.Serializer):
     )
     language = serializers.ChoiceField(choices=agent.LANGUAGES)
     exclude = serializers.ListField(
-        child=serializers.IntegerField(min_value=1),
+        child=serializers.IntegerField(min_value=1, max_value=2**63 - 1),
         required=False,
         default=list,
         max_length=60,
@@ -78,6 +100,11 @@ def bazz_unavailable(error) -> Response:
     )
 
 
+class BazzView(GenericAPIView):
+    def throttled(self, request, wait):
+        raise Throttled(detail=_("That's a lot of questions for one mascot. Try again later."))
+
+
 def cards(suggestions, request) -> list[dict]:
     """Bazz's picks as market cards with the reason."""
     context = {"request": request}
@@ -87,7 +114,7 @@ def cards(suggestions, request) -> list[dict]:
     ]
 
 
-class AgentSuggestView(GenericAPIView):
+class AgentSuggestView(BazzView):
     """
     POST /api/agent/suggest/  {"mode": "like"|"new"|"random", "language": "EN"|"HE"|"RU"|"OTHER"|"ANY",
                                "genre": <id>|null (random only), "genres": [ids] (like only), "exclude": [ids]?}
@@ -97,7 +124,11 @@ class AgentSuggestView(GenericAPIView):
     """
 
     serializer_class = SuggestRequestSerializer
-    throttle_classes = [AgentThrottle]
+
+    def get_throttles(self):
+        data = self.request.data
+        random = isinstance(data, Mapping) and data.get("mode") == "random"  # no AI, so it doesn't use up the day
+        return [AgentThrottle()] if random else [AgentThrottle(), BazzDayThrottle()]
 
     def post(self, request):
         params = SuggestRequestSerializer(data=request.data)
@@ -123,7 +154,7 @@ class AskRequestSerializer(serializers.Serializer):
     history = serializers.ListField(child=serializers.DictField(), required=False, default=list, max_length=20)
 
 
-class AgentAskView(GenericAPIView):
+class AgentAskView(BazzView):
     """
     POST /api/agent/ask/  {"question": str, "history": [{"from": "me"|"bazz", "text": str}]?}
     -> {"answer": str, "suggestions": [{"listing": <market card>, "reason": str}],
@@ -134,7 +165,7 @@ class AgentAskView(GenericAPIView):
     """
 
     serializer_class = AskRequestSerializer
-    throttle_classes = [AskThrottle]
+    throttle_classes = [AskThrottle, BazzDayThrottle]
 
     def post(self, request):
         params = AskRequestSerializer(data=request.data)
@@ -163,7 +194,7 @@ class ReadCoverView(GenericAPIView):
     """
 
     parser_classes = [MultiPartParser]
-    throttle_classes = [CoverThrottle]
+    throttle_classes = [CoverThrottle, CoverDayThrottle]
 
     def post(self, request):
         image = request.FILES.get("image")

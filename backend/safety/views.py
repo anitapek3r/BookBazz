@@ -34,7 +34,8 @@ class BlockDeleteView(APIView):
     """DELETE /api/blocks/<user id>/ — unblock."""
 
     def delete(self, request, user_id):
-        services.unblock(request.user, user_id)
+        if user_id < 2**63:  # a bigger number is nobody, and doesn't fit in the database
+            services.unblock(request.user, user_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

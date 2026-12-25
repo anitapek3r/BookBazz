@@ -108,7 +108,8 @@ def test_outsider_cannot_read_or_write(buyer, stranger, listing):
     assert client_for(stranger).get(f"{URL}{cid}/").status_code == 404
 
 
-def test_message_history_paging(buyer, listing):
+def test_message_history_paging(monkeypatch, buyer, listing):
+    monkeypatch.setattr("chat.views.MessageThrottle.rate", "1000/min")
     cid = start(buyer, listing).data["id"]
     for i in range(120):
         send(buyer, cid, text=f"m{i}")

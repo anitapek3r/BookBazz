@@ -6,9 +6,10 @@ from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import PermissionDenied, Throttled, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 
 from safety.models import Block
 from safety.services import blocked_pairs
@@ -27,6 +28,13 @@ from .serializers import (
 )
 
 MESSAGES_PAGE_SIZE = 50
+
+
+class MessageThrottle(UserRateThrottle):
+    scope = "messages"
+    rate = "60/min"
+
+
 NEVER = datetime(1970, 1, 1, tzinfo=UTC)  # "cleared_at" of a chat the user hasn't deleted
 
 
@@ -95,6 +103,12 @@ class ConversationViewSet(
     serializer_class = ConversationSerializer
     pagination_class = None
     parser_classes = [JSONParser, MultiPartParser, FormParser]
+
+    def get_throttles(self):
+        return [MessageThrottle()] if self.action == "messages" and self.request.method == "POST" else []
+
+    def throttled(self, request, wait):
+        raise Throttled(detail=_("You're sending messages too fast. Wait a minute."))
 
     def get_queryset(self):
         # Detail routes also find hidden chats, so you can still open one from a link.

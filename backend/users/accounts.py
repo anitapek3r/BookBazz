@@ -7,12 +7,15 @@ from django.db.models import Q
 
 from books.models import ListingPhoto
 from chat.models import Conversation, Message
+from safety.services import close_live_connections
 
 
 def change_password(user, password) -> None:
-    """Login tokens are tied to the password (users/passwords.py), so this also logs out every device."""
+    """Login tokens are tied to the password (users/passwords.py), so this also logs out every device.
+    Open chats are closed too: they checked the token only when they started."""
     user.set_password(password)
     user.save(update_fields=["password"])
+    close_live_connections(user.pk)
 
 
 @transaction.atomic
@@ -28,6 +31,7 @@ def delete_account(user) -> None:
     files += [message.image for message in mine.exclude(image="").exclude(image=None)]
     files += [user.picture] if user.picture else []
 
+    close_live_connections(user.pk)
     mine.delete()
     in_chats.exclude(kind__in=[Message.Kind.TEXT, Message.Kind.IMAGE]).delete()
     user.delete()

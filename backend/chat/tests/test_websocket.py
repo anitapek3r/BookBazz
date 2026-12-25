@@ -106,3 +106,15 @@ async def test_trade_request_arrives_live(buyer, seller, listing):
     assert by_type["trade"]["trade"]["id"] == trade_id
     assert by_type["trade"]["trade"]["waiting_for"] == seller.id
     await ws.disconnect()
+
+
+async def test_a_new_password_closes_the_open_chats(buyer, seller, listing):
+    """They checked the login only when they were opened, so another device would go on reading new messages."""
+    from users.accounts import change_password
+
+    old_device, someone_else = connect(await token_for(buyer)), connect(await token_for(seller))
+    assert (await old_device.connect())[0] and (await someone_else.connect())[0]
+    await database_sync_to_async(change_password)(buyer, "Another-good-one-7")
+    assert await old_device.receive_output() == {"type": "websocket.close", "code": 4001}
+    assert await someone_else.receive_nothing()
+    await someone_else.disconnect()

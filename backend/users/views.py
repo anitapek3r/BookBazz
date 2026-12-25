@@ -1,16 +1,18 @@
 import hashlib
+from collections.abc import Mapping
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from django.utils.translation import gettext as _
 from rest_framework import generics, permissions, status
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import PermissionDenied, Throttled, ValidationError
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
+from rest_framework.throttling import UserRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from config.visitors import VisitorThrottle
 from safety.services import blocked_by
 
 from . import accounts, passwords, pictures, places
@@ -28,11 +30,20 @@ from .serializers import (
 )
 
 
+class RegisterThrottle(VisitorThrottle):
+    scope = "register"
+    rate = "20/hour"
+
+
 class RegisterView(generics.CreateAPIView):
     """POST /api/auth/register/ — create an account and log the user in right away."""
 
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [RegisterThrottle]
+
+    def throttled(self, request, wait):
+        raise Throttled(detail=_("Too many new accounts were made from here. Try again in an hour."))
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -52,7 +63,8 @@ class LoginView(TokenObtainPairView):
     permission_classes = [permissions.AllowAny]
 
 
-class DemoLoginThrottle(AnonRateThrottle):
+class DemoLoginThrottle(VisitorThrottle):
+    scope = "demo-login"
     rate = "20/min"
 
 
@@ -88,19 +100,19 @@ class DemoLoginView(generics.GenericAPIView):
         )
 
 
-class PasswordLinkThrottle(AnonRateThrottle):
+class PasswordLinkThrottle(VisitorThrottle):
     scope = "password-link"
     rate = "20/hour"
 
 
-class ForgotPerEmailThrottle(AnonRateThrottle):
+class ForgotPerEmailThrottle(VisitorThrottle):
     """Per address written in the form, with or without an account: nobody's inbox gets flooded."""
 
     scope = "forgot-email"
     rate = "3/hour"
 
     def get_cache_key(self, request, view):
-        email = str(request.data.get("email", "")).strip().lower()
+        email = str(request.data.get("email", "") if isinstance(request.data, Mapping) else "").strip().lower()
         return self.cache_format % {"scope": self.scope, "ident": hashlib.sha256(email.encode()).hexdigest()}
 
 
@@ -136,8 +148,7 @@ class ResetPasswordView(generics.GenericAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
-        user.set_password(serializer.validated_data["password"])
-        user.save(update_fields=["password"])
+        accounts.change_password(user, serializer.validated_data["password"])
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

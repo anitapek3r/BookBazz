@@ -130,5 +130,10 @@ all pass. When the server starts, it applies the migrations and prepares the dem
 | Our own small translation code, no library | The English text is the key, and a check finds missing Hebrew |
 | Plain CSS | One set of colours and sizes in `global.css`, and nothing more to learn |
 
+**Protection.** Every uploaded photo is written again as a new file (`config/photos.py`), so the place where it was taken is
+never stored. Wrong passwords (`users/logins.py`, also for `/admin/`), sign-ups, chat messages and the AI have limits.
+Visitors without a login are counted by the address Cloudflare reports (`config/visitors.py`), which they can't make up.
+A new password also closes the chat connections that are open. `config/tests/test_abuse.py` tries all of this.
+
 **Known limits.** The free server sleeps after 15 minutes without visitors. The limits on how often a user can do
 something, such as asking the AI, are counted in the server's memory, so they start again when it restarts.

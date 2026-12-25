@@ -242,6 +242,20 @@ bookbazz/
   used the sample chats, deletes and remakes them (`refresh_chats`), because visitors share that account.
 - Brought over from the branch `real-site`; the migrations are the same files, so the branches can still be merged.
 
+### 4.11 Protection against abuse (owner, 2026-12-24)
+- **Photos** (`config/photos.py`): books, chat, profile pictures and what the AI gets are always decoded and written again as a new
+  JPEG (≤2400 px), so the place where a photo was taken is never stored; over 50 million pixels is refused before decoding.
+  A new photo field uses `PhotoField`. Deleting a book deletes its files, unless a report about it is still open.
+- **Wrong passwords** (`users/logins.py`, a login backend, so `/admin/` too): 10 per account and address, 50 per address, then
+  15 minutes of waiting. Not per account alone: a stranger could lock the owner out.
+- **Who is a visitor** (`config/visitors.py`): `CF-Connecting-IP` on Render (Cloudflare refuses requests that bring their own),
+  never `X-Forwarded-For`. Limits for people who aren't logged in inherit `VisitorThrottle`, not DRF's `AnonRateThrottle`.
+- **Limits**: sign-ups 20/hour, messages 60/min, Bazz 100/day, covers 60/day, the whole site 1000 AI requests/day
+  (`AI_REQUESTS_PER_DAY`), 50 books in a bundle, 5000 letters of details. On the shared demo account each address counts
+  by itself. Counted in memory, so they start again when the server restarts.
+- A new password or a deleted account closes the open chat sockets; the device that changed it reconnects with its new tokens.
+- `X-Frame-Options: DENY` for the site is in `render.yaml`. All of it is tried in `config/tests/test_abuse.py`.
+
 ### 4.7 More AI (owner, 2026-12-21; the ISBN "Details writer" was removed the same day)
 - **Read the cover** (Add Book, books for sale): a photo of the front cover → `POST /api/ai/read-cover/` → Gemini
   reads title, author, language, series (used for a bundle's name) and up to 3 of our genres. The photo is made smaller
@@ -902,6 +916,8 @@ npm run dev                       # http://localhost:5173
   5 books in 2:40 from pressing Add a bookshelf, 3:05 by hand, no mistakes; the target of two thirds was missed.
 - [x] **Step 20** — **Profile picture** (4.2): `users/pictures.py`, `PictureEditor.jsx`, `ProfilePicture.jsx`. 479 tests + 96 frontend.
 - [x] **Step 21** — **Settings** (4.2): `users/accounts.py`, `pages/Settings.jsx`, tests in both. 489 tests + 104 frontend.
+- [x] **Step 22** — **Ten security and bug fixes** (4.11): `config/photos.py`, `config/visitors.py`, `users/logins.py`. The tests use a quick
+  password hasher (`conftest.py`): 43 seconds instead of 10 minutes in parallel. 514 tests + 107 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

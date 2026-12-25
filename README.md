@@ -150,6 +150,8 @@ everything else works and Bazz says he can't answer right now. Use one of these 
 - **Google Gemini's free tier**: [aistudio.google.com](https://aistudio.google.com) → **Get API key** →
   `GEMINI_API_KEY=your-key`. Used only when there is no OpenRouter key.
 
+The whole site sends at most 1000 AI requests a day (`AI_REQUESTS_PER_DAY`), so nobody can use up the credits.
+
 ### Forgot password on your computer
 
 No email service is needed: the link to choose a new password is printed in the terminal where the backend runs. The
@@ -159,12 +161,12 @@ demo readers have no real addresses, so try it with an account you sign up yours
 
 ```powershell
 cd backend
-pytest                 # 489 tests: auth, listings, market, stats, every TRADE step, chat, forgot password, profile picture, settings, block and report, AI agent, both languages
+pytest                 # 514 tests: auth, listings, market, stats, every TRADE step, chat, forgot password, profile picture, settings, block and report, limits against abuse, AI agent, both languages
 ruff check .           # lint
 black .                # format
 
 cd ..\frontend
-npm test               # 104 tests: log in / sign up, forgot password, profile picture, settings, add a book, trade, chat, block and report, photo of a shelf, drafts
+npm test               # 107 tests: log in / sign up, forgot password, profile picture, settings, add a book, trade, chat, block and report, photo of a shelf, drafts
 npm run lint           # every text has a Hebrew translation (npm run i18n:check), then ESLint
 npm run format         # Prettier
 ```

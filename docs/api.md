@@ -21,9 +21,13 @@ In development the base URL is `http://127.0.0.1:8000`.
 - In development (`DEBUG=True`) you can also log in at `/admin/` and browse the API pages in the browser.
 - **Errors**: `400` with field errors (`{"price": ["This field is required."]}`) or `{"detail": "..."}`;
   `401` not logged in / expired token; `403` not allowed (e.g. not your turn in a trade); `404` not found
-  (also for other people's closed listings); `429` too many requests (AI agent 10/min, cover search 30/min, reports 20/day,
-  password links 20/hour per address and 3/hour per email);
+  (also for other people's closed listings); `429` too many requests, always with a `detail` to show (Bazz 10-12/min and 100/day, read a
+  cover 6/min and 60/day, a shelf 3/min and 20/day, cover search 30/min, chat messages 60/min, reports 20/day, sign-ups
+  20/hour per address, password links 20/hour per address and 3/hour per email, 10 wrong passwords on one account or 50 on
+  any accounts from one address: wait 15 minutes);
   `503` an outside service (Open Library, OpenStreetMap) is down.
+- **Photos** (JPG, PNG, WebP, GIF, BMP or TIFF, max 5 MB and 50 million pixels) are stored as a new JPEG of at most 2400 px,
+  without anything else that was in the file, such as the place where it was taken.
 - **Pages**: lists come as `{"count", "next", "previous", "results": [...]}` — 28 per page by default
   (`?page=2`; the history allows `?page_size=` up to 28). Chat messages page backwards: `?before=<message id>` →
   `{"results", "has_more"}`.
@@ -50,7 +54,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 | GET | `/api/listings/?library=SELL\|BUY&ordering=title\|author\|-title\|-author\|newest&status=` | Bearer | My Selling or Buying library |
 | POST | `/api/listings/` | Bearer | Add a book or bundle (multipart form, see below) |
 | GET | `/api/listings/<id>/` | Bearer | One listing (mine, or anyone's active listing, unless one of us blocked the other) |
-| PATCH / DELETE | `/api/listings/<id>/` | Owner | Edit / delete my listing |
+| PATCH / DELETE | `/api/listings/<id>/` | Owner | Edit / delete my listing (its photo files too) |
 | POST | `/api/listings/<id>/photos/` | Owner | Add a photo (field `image`, max 10 per listing) |
 | PATCH | `/api/listings/<id>/photos/<photo_id>/` | Owner | Put another picture in its place (field `image`, e.g. a new background) → the photo |
 | DELETE | `/api/listings/<id>/photos/<photo_id>/` | Owner | Remove a photo (min 1 must stay) |

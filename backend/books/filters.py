@@ -1,8 +1,20 @@
 import django_filters
+from django.core.exceptions import ValidationError
 from rest_framework.filters import OrderingFilter
 
 from .models import Genre, Listing
 from .text import filter_search
+
+
+class GenresField(django_filters.fields.ModelMultipleChoiceField):
+    def _check_values(self, value):
+        if any(len(str(pk)) > 18 for pk in value or ()):  # may not fit in the database's integers
+            raise ValidationError(self.error_messages["invalid_list"], code="invalid_list")
+        return super()._check_values(value)
+
+
+class GenresFilter(django_filters.ModelMultipleChoiceFilter):
+    field_class = GenresField
 
 
 class MarketFilter(django_filters.FilterSet):
@@ -18,7 +30,7 @@ class MarketFilter(django_filters.FilterSet):
 
     language = django_filters.MultipleChoiceFilter(choices=Listing.Language.choices)
     condition = django_filters.MultipleChoiceFilter(choices=Listing.Condition.choices)
-    genre = django_filters.ModelMultipleChoiceFilter(field_name="genres", queryset=Genre.objects.all(), distinct=True)
+    genre = GenresFilter(field_name="genres", queryset=Genre.objects.all(), distinct=True)
     is_bundle = django_filters.BooleanFilter()
     min_price = django_filters.NumberFilter(field_name="price", lookup_expr="gte")
     max_price = django_filters.NumberFilter(field_name="price", lookup_expr="lte")

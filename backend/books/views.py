@@ -140,6 +140,9 @@ class ListingViewSet(viewsets.ModelViewSet):
         covers.warm([listing.cover_url])
         alerts.sync_listing(listing)  # the title or the books in the bundle may have changed
 
+    def perform_destroy(self, listing):
+        services.delete_listing(listing)
+
     # ------------------------------------------------------------------ drafts
 
     @action(detail=False, methods=["post"], url_path="drafts")

@@ -1,42 +1,25 @@
 """
-Profile pictures. An upload is never stored as it came: it is decoded, cut to a square, made small and written again as a
-new JPEG. That proves it really is a photo, and leaves behind everything else in the file, above all where a phone took it.
+Profile pictures: cut to a small square, and written again like every photo (config/photos.py).
 """
 
-import io
 import logging
-import uuid
 
 from django.core.files.base import ContentFile
 from django.db import transaction
-from PIL import Image, ImageOps
+from PIL import ImageOps
+
+from config.photos import as_jpeg, open_photo
 
 log = logging.getLogger(__name__)
 
 MAX_PICTURE_MB = 5
 SIDE = 512  # shown at most 6rem wide: enough for sharp screens
 FORMATS = {"JPEG", "MPO", "PNG", "WEBP", "GIF"}
-MAX_PIXELS = 50_000_000  # a small file can unpack into an enormous picture and fill the server's memory
 
 
 def square_photo(upload) -> ContentFile:
     """The middle of the photo as a small square JPEG. Raises ValueError if it isn't a photo we can use."""
-    try:
-        upload.seek(0)
-        with Image.open(upload) as original:
-            if original.format not in FORMATS or original.width * original.height > MAX_PIXELS:
-                raise ValueError("unsupported image")
-            image = ImageOps.exif_transpose(original).convert("RGBA")  # phones write "this side up" next to the photo
-    except ValueError:
-        raise
-    except Exception as e:  # Pillow raises many kinds of errors for broken files
-        raise ValueError("broken image") from e
-    image = ImageOps.fit(image, (SIDE, SIDE))
-    flat = Image.new("RGB", image.size, "white")  # JPEG has no transparency
-    flat.paste(image, mask=image.getchannel("A"))
-    out = io.BytesIO()
-    flat.save(out, "JPEG", quality=88, optimize=True)
-    return ContentFile(out.getvalue(), name=f"{uuid.uuid4().hex}.jpg")  # a new address, so no browser shows the old one
+    return as_jpeg(ImageOps.fit(open_photo(upload, formats=FORMATS), (SIDE, SIDE)))
 
 
 def set_picture(user, upload) -> None:

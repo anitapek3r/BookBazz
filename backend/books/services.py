@@ -4,6 +4,7 @@ import io
 import posixpath
 from collections import Counter
 from decimal import Decimal
+from functools import partial
 
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -43,6 +44,18 @@ def replace_photo(photo: ListingPhoto, image) -> ListingPhoto:
     photo.image.save(image.name, image)
     photo.image.storage.delete(old_name)
     return photo
+
+
+@transaction.atomic
+def delete_listing(listing: Listing) -> None:
+    """With its photos, unless a moderator still has to look at them."""
+    from safety.models import Report
+
+    reported = Report.objects.filter(listing=listing, status=Report.Status.OPEN).exists()
+    files = [] if reported else [photo.image for photo in listing.photos.all()]
+    listing.delete()
+    for file in files:
+        transaction.on_commit(partial(file.storage.delete, file.name), robust=True)  # robust: a failure is only logged
 
 
 def rotate_photo(photo: ListingPhoto) -> ListingPhoto:

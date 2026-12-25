@@ -6,7 +6,8 @@ from .text import search_key, search_text
 
 MIN_PHOTOS = 1  # books for sale; wishlist books need no photo (their cover comes from Open Library)
 MAX_PHOTOS = 10
-MAX_PHOTO_MB = 5
+MAX_BUNDLE_BOOKS = 50
+MAX_DETAILS = 5000  # letters
 
 
 class Genre(models.Model):

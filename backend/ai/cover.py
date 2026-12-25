@@ -7,11 +7,8 @@ quota. The answer is checked here: genres must be ours, the language one of ours
 filled in and the seller checks it. Without AI there is no fallback (reading a picture needs it): 503.
 """
 
-import io
-
-from PIL import Image, ImageOps, UnidentifiedImageError
-
 from books.models import Genre, Listing
+from config.photos import as_jpeg, open_photo
 
 from . import gemini
 
@@ -48,14 +45,9 @@ class NotACover(Exception):
 def small_jpeg(file, max_side=MAX_SIDE) -> bytes:
     """The photo turned the right way up (phone photos say so in their EXIF), at most max_side px, as JPEG."""
     try:
-        image = ImageOps.exif_transpose(Image.open(file))
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        return as_jpeg(open_photo(file, max_side), quality=85).read()
+    except ValueError as exc:
         raise NotACover from exc
-    image = image.convert("RGB")
-    image.thumbnail((max_side, max_side))
-    out = io.BytesIO()
-    image.save(out, "JPEG", quality=85)
-    return out.getvalue()
 
 
 def read_cover(file) -> dict:

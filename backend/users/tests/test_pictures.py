@@ -10,6 +10,7 @@ from django.db.models.fields.files import FieldFile
 from PIL import Image
 from rest_framework.test import APIClient
 
+from config import photos
 from safety.models import Report
 from users import pictures
 
@@ -126,7 +127,7 @@ def test_a_cut_off_photo_and_an_unusual_format_are_refused(put, dana):
 
 
 def test_too_big_photos_are_refused(put, dana, monkeypatch):
-    monkeypatch.setattr(pictures, "MAX_PIXELS", 90 * 30 - 1)
+    monkeypatch.setattr(photos, "MAX_PIXELS", 90 * 30 - 1)
     assert put(dana, photo()).status_code == 400
     monkeypatch.setattr(pictures, "MAX_PICTURE_MB", 0)
     res = put(dana, photo((3, 3)))

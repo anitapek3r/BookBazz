@@ -4,10 +4,13 @@ from django.db import transaction
 from django.utils.translation import gettext as _
 from rest_framework import serializers
 
+from config.photos import PhotoField
+
 from . import covers
 from .covers import COVER_HOST
 from .models import (
-    MAX_PHOTO_MB,
+    MAX_BUNDLE_BOOKS,
+    MAX_DETAILS,
     MAX_PHOTOS,
     MIN_PHOTOS,
     BundleItem,
@@ -38,12 +41,6 @@ class BundleItemSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "position")
 
 
-def validate_photo_file(image):
-    if image.size > MAX_PHOTO_MB * 1024 * 1024:
-        raise serializers.ValidationError(_("Each photo must be at most {mb} MB.").format(mb=MAX_PHOTO_MB))
-    return image
-
-
 class BundleItemsField(serializers.Field):
     """
     Accepts the bundle's books as a JSON list, e.g.
@@ -59,6 +56,8 @@ class BundleItemsField(serializers.Field):
                 raise serializers.ValidationError(_("Must be a JSON list of books.")) from None
         if not isinstance(data, list):
             raise serializers.ValidationError(_("Must be a list of books."))
+        if len(data) > MAX_BUNDLE_BOOKS:
+            raise serializers.ValidationError(_("A bundle can have at most {max} books.").format(max=MAX_BUNDLE_BOOKS))
         items = []
         for raw in data:
             if isinstance(raw, str):
@@ -115,7 +114,7 @@ class ListingSerializer(serializers.ModelSerializer):
     genre_names = serializers.SlugRelatedField(source="genres", slug_field="name", many=True, read_only=True)
     photos = ListingPhotoSerializer(many=True, read_only=True)
     uploaded_photos = serializers.ListField(
-        child=serializers.ImageField(validators=[validate_photo_file]),
+        child=PhotoField(),
         write_only=True,
         required=False,
         help_text=f"{MIN_PHOTOS}-{MAX_PHOTOS} image files for books for sale, 0-{MAX_PHOTOS} for the wishlist "
@@ -158,6 +157,7 @@ class ListingSerializer(serializers.ModelSerializer):
         # Allow hyphens/spaces in the input; they are stripped in validate_isbn.
         extra_kwargs = {
             "isbn": {"max_length": 20},
+            "details": {"max_length": MAX_DETAILS},
             "condition": {"required": False},
             "price": {"required": False},
             "cover_url": {"required": False},
@@ -369,7 +369,7 @@ class StatsSerializer(serializers.Serializer):
 
 
 class PhotoUploadSerializer(serializers.Serializer):
-    image = serializers.ImageField(validators=[validate_photo_file])
+    image = PhotoField()
 
 
 class AlertIdsSerializer(serializers.Serializer):

@@ -4,6 +4,8 @@ condition, price or genre. The owner fills these in and publishes them. Only the
 books to others asks for ACTIVE ones. R15... = the rules of the specifications.
 """
 
+from collections.abc import Mapping
+
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
@@ -11,7 +13,7 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from . import alerts
-from .models import Genre, Listing
+from .models import MAX_DETAILS, Genre, Listing
 from .serializers import ListingSerializer
 from .services import ListingStateError
 from .text import same_author, search_key
@@ -64,7 +66,11 @@ class DraftEditSerializer(serializers.ModelSerializer):
     class Meta:
         model = Listing
         fields = ("title", "author", "condition", "language", "genres", "price", "details", "isbn")
-        extra_kwargs = {"author": {"allow_blank": True, "required": False}, "isbn": {"max_length": 20}}
+        extra_kwargs = {
+            "author": {"allow_blank": True, "required": False},
+            "isbn": {"max_length": 20},
+            "details": {"max_length": MAX_DETAILS},
+        }
 
     validate_isbn = ListingSerializer.validate_isbn
 
@@ -95,6 +101,8 @@ def publish(user, pk: int, data, context: dict) -> Listing:
     if listing.status != Listing.Status.DRAFT:
         raise ListingStateError(_("This book isn't a draft any more."))
     form = DraftEditSerializer(listing, data=data, partial=True, context=context)
+    if not form.is_valid() and not isinstance(data, Mapping):  # not a form at all
+        raise serializers.ValidationError(form.errors)
     changes = form.validated_data if form.is_valid() else {name: data.get(name) for name in data}
     errors = {**_missing(listing, changes), **form.errors}
     if errors:

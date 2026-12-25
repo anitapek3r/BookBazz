@@ -2,11 +2,11 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from books.models import Listing
+from config.photos import PhotoField
 from users.pictures import picture_url
 
 from .models import Conversation, Message, TradeRequest
 
-MAX_IMAGE_MB = 5
 MAX_TEXT_LENGTH = 2000
 
 
@@ -40,12 +40,7 @@ class MessageSerializer(serializers.ModelSerializer):
 
 class SendMessageSerializer(serializers.Serializer):
     text = serializers.CharField(required=False, allow_blank=True, max_length=MAX_TEXT_LENGTH, trim_whitespace=True)
-    image = serializers.ImageField(required=False)
-
-    def validate_image(self, image):
-        if image.size > MAX_IMAGE_MB * 1024 * 1024:
-            raise serializers.ValidationError(_("Photos must be at most {mb} MB.").format(mb=MAX_IMAGE_MB))
-        return image
+    image = PhotoField(required=False)
 
     def validate(self, attrs):
         if not attrs.get("text") and not attrs.get("image"):

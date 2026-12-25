@@ -137,9 +137,6 @@ msgstr "הספר הזה כבר לא זמין. אפשר לבחור ספר אחר.
 msgid "This trade is already finished."
 msgstr "ההחלפה הזו כבר הסתיימה."
 
-msgid "Each photo must be at most {mb} MB."
-msgstr "כל תמונה עד {mb} MB."
-
 msgid "Must be a JSON list of books."
 msgstr "צריכה להיות רשימת ספרים בפורמט JSON."
 
@@ -518,6 +515,21 @@ msgstr "חשבון ההדגמה משותף לכולם, ולכן אי אפשר ל
 
 msgid "That isn't your current password."
 msgstr "זו לא הסיסמה הנוכחית שלך."
+
+msgid "A bundle can have at most {max} books."
+msgstr "בסדרה יכולים להיות עד {max} ספרים."
+
+msgid "You're sending messages too fast. Wait a minute."
+msgstr "ההודעות נשלחות מהר מדי. כדאי לחכות דקה."
+
+msgid "Too many new accounts were made from here. Try again in an hour."
+msgstr "נפתחו מכאן יותר מדי חשבונות חדשים. אפשר לנסות שוב בעוד שעה."
+
+msgid "Too many wrong passwords. Try again in 15 minutes."
+msgstr "יותר מדי סיסמאות שגויות. אפשר לנסות שוב בעוד 15 דקות."
+
+msgid "That's a lot of questions for one mascot. Try again later."
+msgstr "אלה הרבה שאלות לקמע אחד. אפשר לנסות שוב מאוחר יותר."
 
 msgid "Staff accounts are deleted in the admin."
 msgstr "חשבונות צוות נמחקים דרך מסך הניהול."

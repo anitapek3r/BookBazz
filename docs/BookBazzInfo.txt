@@ -1,5 +1,5 @@
 BOOKBAZZ — Secondhand Book Buying, Selling, and Trading Platform
-(Last updated: 24 December 2026. The first version of this document is in the first commit.)
+(Last updated: 25 December 2026. The first version of this document is in the first commit.)
 ================================================================================
 MAIN PAGES
 
@@ -72,7 +72,7 @@ MAIN PAGES
 - Profile Picture: the user can upload, change or remove a picture, and drag and zoom it in a circle before saving.
   Without a picture the site shows the mascot's face.
 
-- Settings: a button next to "Explore My Stats". Here the user can change the name, gender, language and password, see
+- Settings: a gear next to "Explore My Stats". Here the user can change the name, gender, language and password, see
   the email, unblock readers and delete the account. Changing the password and deleting the account ask for the
   current password.
 
@@ -209,8 +209,8 @@ Try the demo (added)
   "Waking up the server…" instead of looking broken.
 
 Site language (added)
-- The whole site can be used in English or in Hebrew. A button in the top bar (and on the login page) switches
-  between them; the choice is remembered in the browser. In Hebrew the layout is right-to-left.
+- The whole site can be used in English or in Hebrew. The menu under the person icon in the top bar (or the
+  globe on the login page) switches between them; the choice is remembered in the browser. In Hebrew the layout is right-to-left.
 - Everything the site writes is translated: buttons, labels, genres, dates, error messages, the answers of Bazz and
   the trade messages in the chat (each user sees those in their own language, even when the other user uses the
   other language). What users write themselves (book titles, messages) is shown as written.

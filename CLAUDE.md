@@ -127,7 +127,7 @@ bookbazz/
   file is kept, so no place where it was taken). None = the mascot's face; in a chat header the first letter. Seen on the
   reader's page and in the chat header (not on phones, no room). Moderators remove it in `/admin/` (Reports or Users);
   `seed_demo` removes what visitors put on the demo readers at every start.
-- **Settings** (owner, 2026-12-23): button next to *Explore My Stats* → `/profile/settings` (`pages/Settings.jsx`,
+- **Settings** (owner, 2026-12-23): the gear next to *Explore My Stats* → `/profile/settings` (`pages/Settings.jsx`,
   `users/accounts.py`): name, gender (moved here from the profile), language, email (shown, can't be changed), change password,
   blocked users (moved here), delete my account. Changing the password and deleting ask for the current password (10 tries
   an hour); a new password logs out every other device. Deleting erases the books, photos, wishlist and own messages; the
@@ -195,7 +195,8 @@ bookbazz/
 - Market filter **"Near a city"**: pick a city + 10/25/50/100 km → sellers with any pickup city within that distance.
 
 ### 4.8 Site language: English / Hebrew (owner's addition, 2026-12-16)
-- Language button in the top bar (and on the login page): English ⇄ עברית. Saved in the browser (`bookbazz.language`);
+- English / עברית in the profile menu (`ProfileMenu.jsx`) and in Settings; before logging in, a globe with the two
+  languages (`LanguageSwitch.jsx`). The Market is called **מרקט** in Hebrew, not שוק (owner, 2026-12-25). Saved in the browser (`bookbazz.language`);
   the first visit follows the browser language. Switching re-mounts the app (`<App key={lang} />`), so every text and
   date is redrawn; `<html lang dir>` is set, and Hebrew mirrors the whole layout (CSS logical properties).
 - What is translated: every UI text, condition/language/genre labels (genres are stored in English and translated
@@ -226,7 +227,7 @@ bookbazz/
   books. `sync_listing()` runs after create/edit (views) and close/reopen (services) for either side, so a new wish
   also finds books already for sale; deletes stale ones; both books must be ACTIVE. `seed_demo` creates the demo's
   alerts (`rebuild_all`), and on an existing database fills them once if there are none.
-- Phones ≤480px: top bar shows only the logo's mascot and a chat icon for Messages (label kept for screen readers).
+- Phones ≤580px: top bar shows only the logo's mascot.
 - In Hebrew, placeholders with Latin letters are wrapped in Unicode isolates (FSI/PDI, `i18n/index.jsx` `isolate`),
   so an English title inside a Hebrew sentence keeps its quotes in place.
 
@@ -732,7 +733,10 @@ Market shows only `library=SELL, status=ACTIVE`.
   - waving (`components/WavingMascot.jsx`, owner 2026-12-19): the reading mascot on the Market banner and the About page
     waves while the mouse is over it. Only the raised arm is cut from `agent_mascot_wave.png` / `agent_mascot_wave2.png`
     (`src/assets/mascot-arm-a.png`, `-b.png`), without the "find me a book" bubble, which belongs to Bazz.
-- **Top bar order** (owner, 2026-12-19): Market, Profile, Messages, alerts bell, language, Log out.
+- **Top bar** (owner, 2026-12-25): Market (a word), then icons: the person, messages, alerts bell. Their names stay as tooltips
+  and for screen readers. The person opens a menu (`components/ProfileMenu.jsx`): picture, name and email (→ my profile), the
+  language, Log out. The number of new messages / alerts is a gold circle on the icon's corner (`.with-count`).
+  Settings on the profile is a gear.
 - **Profile picture**: `design/profile_pic.jpeg` (round orange face in a green ring) → cut to a transparent circle,
   `src/assets/profile-pic.png` (240px): next to the name on my profile and on public profiles,
   when the reader has no picture of their own.
@@ -918,6 +922,7 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 21** — **Settings** (4.2): `users/accounts.py`, `pages/Settings.jsx`, tests in both. 489 tests + 104 frontend.
 - [x] **Step 22** — **Ten security and bug fixes** (4.11): `config/photos.py`, `config/visitors.py`, `users/logins.py`. The tests use a quick
   password hasher (`conftest.py`): 43 seconds instead of 10 minutes in parallel. 514 tests + 107 frontend.
+- [x] **Step 23** — **Icons in the top bar and the profile menu** (section 9): `ProfileMenu.jsx`, `tests/profile-menu.test.jsx`. 514 tests + 112 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

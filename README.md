@@ -44,7 +44,7 @@ API: https://bookbazz-api.onrender.com/api/health/
 - **Read the cover** — a photo of the front cover fills in the title, author, language and genres (AI).
 - **Add a bookshelf** — one photo of your books, and the AI lists the titles and authors it can read on the spines. You
   correct the list, save the books as private drafts, then finish them one after the other and publish each. How well it reads was [measured](docs/spiral/turn-1.md) (AI).
-- **English or Hebrew** — one button in the top bar switches the whole site, right-to-left layout included; error
+- **English or Hebrew** — the menu under the person icon switches the whole site, right-to-left layout included; error
   messages, Bazz's answers and trade notes follow (each person in a chat sees them in their own language).
   Sign-up asks male / female, so Hebrew addresses each person correctly ("את מוכרת" / "אתה מוכר", "Noa דחתה")
   instead of "את/ה".
@@ -166,7 +166,7 @@ ruff check .           # lint
 black .                # format
 
 cd ..\frontend
-npm test               # 107 tests: log in / sign up, forgot password, profile picture, settings, add a book, trade, chat, block and report, photo of a shelf, drafts
+npm test               # 112 tests: log in / sign up, profile menu, forgot password, profile picture, settings, add a book, trade, chat, block and report, photo of a shelf, drafts
 npm run lint           # every text has a Hebrew translation (npm run i18n:check), then ESLint
 npm run format         # Prettier
 ```

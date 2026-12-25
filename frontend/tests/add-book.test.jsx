@@ -1,5 +1,5 @@
 // Adding a book for sale (pages/ListingForm.jsx).
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { expect, test } from "vitest";
@@ -101,6 +101,16 @@ test("a bundle needs at least 2 books", async () => {
   await save(user);
   expect(screen.getByRole("alert")).toHaveTextContent("A bundle needs at least 2 books.");
   expect(sent(requests, SAVE)).toHaveLength(0);
+});
+
+test("a bundle stops at 50 books and the details at 5000 letters, like on the server", async () => {
+  fakeServer(SERVER);
+  const user = open();
+  expect(screen.getByLabelText("Details (optional)")).toHaveAttribute("maxlength", "5000");
+  await user.click(screen.getByRole("radio", { name: /^Bundle/ }));
+  const add = screen.getByRole("button", { name: "Add another book" });
+  for (let n = 0; n < 60 && !add.disabled; n += 1) fireEvent.click(add);
+  expect(screen.getAllByLabelText(/^Book \d+ title$/)).toHaveLength(50);
 });
 
 test("what the server says is wrong is shown, and the form keeps what was typed", async () => {

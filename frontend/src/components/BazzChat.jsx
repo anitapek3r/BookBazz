@@ -29,9 +29,9 @@ const greeting = () => ({
   ),
 });
 
-// 503: the server already says it in a friendly way ("Bazz can't answer right now…")
+// 503 and 429: the server already says it in a friendly way ("Bazz can't answer right now…", "a lot of questions…")
 const sorry = (err) =>
-  err?.response?.status === 503
+  [503, 429].includes(err?.response?.status)
     ? errorMessage(err)
     : t("Oops, something went wrong: {error}", { error: errorMessage(err) });
 

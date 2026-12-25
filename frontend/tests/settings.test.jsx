@@ -2,11 +2,12 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { tokens } from "../src/api/client";
 import { AuthProvider, useAuth } from "../src/auth/AuthContext";
 import { I18nProvider, useT } from "../src/i18n";
 import Settings from "../src/pages/Settings";
+import { RealtimeProvider } from "../src/realtime/RealtimeContext";
 import { fakeServer, sent } from "./server";
 
 const NOA = { id: 1, email: "noa@example.com", display_name: "Noa", gender: "F", picture: null, is_demo: false };
@@ -76,6 +77,44 @@ test("a new password: this browser stays logged in with the new tokens", async (
   expect(sent(requests, CHANGE)[0].data).toEqual({ current_password: "old-pass", password: "new-pass-1" });
   expect([tokens.access, tokens.refresh]).toEqual(["new-a", "new-r"]);
   expect(screen.queryByLabelText("Current password")).not.toBeInTheDocument();
+});
+
+test("after a new password the live chat connects again with the new login", async () => {
+  const sockets = [];
+  vi.stubGlobal(
+    "WebSocket",
+    class {
+      constructor(url) {
+        sockets.push(new URL(url).searchParams.get("token"));
+      }
+      close() {}
+    },
+  );
+  const requests = fakeServer({
+    "GET /auth/me/": [200, NOA],
+    "GET /blocks/": [200, []],
+    [CHANGE]: [200, { access: "new-a", refresh: "new-r" }],
+  });
+  render(
+    <I18nProvider>
+      <MemoryRouter>
+        <AuthProvider>
+          <RealtimeProvider>
+            <Page />
+          </RealtimeProvider>
+        </AuthProvider>
+      </MemoryRouter>
+    </I18nProvider>,
+  );
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Change password" }));
+  expect(sockets).toEqual(["old"]);
+  await user.type(screen.getByLabelText("Current password"), "old-pass");
+  await user.type(screen.getByLabelText("New password"), "new-pass-1");
+  await user.click(button("Save the new password"));
+  await waitFor(() => expect(sockets).toEqual(["old", "new-a"]));
+  expect(sent(requests, CHANGE)).toHaveLength(1);
+  vi.unstubAllGlobals();
 });
 
 test("a wrong current password is explained and nothing changes", async () => {

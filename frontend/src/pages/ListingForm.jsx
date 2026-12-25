@@ -25,6 +25,8 @@ const getBackgroundsReady = (photos) =>
   import("../background").then((background) => background.getReady(photos)).catch(() => {});
 
 const MAX_PHOTOS = 10;
+const MAX_BUNDLE_BOOKS = 50; // like the server
+const MAX_DETAILS = 5000;
 const MAX_MB = 5;
 const DRAFTS = "/profile?library=SELL&show=DRAFT";
 const EMPTY = {
@@ -708,7 +710,12 @@ function BookForm({ id }) {
                   </button>
                 </div>
               ))}
-              <button type="button" className="btn btn-small" onClick={addBundleItem}>
+              <button
+                type="button"
+                className="btn btn-small"
+                onClick={addBundleItem}
+                disabled={form.bundle_items.length >= MAX_BUNDLE_BOOKS}
+              >
                 {t("Add another book")}
               </button>
             </fieldset>
@@ -770,6 +777,7 @@ function BookForm({ id }) {
               <textarea
                 id="details"
                 name="details"
+                maxLength={MAX_DETAILS}
                 dir="auto"
                 placeholder={
                   wishlist

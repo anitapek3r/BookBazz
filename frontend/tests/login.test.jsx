@@ -128,3 +128,13 @@ test("a server that is down doesn't end the login", async () => {
   expect(await screen.findByLabelText("Password")).toBeInTheDocument();
   expect(tokens.refresh).toBe("refresh-1");
 });
+
+test("after too many wrong passwords the page says how long to wait", async () => {
+  const wait = "Too many wrong passwords. Try again in 15 minutes.";
+  fakeServer({ ...NO_DEMO, "POST /auth/login/": [429, { detail: wait }] });
+  const user = open();
+  await user.type(screen.getByLabelText("Email"), "noa@example.com");
+  await user.type(screen.getByLabelText("Password"), "a-guess");
+  await user.click(submit("Log in"));
+  expect(await screen.findByRole("alert")).toHaveTextContent(wait);
+});

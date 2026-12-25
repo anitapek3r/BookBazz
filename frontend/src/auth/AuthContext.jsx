@@ -67,10 +67,14 @@ export function AuthProvider({ children }) {
     [setUser],
   );
 
-  /** Every other device is logged out; this one goes on with the new tokens in the answer. */
+  /**
+   * Every other device is logged out; this one goes on with the new tokens in the answer. The server also closes the
+   * open chat connections: a new user object makes this page's one start again with the new token (RealtimeContext).
+   */
   const changePassword = useCallback(async (current_password, password) => {
     const res = await api.post("/auth/password/change/", { current_password, password });
     tokens.save(res.data);
+    setUserState((me) => ({ ...me }));
   }, []);
 
   const deleteAccount = useCallback(

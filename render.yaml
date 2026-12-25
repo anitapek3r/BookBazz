@@ -79,6 +79,10 @@ services:
       - path: /assets/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
+      # No other website may show this one inside a frame and trick visitors into clicking on it.
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
     envVars:
       - key: NODE_VERSION
         value: "24"

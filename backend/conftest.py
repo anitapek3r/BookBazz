@@ -13,6 +13,12 @@ def fresh_cache():
 
 
 @pytest.fixture(autouse=True)
+def quick_passwords(settings):
+    """Real password hashing is slow on purpose, and most of the tests' time went there."""
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+
+@pytest.fixture(autouse=True)
 def emails_in_the_outbox(settings):
     """Emails are sent in the same thread, into django.core.mail.outbox (pytest-django makes it)."""
     settings.EMAIL_AVAILABLE = True

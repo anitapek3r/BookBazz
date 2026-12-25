@@ -6,6 +6,7 @@ import { useAuth } from "../auth/AuthContext";
 import DeleteDialog from "../components/DeleteDialog";
 import EmptyState from "../components/EmptyState";
 import BookCover, { coverOf } from "../components/BookCover";
+import Icon from "../components/Icon";
 import Modal from "../components/Modal";
 import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
@@ -20,7 +21,7 @@ import { N_, translate as t } from "../i18n";
 
 /** My profile: stats, Selling library and Wishlist (Buying library) with all the management actions. */
 export default function Profile() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [stats, setStats] = useState(null);
   const [books, setBooks] = useState(null);
@@ -108,17 +109,16 @@ export default function Profile() {
             </Link>
             <Link
               to="/profile/settings"
-              className="btn btn-small explore-btn origin-fill fill-green"
+              className="btn btn-small explore-btn icon-btn origin-fill fill-green"
+              title={t("Settings")}
               onPointerEnter={fillFrom}
               onPointerDown={fillFrom}
             >
-              {t("Settings")}
+              <Icon name="settings" size={20} />
+              <span className="visually-hidden">{t("Settings")}</span>
             </Link>
           </div>
         </div>
-        <button type="button" className="btn btn-small profile-logout" onClick={logout}>
-          {t("Log out")}
-        </button>
       </header>
 
       <PickupCities />

@@ -166,7 +166,7 @@
     inset-inline-end: 0.75rem;
     color: var(--on-green);
   }
-  .landing-lang:focus-visible {
+  .landing-lang .morph-trigger:focus-visible {
     outline-color: var(--gold);
   }
 }

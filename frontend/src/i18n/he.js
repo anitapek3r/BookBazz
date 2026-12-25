@@ -9,11 +9,11 @@ export default {
   "BookBazz home": "דף הבית של BookBazz",
   "Skip to content": "דילוג לתוכן",
   Main: "ראשי",
-  Market: "שוק",
+  Market: "מרקט",
   Messages: "הודעות",
   Profile: "פרופיל",
   "Log out": "התנתקות",
-  "Change the site language to {language}": "החלפת שפת האתר ל־{language}",
+  "Site language: {language}": "שפת האתר: {language}",
   Loading: "טוען",
   Close: "סגירה",
   Cancel: "ביטול",
@@ -33,7 +33,7 @@ export default {
   "Hi, {name}!": "היי, {name}!",
   "This page isn't on our shelves": "העמוד הזה לא נמצא על המדפים שלנו",
   "The link may be old, or the book was sold.": "ייתכן שהקישור ישן, או שהספר כבר נמכר.",
-  "Back to the Market": "חזרה לשוק",
+  "Back to the Market": "חזרה למרקט",
 
   // ------------------------------------------------------------------ field names (server errors)
   Photos: "תמונות",
@@ -146,7 +146,7 @@ export default {
   "Couldn't sign you in.": "לא הצלחנו לחבר אותך.",
 
   // ------------------------------------------------------------------ market
-  "Book Market": "שוק הספרים",
+  "Book Market": "מרקט הספרים",
   "Search by title, series or author": "חיפוש לפי שם ספר, סדרה או סופר",
   Filters: "סינון",
   Sort: "מיון",
@@ -254,7 +254,7 @@ export default {
   "Choose from the list below": "יש לבחור מהרשימה שלמטה",
   "Add city": "הוספת עיר",
   "Add where buyers can pick up your books, so they find you with “Near a city” in the Market.":
-    "כדאי להוסיף איפה אפשר לאסוף ממך ספרים, כדי שימצאו אותך עם “ליד עיר” בשוק.",
+    "כדאי להוסיף איפה אפשר לאסוף ממך ספרים, כדי שימצאו אותך עם “ליד עיר” במרקט.",
   "Add a pickup city": "הוספת עיר איסוף",
   "Pickup city": "עיר איסוף",
   City: "עיר",
@@ -285,7 +285,7 @@ export default {
   // ------------------------------------------------------------------ Bazz, the book agent
   "Bazz, the book agent": "באז, סוכן הספרים",
   "Ask Bazz for help": "לבקש עזרה מבאז",
-  "Bazz will pick and recommend you books from the market": "באז יבחר וימליץ לך על ספרים מהשוק",
+  "Bazz will pick and recommend you books from the market": "באז יבחר וימליץ לך על ספרים מהמרקט",
   Bazz: "באז",
   "Close the chat": "סגירת הצ׳אט",
   "Something I'll like": "משהו שאוהב",
@@ -305,7 +305,7 @@ export default {
   "Try again": "לנסות שוב",
   "Oops, something went wrong: {error}": "אופס, משהו השתבש: {error}",
   "bundle of {count}": "סדרה של {count} ספרים",
-  "Picked at random from the Market": "נבחר באקראי מהשוק",
+  "Picked at random from the Market": "נבחר באקראי מהמרקט",
 
   // ------------------------------------------------------------------ add / edit a book
   "Your profile": "הפרופיל שלך",
@@ -450,7 +450,7 @@ export default {
   "Trade in progress": "החלפה בתהליך",
   "No messages yet": "עדיין אין הודעות",
   "No chats yet.": "עדיין אין צ׳אטים.",
-  "Open a book in the Market": "אפשר לפתוח ספר בשוק",
+  "Open a book in the Market": "אפשר לפתוח ספר במרקט",
   "and message the seller.": "ולשלוח הודעה למוכר.",
   "Pick a chat": "בחירת צ׳אט",
   "Your conversations with buyers and sellers show up here, live.":
@@ -550,7 +550,7 @@ export default {
     "הכריכות של ספרים ברשימת המשאלות והפרטים שנמצאים לפי ברקוד.",
   "Finds pickup cities and books for sale near a city.": "מציאת ערי איסוף וספרים למכירה ליד עיר.",
   // AI helpers: read the cover, ask Bazz about the site, search in plain words (2026-12-21)
-  "Searching the Market": "מחפש בשוק",
+  "Searching the Market": "מחפש במרקט",
   Thinking: "חושב",
   "Read from the cover: “{title}”. The photo was added too. Check what the AI filled in.":
     "נקרא מהכריכה: “{title}”. גם התמונה נוספה. כדאי לבדוק מה הבינה המלאכותית מילאה.",
@@ -631,12 +631,12 @@ export default {
     "שלושה ספרים למכירה שנבחרים באקראי, מכל ז׳אנר או מז׳אנר שבוחרים.",
   "Write to Bazz": "כתיבה ל־Bazz",
   "Hi, I'm Bazz! Press a button and I'll find you a book that's for sale in the Market right now, or write to me: describe a book, or ask about the site.":
-    "היי, אני Bazz! בלחיצה על כפתור אמצא ספר שמוצע עכשיו למכירה בשוק, ואפשר גם לכתוב לי: לתאר ספר שמחפשים, או לשאול על האתר.",
+    "היי, אני Bazz! בלחיצה על כפתור אמצא ספר שמוצע עכשיו למכירה במרקט, ואפשר גם לכתוב לי: לתאר ספר שמחפשים, או לשאול על האתר.",
   "Or write, e.g. a fantasy book in Hebrew up to 50 ₪": "או לכתוב, למשל: ספר פנטזיה בעברית עד 50 ₪",
-  "See all of them in the Market": "לכל הספרים האלה בשוק",
+  "See all of them in the Market": "לכל הספרים האלה במרקט",
   Find: "חיפוש",
   "AI helper: finds books and answers questions about the site": "עוזר AI: מוצא ספרים ועונה על שאלות על האתר",
-  "Picked by AI from the Market": "נבחר מהשוק על ידי בינה מלאכותית",
+  "Picked by AI from the Market": "נבחר מהמרקט על ידי בינה מלאכותית",
   "Chat with Bazz": "צ׳אט עם באז",
 
   // blocking and reporting
@@ -674,7 +674,7 @@ export default {
   "Blocked users": "משתמשים חסומים",
   Unblock: "ביטול חסימה",
   "Forgot your password?": "שכחת את הסיסמה?",
-  "Go to the Market": "לשוק הספרים",
+  "Go to the Market": "למרקט",
   "Go to the login page": "לדף ההתחברות",
   "Too many tries. Wait an hour and try again.": "יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.",
   "If there is an account with this email, we sent it a link to choose a new password. It works for 1 hour. If it doesn't arrive, look in the spam folder.":

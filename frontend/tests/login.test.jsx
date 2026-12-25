@@ -138,3 +138,17 @@ test("after too many wrong passwords the page says how long to wait", async () =
   await user.click(submit("Log in"));
   expect(await screen.findByRole("alert")).toHaveTextContent(wait);
 });
+
+test("the globe opens the two languages, and choosing one changes the page", async () => {
+  fakeServer(NO_DEMO);
+  const user = open();
+  const globe = screen.getByRole("combobox", { name: "Site language: English" });
+  await user.click(globe);
+  expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["English", "עברית"]);
+  expect(screen.getByRole("option", { name: "English" })).toHaveAttribute("aria-selected", "true");
+  await user.click(screen.getByRole("option", { name: "עברית" }));
+  expect(document.documentElement).toHaveAttribute("dir", "rtl");
+  await user.click(await screen.findByRole("combobox", { name: /^שפת האתר/ }));
+  await user.click(screen.getByRole("option", { name: "English" }));
+  expect(document.documentElement).toHaveAttribute("dir", "ltr");
+});

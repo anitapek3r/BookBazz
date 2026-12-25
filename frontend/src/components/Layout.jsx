@@ -1,11 +1,11 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext";
 import { useRealtimeState } from "../realtime/RealtimeContext";
 import AlertsBell from "./AlertsBell";
 import BazzPet from "./BazzPet";
 import Footer from "./Footer";
 import { GenderQuestion } from "./GenderSetting";
-import LanguageSwitch from "./LanguageSwitch";
+import Icon from "./Icon";
+import ProfileMenu from "./ProfileMenu";
 import Wordmark from "./Wordmark";
 import { translate as t } from "../i18n";
 import { fillFrom } from "../lib/originFill";
@@ -13,7 +13,6 @@ import { fillFrom } from "../lib/originFill";
 const fill = { className: "origin-fill", onPointerEnter: fillFrom, onPointerDown: fillFrom };
 
 export default function Layout() {
-  const { user, logout } = useAuth();
   const { unread } = useRealtimeState();
   const inChat = useLocation().pathname.startsWith("/messages"); // the chat fills the screen: no footer
   return (
@@ -30,31 +29,19 @@ export default function Layout() {
             <NavLink to="/market" {...fill}>
               {t("Market")}
             </NavLink>
-            <NavLink to="/profile" title={user?.display_name} {...fill}>
-              {t("Profile")}
-            </NavLink>
+            <ProfileMenu />
             <NavLink to="/messages" title={t("Messages")} {...fill}>
-              <svg className="nav-icon" viewBox="0 0 24 24" width="1.25rem" height="1.25rem" aria-hidden="true">
-                <path
-                  d="M4 5h16v11H9l-5 4V5Z"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span className="nav-label">{t("Messages")}</span>
-              {unread > 0 && (
-                <span className="badge" aria-label={t("{count} unread", { count: unread })}>
-                  {unread > 99 ? "99+" : unread}
-                </span>
-              )}
+              <span className="visually-hidden">{t("Messages")}</span>
+              <span className="with-count">
+                <Icon name="chat" size={20} />
+                {unread > 0 && (
+                  <span className="badge" aria-label={t("{count} unread", { count: unread })}>
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
+              </span>
             </NavLink>
             <AlertsBell />
-            <LanguageSwitch fill />
-            <button type="button" {...fill} className="btn btn-ghost btn-small nav-logout origin-fill" onClick={logout}>
-              {t("Log out")}
-            </button>
           </nav>
         </div>
       </header>

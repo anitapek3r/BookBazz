@@ -118,21 +118,23 @@ export default function AlertsBell() {
         title={t("Wishlist alerts")}
         onClick={toggle}
       >
-        <svg viewBox="0 0 24 24" width="1.25rem" height="1.25rem" aria-hidden="true">
-          <path
-            d="M12 3a6 6 0 0 0-6 6v3.6L4.3 16a1 1 0 0 0 .9 1.5h13.6a1 1 0 0 0 .9-1.5L18 12.6V9a6 6 0 0 0-6-6Zm-2.5 16a2.5 2.5 0 0 0 5 0"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-        </svg>
         <span className="visually-hidden">{t("Wishlist alerts")}</span>
-        {unseen > 0 && (
-          <span className="badge" aria-label={tn("{count} new alert", "{count} new alerts", unseen)}>
-            {unseen > 99 ? "99+" : unseen}
-          </span>
-        )}
+        <span className="with-count">
+          <svg viewBox="0 0 24 24" width="1.25rem" height="1.25rem" aria-hidden="true">
+            <path
+              d="M12 3a6 6 0 0 0-6 6v3.6L4.3 16a1 1 0 0 0 .9 1.5h13.6a1 1 0 0 0 .9-1.5L18 12.6V9a6 6 0 0 0-6-6Zm-2.5 16a2.5 2.5 0 0 0 5 0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {unseen > 0 && (
+            <span className="badge" aria-label={tn("{count} new alert", "{count} new alerts", unseen)}>
+              {unseen > 99 ? "99+" : unseen}
+            </span>
+          )}
+        </span>
       </button>
 
       {open && (

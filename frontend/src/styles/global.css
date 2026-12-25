@@ -490,10 +490,6 @@ textarea {
 .topbar .alerts-panel :focus-visible {
   outline-color: var(--focus);
 }
-.nav .nav-logout,
-.nav .lang-switch {
-  color: var(--on-green);
-}
 .topbar-inner {
   min-height: var(--topbar);
   max-width: var(--page);
@@ -519,23 +515,6 @@ textarea {
 .nav a,
 .nav button {
   white-space: nowrap;
-}
-.lang-short {
-  display: none;
-}
-@media (max-width: 580px) {
-  .nav .lang-switch .lang-full {
-    display: none;
-  }
-  .nav .lang-switch .lang-short {
-    display: inline;
-  }
-}
-/* on narrow phones the top bar has no room for "Log out": it moves to the profile page */
-@media (max-width: 580px) {
-  .nav .nav-logout {
-    display: none;
-  }
 }
 .nav a {
   position: relative;
@@ -646,12 +625,6 @@ textarea {
 .topbar .origin-fill:focus-visible {
   outline-offset: 3px;
 }
-/* phones: "Log out" is on the profile page instead */
-@media (max-width: 580px) {
-  .nav .nav-logout.origin-fill {
-    display: none;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .origin-fill,
   .origin-fill::before {
@@ -671,6 +644,26 @@ textarea {
   color: var(--ink);
   font-size: 0.75rem;
   font-weight: 700;
+}
+/* the top bar's icons: the number sits in a circle on the icon's corner, and grows over the icon ("99+") */
+.with-count {
+  position: relative;
+  display: inline-flex;
+}
+.with-count .badge {
+  position: absolute;
+  inset-block-start: -0.5rem;
+  inset-inline-end: -0.55rem;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  padding: 0 0.2rem;
+  border-radius: 0.55rem;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+.nav > a:has(.with-count) {
+  padding-inline: 0.7rem;
 }
 @media (max-width: 640px) {
   .logo {
@@ -1286,10 +1279,34 @@ textarea {
   display: inline-block;
   transform: scaleX(-1); /* ← → and ‹ › point the other way */
 }
+/* the language: a globe in the colour of its place, that opens into the two languages */
 .lang-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
+  color: var(--green);
+  font-size: var(--t-base);
+}
+.lang-switch .morph-trigger {
+  width: auto;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid;
+  background: transparent;
+  color: inherit;
+}
+.lang-switch .morph-trigger .icon {
+  color: inherit;
+}
+/* it opens under the globe, so it doesn't cover the buttons next to it */
+.lang-switch .morph-head {
+  display: none;
+}
+.lang-switch .morph-panel {
+  min-width: 8.5rem;
+  margin-top: calc(var(--from) + 0.4rem);
+}
+@media (pointer: coarse) {
+  .lang-switch .morph-trigger {
+    min-height: 2.75rem;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1499,25 +1516,10 @@ textarea {
 }
 
 /* Narrow phones: the top bar (logo, Market, Messages, alerts, Profile, language) needs ~450px in English.
-   The logo keeps only its mascot and "Messages" becomes a chat icon (its name stays for screen readers). */
-.nav-icon {
-  display: none;
-  vertical-align: middle;
-}
+   The logo keeps only its mascot. */
 @media (max-width: 580px) {
   .topbar .wordmark > span[aria-hidden="true"]:first-child {
     display: none;
-  }
-  .nav .nav-icon {
-    display: inline-block;
-  }
-  .nav .nav-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
 @media (max-width: 380px) {

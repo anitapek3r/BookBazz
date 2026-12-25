@@ -1,0 +1,131 @@
+/* The person in the top bar and the menu under it (components/ProfileMenu.jsx) */
+.profile-menu {
+  position: relative;
+}
+.nav .profile-menu-button {
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+}
+.nav .profile-menu-button.active {
+  border-color: var(--gold);
+}
+.profile-menu-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  z-index: 30;
+  width: min(18rem, calc(100vw - 1.5rem));
+  padding: 0.5rem;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+}
+.topbar .profile-menu-panel :focus-visible {
+  outline-color: var(--focus);
+}
+.nav .profile-menu-me {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  color: var(--ink);
+  font-size: var(--t-base);
+}
+.nav .profile-menu-me:hover {
+  background: var(--mint);
+}
+.profile-menu-me .profile-pic {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+.profile-menu-me .profile-pic.own {
+  border-width: 2px;
+}
+.profile-menu-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.profile-menu-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-menu-text bdi {
+  font-size: var(--t-sm);
+  font-weight: 400;
+}
+.profile-menu-go {
+  color: var(--green);
+  font-size: var(--t-sm);
+  text-decoration: underline;
+}
+.profile-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block: 0.4rem;
+  padding: 0.6rem;
+  border-block: var(--line);
+  color: var(--green);
+}
+.profile-menu-row .icon {
+  margin-inline-end: 0.35rem;
+}
+.profile-menu-row button {
+  flex: 1;
+  min-height: 2.25rem;
+  border: var(--line-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 var(--t-sm) var(--font-body);
+  cursor: pointer;
+}
+.profile-menu-row button:hover {
+  border-color: var(--green);
+}
+.profile-menu-row button[aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--on-green);
+}
+.profile-menu-logout {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: 500 var(--t-base) var(--font-body);
+  cursor: pointer;
+}
+.profile-menu-logout:hover {
+  background: var(--mint);
+}
+[dir="rtl"] .profile-menu-logout .icon {
+  transform: scaleX(-1);
+}
+@media (pointer: coarse) {
+  .profile-menu-row button,
+  .profile-menu-logout {
+    min-height: 2.75rem;
+  }
+}
+/* phones: the button is in the middle of the bar, so the menu lines up with the screen's edge instead */
+@media (max-width: 580px) {
+  .profile-menu {
+    position: static;
+  }
+  .profile-menu-panel {
+    position: fixed;
+    inset-block-start: calc(var(--topbar) + 0.4rem);
+    inset-inline-end: 0.75rem;
+  }
+}

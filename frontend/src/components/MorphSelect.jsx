@@ -4,18 +4,31 @@ import Icon from "./Icon";
 
 const CLOSING_MS = 160; // the list folds back into the button
 const EDGE = 8; // px kept free at the sides of the screen
+const screenWidth = () => document.documentElement.clientWidth; // without the scrollbar, unlike innerWidth
 
 /**
  * A dropdown whose button grows into its list of choices (and folds back when closed), in the site's colours.
  * Used instead of <select>. options: [[value, label]]; onChange gets the chosen value.
+ * icon: the button shows only this icon instead of the chosen value (then label must say what is chosen).
  * id: for a <label htmlFor>; label: its name when there is no visible label. Keyboard: like a real <select>
  * (arrows, Home/End, Enter/Space, Escape, a letter jumps to the next choice starting with it).
  */
-export default function MorphSelect({ id, value, options, onChange, placeholder, label, className = "", ...aria }) {
+export default function MorphSelect({
+  id,
+  value,
+  options,
+  onChange,
+  placeholder,
+  label,
+  icon,
+  className = "",
+  ...aria
+}) {
   const { lang } = useT();
   const listId = useId();
   const button = useRef(null);
   const panel = useRef(null);
+  const folding = useRef(null); // the timer that ends the closing
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [active, setActive] = useState(0); // the choice the keyboard is on
@@ -23,6 +36,14 @@ export default function MorphSelect({ id, value, options, onChange, placeholder,
 
   const index = options.findIndex(([v]) => String(v) === String(value));
   const shown = index >= 0 ? options[index][1] : placeholder;
+  const face = icon ? (
+    <Icon name={icon} size={20} />
+  ) : (
+    <>
+      <span className="morph-value">{shown}</span>
+      <Icon name="chevron" size={16} />
+    </>
+  );
 
   function openList() {
     const box = button.current.getBoundingClientRect();
@@ -32,9 +53,10 @@ export default function MorphSelect({ id, value, options, onChange, placeholder,
     const style = {
       minWidth: box.width,
       [up ? "bottom" : "top"]: up ? innerHeight - box.bottom : box.top,
-      [rtl ? "right" : "left"]: rtl ? innerWidth - box.right : box.left,
+      [rtl ? "right" : "left"]: rtl ? screenWidth() - box.right : box.left,
       "--from": `${box.height}px`,
     };
+    clearTimeout(folding.current); // pressed again while it was still closing
     setPlace({ style, up });
     setActive(Math.max(0, index));
     setClosing(false);
@@ -42,9 +64,9 @@ export default function MorphSelect({ id, value, options, onChange, placeholder,
   }
 
   function close({ focus = true } = {}) {
-    if (!open) return;
+    if (!open || closing) return;
     setClosing(true);
-    setTimeout(() => {
+    folding.current = setTimeout(() => {
       setOpen(false);
       setClosing(false);
     }, CLOSING_MS);
@@ -56,11 +78,14 @@ export default function MorphSelect({ id, value, options, onChange, placeholder,
     close();
   }
 
+  useEffect(() => () => clearTimeout(folding.current), []);
+
   // a list wider than the space left: move it back inside the screen
   useLayoutEffect(() => {
     if (!open || !panel.current) return;
     const box = panel.current.getBoundingClientRect();
-    const shift = box.right > innerWidth - EDGE ? innerWidth - EDGE - box.right : box.left < EDGE ? EDGE - box.left : 0;
+    const width = screenWidth();
+    const shift = box.right > width - EDGE ? width - EDGE - box.right : box.left < EDGE ? EDGE - box.left : 0;
     panel.current.style.setProperty("--shift", `${shift}px`);
     panel.current.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [open]);
@@ -124,11 +149,10 @@ export default function MorphSelect({ id, value, options, onChange, placeholder,
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
         aria-label={label}
         {...aria}
-        onClick={() => (open ? close() : openList())}
+        onClick={() => (open && !closing ? close() : openList())}
         onKeyDown={onKeyDown}
       >
-        <span className="morph-value">{shown}</span>
-        <Icon name="chevron" size={16} />
+        {face}
       </button>
       {open && (
         <span
@@ -137,8 +161,7 @@ export default function MorphSelect({ id, value, options, onChange, placeholder,
           style={place.style}
         >
           <span className="morph-head" aria-hidden="true" onClick={() => close()}>
-            <span className="morph-value">{shown}</span>
-            <Icon name="chevron" size={16} />
+            {face}
           </span>
           <ul id={listId} role="listbox" aria-label={label}>
             {options.map(([v, text], i) => (

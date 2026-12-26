@@ -191,6 +191,9 @@ msgstr "המודעה כבר מסומנת כנמכרה."
 msgid "This listing is already marked as bought."
 msgstr "המודעה כבר מסומנת כנקנתה."
 
+msgid "Only a sold or bought book has a final price."
+msgstr "רק לספר שנמכר או נקנה יש מחיר סופי."
+
 msgid "This listing is already active."
 msgstr "המודעה כבר פעילה."
 

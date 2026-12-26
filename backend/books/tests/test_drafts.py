@@ -48,9 +48,14 @@ def bare(dana):
     return drafts.create_drafts(dana, [HOBBIT])[0]
 
 
+def test_the_answer_has_the_ids_in_the_order_of_the_books(api):
+    ids = save(api, HOBBIT, UNKNOWN).data["ids"]
+    assert [Listing.objects.get(pk=pk).title for pk in ids] == [HOBBIT["title"], UNKNOWN["title"]]
+
+
 def test_r15_books_are_saved_as_drafts_in_the_selling_library(api, dana):
     res = save(api, HOBBIT, UNKNOWN)
-    assert res.status_code == 201 and res.data == {"created": 2}
+    assert res.status_code == 201 and res.data["created"] == 2
     rows = Listing.objects.filter(owner=dana).values_list("title", "author", "language", "library", "status", "price")
     assert set(rows) == {
         ("The Hobbit", "J.R.R. Tolkien", "EN", "SELL", "DRAFT", None),
@@ -165,7 +170,7 @@ def test_r19_between_1_and_40_books(api):
     assert save(api).status_code == 400
     assert save(api, *[HOBBIT] * 41).status_code == 400
     assert not Listing.objects.exists()
-    assert save(api, *[HOBBIT] * 40).data == {"created": 40}
+    assert save(api, *[HOBBIT] * 40).data["created"] == 40
 
 
 def test_r19_needs_login(client):
@@ -173,7 +178,7 @@ def test_r19_needs_login(client):
 
 
 def test_r20_two_volumes_with_the_same_title(api):
-    assert save(api, HOBBIT, HOBBIT).data == {"created": 2}
+    assert save(api, HOBBIT, HOBBIT).data["created"] == 2
 
 
 def test_r21_books_i_already_have_are_marked(api, dana, omer, fantasy):

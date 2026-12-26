@@ -153,7 +153,8 @@ class ListingViewSet(viewsets.ModelViewSet):
             created = drafts.create_drafts(request.user, serializer.validated_data["books"])
         except drafts.TooManyDrafts as e:
             raise ValidationError({"detail": str(e)}) from e
-        return Response({"created": len(created)}, status=status.HTTP_201_CREATED)
+        ids = [listing.pk for listing in reversed(created)]  # in the order they were sent
+        return Response({"created": len(created), "ids": ids}, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"])
     def publish(self, request, pk=None):
@@ -182,6 +183,17 @@ class ListingViewSet(viewsets.ModelViewSet):
         except services.ListingStateError as e:
             raise ValidationError({"detail": str(e)}) from e
         return Response(self.get_serializer(listing).data)
+
+    @action(detail=True, methods=["post"], url_path="final-price")
+    def final_price(self, request, pk=None):
+        listing = self._owned()
+        serializer = CloseListingSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            services.change_final_price(listing, serializer.validated_data["final_price"])
+        except services.ListingStateError as e:
+            raise ValidationError({"detail": str(e)}) from e
+        return Response(self.get_serializer(self.get_object()).data)
 
     @action(detail=True, methods=["post"])
     def reopen(self, request, pk=None):

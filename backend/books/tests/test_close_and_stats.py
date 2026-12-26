@@ -182,3 +182,61 @@ def test_top_genre_from_buying_library(dana):
     make(dana, "SELL", genres=("Horror",), title="z")
     # Fantasy 2, Classics 2, Horror 1 -> tie broken alphabetically
     assert services.top_genre(dana) == "Classics"
+
+
+# ---------------------------------------------------------------- correcting the price later
+
+
+def final_price_url(listing):
+    return f"/api/listings/{listing.id}/final-price/"
+
+
+@pytest.mark.parametrize("library, status, money", [("SELL", "SOLD", "money_earned"), ("BUY", "BOUGHT", "money_spent")])
+def test_the_final_price_can_be_corrected_and_the_stats_follow(api, dana, library, status, money):
+    listing = make(dana, library)
+    api.post(close_url(listing), {"final_price": "40"}, format="json")
+    listing.refresh_from_db()
+    closed_at = listing.closed_at
+    res = api.post(final_price_url(listing), {"final_price": "25.50"}, format="json")
+    assert res.status_code == 200, res.data
+    assert (res.data["status"], res.data["final_price"]) == (status, "25.50")
+    listing.refresh_from_db()
+    assert listing.closed_at == closed_at
+    assert api.get(STATS).data[money] == "25.50"
+
+
+@pytest.mark.parametrize("bad", ["", "-1", "abc", None])
+def test_a_corrected_price_must_be_a_price(api, dana, bad):
+    listing = make(dana)
+    api.post(close_url(listing), {"final_price": "40"}, format="json")
+    assert api.post(final_price_url(listing), {"final_price": bad}, format="json").status_code == 400
+    listing.refresh_from_db()
+    assert listing.final_price == Decimal("40")
+
+
+@pytest.mark.parametrize("status", ["ACTIVE", "HIDDEN", "DRAFT"])
+def test_only_a_closed_book_has_a_final_price(api, dana, status):
+    listing = make(dana)
+    Listing.objects.filter(pk=listing.pk).update(status=status)
+    assert api.post(final_price_url(listing), {"final_price": "10"}, format="json").status_code == 400
+    listing.refresh_from_db()
+    assert (listing.status, listing.final_price) == (status, None)
+
+
+def test_nobody_else_can_change_a_final_price(api, omer):
+    listing = make(omer)
+    services.close_listing(listing, Decimal("40"))
+    assert api.post(final_price_url(listing), {"final_price": "1"}, format="json").status_code == 404
+    listing.refresh_from_db()
+    assert listing.final_price == Decimal("40")
+
+
+@pytest.mark.parametrize(
+    "library, money, books", [("SELL", "money_earned", "books_sold"), ("BUY", "money_spent", "books_bought")]
+)
+def test_a_deleted_deal_leaves_the_stats(api, dana, library, money, books):
+    listing = make(dana, library)
+    api.post(close_url(listing), {"final_price": "40"}, format="json")
+    assert api.delete(f"/api/listings/{listing.id}/").status_code == 204
+    stats = api.get(STATS).data
+    assert (stats[money], stats[books]) == ("0.00", 0)

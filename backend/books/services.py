@@ -103,6 +103,17 @@ def reopen_listing(listing: Listing) -> Listing:
     return listing
 
 
+@transaction.atomic
+def change_final_price(listing: Listing, final_price: Decimal) -> Listing:
+    """Correct the price of a sold / bought book. The date of the deal stays."""
+    listing = Listing.objects.select_for_update().get(pk=listing.pk)  # it may be reopened at the same moment
+    if listing.status not in (Listing.Status.SOLD, Listing.Status.BOUGHT):
+        raise ListingStateError(_("Only a sold or bought book has a final price."))
+    listing.final_price = final_price
+    listing.save(update_fields=["final_price", "updated_at"])
+    return listing
+
+
 def _book_count(listings) -> int:
     """A single book counts 1; a bundle counts the number of books inside it."""
     rows = listings.annotate(items=Count("bundle_items")).values_list("is_bundle", "items")

@@ -38,11 +38,13 @@ lists the titles and authors it can read on a photo of a shelf (needs the AI). T
 then press "Read the shelf". Correct the list, uncheck books, "Add a missing book", then "Save as drafts". Drafts are
 private and wait on the profile in the tab "Drafts". "Edit" on a draft opens its form: add at least one photo, the
 condition, price and genres, then "Publish" puts it up for sale and opens the next draft. "Skip" leaves a draft for
-later, "Save draft" keeps a half-finished one. On each photo of a book: set as cover, rotate, and "Background" (puts the book on white, wood, marble, linen or stone; it runs in your browser). For the wishlist:
+later, "Save draft" keeps a half-finished one. "Add a book" in the Drafts tab starts a new draft by hand. On each photo of a book: set as cover, rotate, and "Background" (puts the book on white, wood, marble, linen or stone; it runs in your browser). For the wishlist:
 cover (chosen from Open Library or your own photo), title, author, genres, and one or more languages.
 Bundle: several books sold together as one listing (e.g. a whole series), with a series name and at least 2 titles;
 the books in a bundle can't be bought separately.
 Sold / Bought: you mark it yourself and enter the final price; "Reopen" undoes it. Nothing is marked automatically.
+To correct the final price of a sold or bought book, or to delete it: Explore My Stats, tabs Sold and Bought, "Edit price" and
+"Delete". A deleted book doesn't count in the stats anymore.
 You can edit, delete and sort your books (A-Z by title or author). Up to 5 pickup cities on your profile.
 Other readers' pages (click a name) show their books for sale and wishlist; email and history stay private.
 
@@ -89,7 +91,7 @@ The reader sees the site in Hebrew. Use these names, never the English ones: TRA
 Yes = "כן, בואו נחליף", No = "לא", Approve = "אישור ההחלפה", Reject = "דחייה", Cancel trade = "ביטול ההחלפה",
 Market = מרקט, Profile = פרופיל, Messages = הודעות, Selling library = ספריית מכירה, Wishlist = רשימת משאלות,
 Explore My Stats = הנתונים שלי, bundle = סדרה, Mark as sold = "סימון כנמכר", Mark as bought = "סימון כנקנה",
-Reopen = "פתיחה מחדש", Scan barcode = "סריקת ברקוד", Read the cover = "קריאת הכריכה",
+Reopen = "פתיחה מחדש", Edit price = "עריכת המחיר", Delete = "מחיקה", Add a book = "הוספת ספר", Scan barcode = "סריקת ברקוד", Read the cover = "קריאת הכריכה",
 Add a bookshelf = "הוספת מדף", Read the shelf = "קריאת המדף",
 Add a missing book = "הוספת ספר חסר", Save as drafts = "שמירה כטיוטות", Drafts = טיוטות,
 Publish = "פרסום", Skip = "דילוג", Save draft = "שמירת הטיוטה",

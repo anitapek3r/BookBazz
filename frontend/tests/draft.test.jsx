@@ -205,3 +205,70 @@ test("more than one page of drafts: the next one is found on the second page", a
   await press(user, "Skip");
   expect(await screen.findByDisplayValue("Emma")).toBeInTheDocument();
 });
+
+/** The empty form, opened from "Add a book" in my drafts. */
+async function openNew(answers, address = "/profile/add?library=SELL&draft=1") {
+  const requests = fakeServer({
+    "GET /genres/": [200, [{ id: 7, name: "Fantasy" }]],
+    "GET /listings/": [200, { count: 1, results: [{ id: 5 }] }],
+    "GET /listings/5/": [200, draft(5, "Dune")],
+    "POST /listings/drafts/": [201, { created: 1, ids: [5] }],
+    "POST /listings/5/photos/": [201, { id: 1, image: "/a.jpg" }],
+    [SAVE]: [200, {}],
+    ...answers,
+  });
+  const router = createMemoryRouter(
+    [
+      { path: "/profile/add", element: <ListingForm /> },
+      { path: "/listings/:id/edit", element: <ListingForm /> },
+      { path: "/profile", element: <Profile /> },
+    ],
+    { initialEntries: [address] },
+  );
+  render(
+    <I18nProvider>
+      <RouterProvider router={router} />
+    </I18nProvider>,
+  );
+  await screen.findByRole("heading", { name: "Add a book to sell" });
+  return { requests, user: userEvent.setup() };
+}
+
+test("a new book from my drafts is saved as a draft, with its photo and what was filled in", async () => {
+  const { requests, user } = await openNew();
+  await press(user, "Save draft");
+  expect(screen.getByRole("alert")).toHaveTextContent("Enter the title.");
+  await user.type(screen.getByLabelText("Title"), "Dune");
+  await user.type(screen.getByLabelText("Price (₪)"), "35");
+  await user.upload(screen.getByLabelText("Add photos"), photo());
+  await press(user, "Save draft");
+  expect(await screen.findByText(/show=DRAFT “Dune” was saved as a draft/)).toBeInTheDocument();
+  expect(sent(requests, "POST /listings/drafts/").map((r) => r.data)).toEqual([
+    { books: [{ title: "Dune", author: "", language: "" }] },
+  ]);
+  expect(sent(requests, "POST /listings/5/photos/")).toHaveLength(1);
+  expect(sent(requests, SAVE)[0].data).toMatchObject({ title: "Dune", price: "35" });
+});
+
+test("when a photo of the new draft fails, the saved draft opens instead of a second one", async () => {
+  const { requests, user } = await openNew({ "POST /listings/5/photos/": [400, { image: ["Too big."] }] });
+  await user.type(screen.getByLabelText("Title"), "Dune");
+  await user.upload(screen.getByLabelText("Add photos"), photo());
+  await press(user, "Save draft");
+  expect(await screen.findByRole("heading", { name: "Finish the draft" })).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "The draft was saved, but something is missing: Photo: Too big.",
+  );
+  expect(sent(requests, "POST /listings/drafts/")).toHaveLength(1);
+});
+
+test("only a single book from my drafts has Save draft", async () => {
+  const { user } = await openNew();
+  await user.click(screen.getByRole("radio", { name: /Bundle/ }));
+  expect(screen.queryByRole("button", { name: "Save draft" })).not.toBeInTheDocument();
+});
+
+test("the usual Add a book form has no Save draft", async () => {
+  await openNew({}, "/profile/add?library=SELL");
+  expect(screen.queryByRole("button", { name: "Save draft" })).not.toBeInTheDocument();
+});

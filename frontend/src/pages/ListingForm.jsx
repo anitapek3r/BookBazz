@@ -172,6 +172,7 @@ function BookForm({ id }) {
   const onField = (e) => set(e.target.name, e.target.value);
   const wishlist = form.library === "BUY";
   const draft = form.status === "DRAFT";
+  const canWait = !editing && params.get("draft") === "1" && !wishlist && !form.is_bundle; // opened from my drafts
   const changed = draft && JSON.stringify(draftValues(form)) !== opened;
   const severalLanguages = wishlist && chosenLanguages(form).length > 1;
   const photoCount = editing ? savedPhotos.length : newPhotos.length;
@@ -437,11 +438,26 @@ function BookForm({ id }) {
     if (problem) return showError(problem);
     setError("");
     setBusy(true);
+    let listingId = id;
     try {
-      await api.patch(`/listings/${id}/`, draftValues(form));
+      if (!editing) {
+        const { title, author, language } = form;
+        const { data } = await api.post("/listings/drafts/", { books: [{ title, author, language }] });
+        listingId = data.ids[0];
+        for (const { file } of newPhotos) {
+          const photo = new FormData();
+          photo.append("image", file);
+          await api.post(`/listings/${listingId}/photos/`, photo);
+        }
+      }
+      await api.patch(`/listings/${listingId}/`, draftValues(form));
       navigate(DRAFTS, { state: { toast: t("“{title}” was saved as a draft.", { title: form.title }) } });
     } catch (err) {
-      showError(errorMessage(err, t("Couldn't save the book.")));
+      const text = errorMessage(err, t("Couldn't save the book."));
+      if (listingId === id) return showError(text);
+      // the draft exists already: go on in it, so pressing again doesn't make a second one
+      const notice = t("The draft was saved, but something is missing: {problem}", { problem: text });
+      navigate(`/listings/${listingId}/edit`, { replace: true, state: { after: [], notice } });
     } finally {
       setBusy(false);
     }
@@ -893,9 +909,16 @@ function BookForm({ id }) {
               </button>
             </>
           ) : (
-            <Link to="/profile" className="btn btn-ghost">
-              {t("Cancel")}
-            </Link>
+            <>
+              <Link to={canWait ? DRAFTS : "/profile"} className="btn btn-ghost">
+                {t("Cancel")}
+              </Link>
+              {canWait && (
+                <button type="button" className="btn" disabled={busy} onClick={saveDraft}>
+                  {t("Save draft")}
+                </button>
+              )}
+            </>
           )}
           <button
             type="submit"

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import api from "../api/client";
 import BookAgent from "../components/BookAgent";
 import DeleteDialog from "../components/DeleteDialog";
+import FinalPriceDialog from "../components/FinalPriceDialog";
 import EmptyState from "../components/EmptyState";
 import BookCover, { coverOf } from "../components/BookCover";
 import PixelTabs from "../components/PixelTabs";
@@ -36,7 +37,8 @@ export default function ExploreStats() {
   const [insights, setInsights] = useState(null);
   const [history, setHistory] = useState(null);
   const [deleting, setDeleting] = useState(null);
-  const [changes, setChanges] = useState(0); // goes up after a delete: load everything again
+  const [pricing, setPricing] = useState(null); // the book whose final price is being corrected
+  const [changes, setChanges] = useState(0); // goes up after a delete or another price: load everything again
   const tab = params.get("history") in COUNTS ? params.get("history") : "BOUGHT";
   const page = Number(params.get("page") || 1);
 
@@ -109,7 +111,12 @@ export default function ExploreStats() {
           <>
             <ul className="history-list">
               {history.results.map((listing) => (
-                <HistoryRow key={listing.id} listing={listing} onDelete={() => setDeleting(listing)} />
+                <HistoryRow
+                  key={listing.id}
+                  listing={listing}
+                  onPrice={() => setPricing(listing)}
+                  onDelete={() => setDeleting(listing)}
+                />
               ))}
             </ul>
             <Pagination
@@ -121,6 +128,13 @@ export default function ExploreStats() {
           </>
         )}
       </section>
+      <FinalPriceDialog
+        listing={pricing}
+        onDone={(message) => {
+          setPricing(null);
+          if (message) setChanges((n) => n + 1);
+        }}
+      />
       <DeleteDialog
         listing={deleting}
         onDone={(message) => {
@@ -132,7 +146,7 @@ export default function ExploreStats() {
   );
 }
 
-function HistoryRow({ listing, onDelete }) {
+function HistoryRow({ listing, onPrice, onDelete }) {
   const cover = coverOf(listing);
   return (
     <li className="history-row">
@@ -150,24 +164,35 @@ function HistoryRow({ listing, onDelete }) {
         <span className="history-genres muted">{listing.genre_names.map(genreLabel).join(", ")}</span>
       </div>
       {listing.status === "HIDDEN" ? (
-        <div className="history-removed">
-          <span className="tag tag-closed">{t("Removed by a moderator")}</span>
-          <button
-            type="button"
-            className="btn btn-small btn-danger origin-fill fill-red"
-            onPointerEnter={fillFrom}
-            onPointerDown={fillFrom}
-            onClick={onDelete}
-          >
-            {t("Delete")}
-          </button>
-        </div>
+        <span className="tag tag-closed history-removed">{t("Removed by a moderator")}</span>
       ) : (
         <div className="history-deal">
           <strong>{formatPrice(listing.final_price)}</strong>
           <span className="muted">{formatDate(listing.closed_at)}</span>
         </div>
       )}
+      <div className="history-actions">
+        {listing.status !== "HIDDEN" && (
+          <button
+            type="button"
+            className="btn btn-small origin-fill fill-green"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+            onClick={onPrice}
+          >
+            {t("Edit price")}
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn btn-small btn-danger origin-fill fill-red"
+          onPointerEnter={fillFrom}
+          onPointerDown={fillFrom}
+          onClick={onDelete}
+        >
+          {t("Delete")}
+        </button>
+      </div>
     </li>
   );
 }

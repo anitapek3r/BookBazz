@@ -7,7 +7,7 @@ import DeleteDialog from "../components/DeleteDialog";
 import EmptyState from "../components/EmptyState";
 import BookCover, { coverOf } from "../components/BookCover";
 import Icon from "../components/Icon";
-import Modal from "../components/Modal";
+import FinalPriceDialog from "../components/FinalPriceDialog";
 import PixelTabs from "../components/PixelTabs";
 import Pagination from "../components/Pagination";
 import PictureEditor from "../components/PictureEditor";
@@ -162,6 +162,14 @@ export default function Profile() {
             options={LIBRARY_SORTS.map(([value, label]) => [value, t(label)])}
             onChange={(v) => set({ ordering: v })}
           />
+          <Link
+            to={`/profile/add?library=${library}${drafts ? "&draft=1" : ""}`}
+            className="btn btn-primary origin-fill"
+            onPointerEnter={fillFrom}
+            onPointerDown={fillFrom}
+          >
+            {drafts ? t("Add a book") : library === "SELL" ? t("Add a book to sell") : t("Add to wishlist")}
+          </Link>
           {library === "SELL" && (
             <Link
               to="/profile/shelf"
@@ -170,16 +178,6 @@ export default function Profile() {
               onPointerDown={fillFrom}
             >
               {t("Add a bookshelf")}
-            </Link>
-          )}
-          {!drafts && (
-            <Link
-              to={`/profile/add?library=${library}`}
-              className="btn btn-primary origin-fill"
-              onPointerEnter={fillFrom}
-              onPointerDown={fillFrom}
-            >
-              {library === "SELL" ? t("Add a book to sell") : t("Add to wishlist")}
             </Link>
           )}
         </div>
@@ -243,7 +241,7 @@ export default function Profile() {
         </>
       )}
 
-      <CloseDialog
+      <FinalPriceDialog
         listing={closing}
         onDone={(message) => {
           setClosing(null);
@@ -365,71 +363,5 @@ function MyBookRow({ listing, ordering, onClose, onReopen, onDelete }) {
         </button>
       </div>
     </li>
-  );
-}
-
-function CloseDialog({ listing, onDone }) {
-  const [price, setPrice] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (listing) {
-      setPrice(listing.price != null ? String(Number(listing.price)) : "");
-      setError("");
-    }
-  }, [listing]);
-  if (!listing) return <Modal open={false} onClose={() => onDone()} title="" />;
-  const selling = listing.library === "SELL";
-
-  async function submit(e) {
-    e.preventDefault();
-    if (price === "" || Number(price) < 0) return setError(t("Enter the final price (0 or more)."));
-    setBusy(true);
-    try {
-      await api.post(`/listings/${listing.id}/close/`, { final_price: price });
-      onDone(
-        t(selling ? N_("“{title}” marked as sold.") : N_("“{title}” marked as bought."), { title: listing.title }),
-      );
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Modal open onClose={() => onDone()} title={selling ? t("Mark as sold") : t("Mark as bought")}>
-      <form onSubmit={submit}>
-        <p dir="auto">
-          <strong>{listing.title}</strong>
-          {listing.is_bundle && ` ${t("(bundle of {count})", { count: listing.book_count })}`}
-        </p>
-        {error && <p className="form-error">{error}</p>}
-        <div className="field">
-          <label htmlFor="final-price">{selling ? t("Final selling price (₪)") : t("Price you paid (₪)")}</label>
-          <input
-            id="final-price"
-            type="number"
-            min="0"
-            step="0.5"
-            inputMode="decimal"
-            autoFocus
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-          />
-          <span className="hint">
-            {t("Counts towards your stats. You can reopen it later if the deal falls through.")}
-          </span>
-        </div>
-        <div className="form-actions">
-          <button type="button" className="btn btn-ghost" onClick={() => onDone()}>
-            {t("Cancel")}
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
-            {selling ? t("Mark as sold") : t("Mark as bought")}
-          </button>
-        </div>
-      </form>
-    </Modal>
   );
 }

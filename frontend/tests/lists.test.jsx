@@ -177,3 +177,57 @@ test("the profile's Show list has only what is for sale and what is sold", async
   await user.click(screen.getByRole("combobox", { name: "Show" }));
   expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["For sale", "Sold"]);
 });
+
+for (const [tab, status, money] of [
+  ["Sold", "SOLD", "money_earned"],
+  ["Bought", "BOUGHT", "money_spent"],
+]) {
+  test(`in My Stats the price of a ${tab.toLowerCase()} book can be corrected, and the book deleted`, async () => {
+    let books = [{ ...book(6, "Emma"), status, final_price: "20.00", closed_at: "2026-12-20T10:00:00Z" }];
+    const { user } = open("/profile/stats", <ExploreStats />, {
+      "GET /profile/insights/": () => [
+        200,
+        { genres_bought: [], money_earned: 0, money_spent: 0, [money]: books[0]?.final_price ?? 0 },
+      ],
+      "GET /listings/": ({ params }) => page(...(params.status === status ? books : [])),
+      "POST /listings/6/final-price/": ({ data }) => {
+        books = [{ ...books[0], final_price: JSON.parse(data).final_price }];
+        return [200, books[0]];
+      },
+      "DELETE /listings/6/": () => {
+        books = [];
+        return [204, ""];
+      },
+    });
+    await user.click(await screen.findByRole("tab", { name: new RegExp(`^${tab}`) }));
+    await user.click(await screen.findByRole("button", { name: "Edit price" }));
+    const box = screen.getByRole("spinbutton");
+    expect(box).toHaveValue(20); // the price it has now
+    await user.clear(box);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByText("Enter the final price (0 or more).")).toBeInTheDocument();
+    await user.type(box, "26.90");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getAllByText(/26\.90/)).toHaveLength(2)); // in the list and in the total
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByText("It also won't count in your stats anymore.")).toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: "Delete" }).at(-1));
+    expect(await screen.findByText(`Nothing ${tab.toLowerCase()} yet`)).toBeInTheDocument();
+  });
+}
+
+test("Add a book comes before Add a bookshelf, and in Drafts it opens the form for a draft", async () => {
+  const { user } = open("/profile?library=SELL", <Profile />, {
+    "GET /profile/stats/": [200, {}],
+    "GET /profile/cities/": [200, []],
+    "GET /listings/": page(book(1, "Emma")),
+  });
+  await screen.findByText("Emma");
+  const buttons = () =>
+    screen.getAllByRole("link", { name: /^Add / }).map((a) => [a.textContent, a.getAttribute("href")]);
+  const shelf = ["Add a bookshelf", "/profile/shelf"];
+  expect(buttons()).toEqual([["Add a book to sell", "/profile/add?library=SELL"], shelf]);
+  await user.click(screen.getByRole("tab", { name: /Drafts/ }));
+  await waitFor(() => expect(buttons()).toEqual([["Add a book", "/profile/add?library=SELL&draft=1"], shelf]));
+});

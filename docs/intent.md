@@ -39,4 +39,4 @@ in the list, even when it is common on other sites. Examples:
 | Buying through the site, price offers | Left out | Rule 1 |
 | Marking books as sold after an agreed trade | Left out | Rule 2: the meeting can still be cancelled |
 | Open Library covers for books for sale | Left out, used only for wishlists | Rule 5 |
-| Reading a whole shelf from one photo | Being tried, see the [roadmap](roadmap.md) | It could make it much easier to put books up |
+| Reading a whole shelf from one photo | Built, in the three turns of the [specification spiral](spiral/) | It puts many books up from one photo, and the seller still checks each one and adds its own photo |

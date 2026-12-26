@@ -27,17 +27,18 @@ committed before its code, then the code, the tests, and what we learned.
 
 What each turn taught us is in section 8 of its file.
 
-## Now: stage 7, accounts
+## Done: stage 7, accounts
 
 - [x] **Forgot password**: an email with a link that works once, for an hour.
 - [x] **Profile picture**: upload, change or remove it.
 - [x] **Settings**: name, gender, language, password, blocked users, deleting the account.
 
-## Last: stage 8, before handing in
+## Done: stage 8, before handing in
 
-- [ ] Check every point in the [definition of done](framing.md#4-definition-of-done) by hand on the live site
-- [ ] Check that a stranger can run the project from the README
-- [ ] Bring `README.md`, `CLAUDE.md` and the files in `docs/` up to date
+- [x] Check every point in the [definition of done](framing.md#4-definition-of-done): by hand on the live site with two
+  accounts, a sale and a full trade
+- [x] Check that a stranger can run the project from the README: a new clone, installed step by step, with all tests passing
+- [x] Bring `README.md`, `CLAUDE.md` and the files in `docs/` up to date
 
 ## Later, after the course
 

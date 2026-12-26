@@ -24,7 +24,7 @@ API: https://bookbazz-api.onrender.com/api/health/
 
 - **Libraries** — a Selling Library (photos, condition, price, optional details) and a wishlist (title, author,
   genres, language + a cover you pick from Open Library). Sort A–Z by title or author, mark books **Sold** / **Bought**
-  with the final price, undo it.
+  with the final price, correct it later or undo it.
 - **Forgot password** — an email with a link that works once, for an hour. A new password logs out every other device.
 - **Profile picture** — choose a photo, drag and zoom it in the circle; the mascot's face until then.
 - **Settings** — name, gender, language, password, blocked users, delete the account.
@@ -60,9 +60,9 @@ API: https://bookbazz-api.onrender.com/api/health/
 | Database | SQLite (development), PostgreSQL on Neon (production) |
 | Realtime chat | Django Channels + Daphne (WebSockets), Redis in production |
 | Hosting | Render (free): API web service, static React site, Key Value (Redis) — see [`render.yaml`](render.yaml) |
-| Frontend | React 19 + Vite, React Router, Axios; fonts bundled with `@fontsource` (Lilita One, Rubik) |
-| AI | OpenRouter (any cheap model with tools, images and JSON answers) or Google Gemini's free tier: tool-calling book agent, chat, cover reading |
-| Outside APIs (free) | Open Library (ISBN lookup, descriptions, wishlist covers) + Google Books, OpenStreetMap Nominatim (city search) |
+| Frontend | React 19 + Vite, React Router, Axios; fonts bundled with `@fontsource` (Frank Ruhl Libre, Rubik, Lora, Lilita One for the logo) |
+| AI | OpenRouter (any cheap model with tools, images and JSON answers) or Google Gemini's free tier: tool-calling book agent, chat, reading a cover or a whole shelf |
+| Outside APIs (free) | Open Library (ISBN lookup, wishlist covers) + Google Books, OpenStreetMap Nominatim (city search) |
 
 ## Project structure
 
@@ -161,12 +161,12 @@ demo readers have no real addresses, so try it with an account you sign up yours
 
 ```powershell
 cd backend
-pytest                 # 514 tests: auth, listings, market, stats, every TRADE step, chat, forgot password, profile picture, settings, block and report, limits against abuse, AI agent, both languages
+pytest                 # 527 tests: auth, listings, market, stats, every TRADE step, chat, forgot password, profile picture, settings, block and report, limits against abuse, AI agent, both languages
 ruff check .           # lint
 black .                # format
 
 cd ..\frontend
-npm test               # 112 tests: log in / sign up, profile menu, forgot password, profile picture, settings, add a book, trade, chat, block and report, photo of a shelf, drafts
+npm test               # 119 tests: log in / sign up, profile menu, forgot password, profile picture, settings, add a book, trade, chat, block and report, photo of a shelf, drafts
 npm run lint           # every text has a Hebrew translation (npm run i18n:check), then ESLint
 npm run format         # Prettier
 ```

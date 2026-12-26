@@ -30,7 +30,7 @@ test file are also checked automatically on every push.
 | # | Done means | How to check it | Automatic tests (in `backend/`) |
 |---|---|---|---|
 | 1 | A new user can sign up and log in with email and password. A wrong password is refused. | Create an account, log out, log in again | `users/tests/test_auth.py` |
-| 2 | A user can list a book with a title, author, condition, language, genre, price and 1 to 10 photos. A listing without a photo is refused. | Profile → Add Book | `books/tests/test_listings.py` |
+| 2 | A user can list a book with a title, author, condition, language, genre, price and 1 to 10 photos. A listing without a photo is refused. | Profile → Add a book to sell | `books/tests/test_listings.py` |
 | 3 | Another user can find that book by title or author. | Log in as someone else and search in the Market | `books/tests/test_market.py` |
 | 4 | The buyer can write to the seller about the book, and the seller gets the message. | Open the book → message the seller | `chat/tests/test_conversations.py` |
 | 5 | The seller can record a sale with the final price. The book leaves the Market and the seller's statistics change. | Profile → Sold | `books/tests/test_close_and_stats.py` |

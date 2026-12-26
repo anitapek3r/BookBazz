@@ -181,7 +181,8 @@ bookbazz/
 - Small **"Explore My Stats"** button under the name on my profile → `/profile/stats`. The profile header shows only
   the mascot + name; the stats bar moved to this page.
 - Stats bar, **"Genres you've bought"** chart (books per genre, bundle = N) and next to it the **agent panel**,
-  **history** tabs Bought / Sold / Removed (by a moderator) (final price + date, newest first, **10 per page**, numbered pages).
+  **history** tabs Bought / Sold / Removed (by a moderator) (final price + date, newest first, **10 per page**, numbered pages). Bought and Sold books have *Edit price* and *Delete*
+  (owner, 2026-12-26; `FinalPriceDialog.jsx`, the same window that marks a book Sold / Bought).
 - **Bazz, the AI book agent**: the waving mascot (`design/agent_mascot_wave.png`, "find me a book") sits in its own
   panel next to the genre chart; pressing it opens the chat in that same panel.
   Chat: *Something I'll like* (→ *which genres?* one or more, toggle chips + Next) / *Try a new genre* /
@@ -272,7 +273,8 @@ bookbazz/
   language, nothing else. **Private**: whatever shows books to others must ask for `ACTIVE` (`visible_to`). Close and reopen
   refuse a draft (reopen would put it up for sale with no photo or price). Books already owned start unchecked
   (`mark_owned`). Max 200 per account; `seed_demo` deletes the demo readers' drafts at every start. Profile → *Drafts*,
-  a tab next to Selling library and Wishlist (address `?library=SELL&show=DRAFT`).
+  a tab next to Selling library and Wishlist (address `?library=SELL&show=DRAFT`). *Add a book* there opens the usual form with
+  *Save draft* (`/profile/add?library=SELL&draft=1`; single books only) (owner, 2026-12-26).
 - **Finishing a draft** (turn 3, `docs/spiral/turn-3.md`, R27–R39; `pages/ListingForm.jsx`, `lib/drafts.js`): *Edit* opens the
   usual form with Cancel / Skip / Save draft / Publish. A save needs only a title; `drafts.publish` checks everything a book for
   sale needs, all or nothing, sets `created_at` to now and creates the alerts. Condition, price and genre are never filled in
@@ -449,8 +451,9 @@ GET    /api/listings/{id}/
 PATCH  /api/listings/{id}/
 DELETE /api/listings/{id}/
 POST   /api/listings/{id}/close/                 {final_price} -> SOLD (SELL) or BOUGHT (BUY)
+POST   /api/listings/{id}/final-price/           {final_price} corrects a SOLD / BOUGHT book; closed_at stays
 POST   /api/listings/{id}/reopen/                undo Sold/Bought -> ACTIVE (final_price cleared)
-POST   /api/listings/drafts/                     {books: [{title, author, language}]} (1-40, all or none) -> 201 {created}
+POST   /api/listings/drafts/                     {books: [{title, author, language}]} (1-40, all or none) -> 201 {created, ids}
 POST   /api/listings/{id}/publish/               a draft (+ last changes) -> ACTIVE; 400 per missing field, nothing saved
 GET    /api/isbn/{isbn}/                         Open Library lookup -> {isbn, title, author, authors, genre_ids,
                                                  genre_names, subjects, cover_url, publish_date, number_of_pages}
@@ -923,6 +926,10 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 22** — **Ten security and bug fixes** (4.11): `config/photos.py`, `config/visitors.py`, `users/logins.py`. The tests use a quick
   password hasher (`conftest.py`): 43 seconds instead of 10 minutes in parallel. 514 tests + 107 frontend.
 - [x] **Step 23** — **Icons in the top bar and the profile menu** (section 9): `ProfileMenu.jsx`, `tests/profile-menu.test.jsx`. 514 tests + 112 frontend.
+- [x] **Step 24** — **Before handing in**: the definition of done checked on the live site with two accounts (2026-12-26), a new clone
+  run from the README, the documents brought up to date.
+- [x] **Step 25** — **Correct or delete a sold / bought book** in My Stats (4.5), Add a book before Add a bookshelf, Add a book in
+  Drafts (4.7). 527 tests + 119 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

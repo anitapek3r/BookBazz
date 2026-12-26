@@ -1,5 +1,5 @@
 BOOKBAZZ — Secondhand Book Buying, Selling, and Trading Platform
-(Last updated: 25 December 2026. The first version of this document is in the first commit.)
+(Last updated: 26 December 2026. The first version of this document is in the first commit.)
 ================================================================================
 MAIN PAGES
 
@@ -66,7 +66,7 @@ MAIN PAGES
 - Add a Bookshelf (books for sale): the user uploads one photo of a shelf or a pile of books, and the AI lists the titles
   and authors it can read on the spines. The user corrects the list, removes or adds books, and saves up to 40 as drafts.
 
-- Drafts: unfinished books that only their owner sees. The user opens a draft, adds the missing details and photos and
+- Drafts: unfinished books that only their owner sees. They come from the photo of a shelf, or from "Add a book" in Drafts. The user opens a draft, adds the missing details and photos and
   presses Publish; then the next draft opens. A book can be published only when it has everything a book for sale needs.
 
 - Profile Picture: the user can upload, change or remove a picture, and drag and zoom it in a circle before saving.
@@ -156,6 +156,7 @@ MAIN PAGES
 
 - History: the list of every book the user bought and sold, with the final price and the date (newest first),
   10 books per page with arrows for the previous and next page. A third list shows books that a moderator removed.
+  The user can correct the final price of a sold or bought book here, or delete the book; the statistics follow.
 
 - AI Book Agent ("Bazz"): the waving mascot ("find me a book") sits in a panel next to the genre graph and opens a chat.
   On the other pages (except Messages) a little Bazz stands in the bottom corner; clicking him opens the same chat.

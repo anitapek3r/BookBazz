@@ -8,6 +8,7 @@ import Icon from "./Icon";
 import ProfileMenu from "./ProfileMenu";
 import Wordmark from "./Wordmark";
 import { translate as t } from "../i18n";
+import IntroAfterLogin from "../intro/IntroAfterLogin";
 import { fillFrom } from "../lib/originFill";
 
 const fill = { className: "origin-fill", onPointerEnter: fillFrom, onPointerDown: fillFrom };
@@ -51,6 +52,7 @@ export default function Layout() {
       {!inChat && <Footer />}
       <BazzPet />
       <GenderQuestion />
+      <IntroAfterLogin />
     </div>
   );
 }

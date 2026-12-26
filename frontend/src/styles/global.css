@@ -202,6 +202,13 @@ a {
   border-color: var(--orange);
   color: var(--green);
 }
+/* "How it works": the play icon is filled in */
+.about .intro-btn {
+  margin-top: 1.25rem;
+}
+.intro-btn path {
+  fill: currentColor;
+}
 .btn-primary:hover,
 .btn-green:hover {
   background: var(--green-mid);

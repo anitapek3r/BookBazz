@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
+import IntroButton from "../intro/IntroButton";
 import GenderChoice from "../components/GenderChoice";
 import { useAuth } from "../auth/AuthContext";
 import Bookshelf from "../components/Bookshelf";
@@ -97,6 +98,7 @@ export default function Landing() {
               <strong>{t("Trade")}</strong> {t("books with other users.")}
             </li>
           </ul>
+          <IntroButton />
         </div>
         <Bookshelf />
       </section>

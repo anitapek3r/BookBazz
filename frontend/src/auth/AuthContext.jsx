@@ -6,6 +6,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUserState] = useState(null);
+  const [justLoggedIn, setJustLoggedIn] = useState(false); // shows the film about the site (IntroAfterLogin)
   const [checking, setChecking] = useState(Boolean(tokens.refresh));
 
   // Every change of the user also tells the translations their gender (Hebrew "you" forms), before the re-render.
@@ -16,6 +17,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     tokens.clear();
+    setJustLoggedIn(false);
     setUser(null);
   }, [setUser]);
 
@@ -29,33 +31,39 @@ export function AuthProvider({ children }) {
       .finally(() => setChecking(false));
   }, [logout, setUser]);
 
+  /** The answer to a login: keep its tokens. Not on a refresh, when the reader is still logged in. */
+  const enter = useCallback(
+    (data) => {
+      tokens.save(data);
+      setJustLoggedIn(true);
+      setUser(data.user);
+      return data.user;
+    },
+    [setUser],
+  );
+  const welcomed = useCallback(() => setJustLoggedIn(false), []);
+
   const login = useCallback(
     async (email, password) => {
       const res = await api.post("/auth/login/", { email, password });
-      tokens.save(res.data);
-      setUser(res.data.user);
-      return res.data.user;
+      return enter(res.data);
     },
-    [setUser],
+    [enter],
   );
 
   const register = useCallback(
     async (display_name, email, password, gender) => {
       const res = await api.post("/auth/register/", { display_name, email, password, gender });
-      tokens.save(res.data);
-      setUser(res.data.user);
-      return res.data.user;
+      return enter(res.data);
     },
-    [setUser],
+    [enter],
   );
 
   /** "Try the demo": log in as the demo reader (the server knows which account; no password in this code). */
   const loginDemo = useCallback(async () => {
     const res = await api.post("/auth/demo/");
-    tokens.save(res.data);
-    setUser(res.data.user);
-    return res.data.user;
-  }, [setUser]);
+    return enter(res.data);
+  }, [enter]);
 
   /** Save changes to my account (PATCH /auth/me/), e.g. { gender: "F" }. */
   const updateUser = useCallback(
@@ -100,6 +108,8 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       checking,
+      justLoggedIn,
+      welcomed,
       login,
       loginDemo,
       register,
@@ -109,7 +119,20 @@ export function AuthProvider({ children }) {
       deleteAccount,
       logout,
     }),
-    [user, checking, login, loginDemo, register, updateUser, savePicture, changePassword, deleteAccount, logout],
+    [
+      user,
+      checking,
+      justLoggedIn,
+      welcomed,
+      login,
+      loginDemo,
+      register,
+      updateUser,
+      savePicture,
+      changePassword,
+      deleteAccount,
+      logout,
+    ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

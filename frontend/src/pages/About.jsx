@@ -1,3 +1,4 @@
+import IntroButton from "../intro/IntroButton";
 import WavingMascot from "../components/WavingMascot";
 import "../styles/about.css";
 import { translate as t, N_ } from "../i18n";
@@ -50,6 +51,7 @@ export default function About() {
             </li>
           ))}
         </ul>
+        <IntroButton />
       </section>
 
       <section>

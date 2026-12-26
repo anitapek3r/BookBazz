@@ -73,6 +73,7 @@ Bazz (the little mascot in the corner of the pages, also on Explore My Stats; cl
 for you ("Something I'll like", "Try a new genre", "Random books"), finds a book you describe in the chat box, and
 answers questions about the site, with AI.
 Try the demo: the login page has a button to look around as a demo reader, no sign-up.
+A short film shows how the site works. It opens after the first login, and later with "How it works" on the login page and on the About page.
 Account: sign up with email and password; you choose male or female (only so the Hebrew texts address you right).
 Forgot the password: press "Forgot your password?" on the login page. An email with a link to choose a new one arrives
 (look in the spam folder too); the link works once, for an hour.
@@ -99,7 +100,7 @@ Add a missing book = "הוספת ספר חסר", Save as drafts = "שמירה כ
 Publish = "פרסום", Skip = "דילוג", Save draft = "שמירת הטיוטה",
 Background = "רקע",
 Delete chat = "מחיקת הצ׳אט", Near a city = "ליד עיר", Something I'll like = "משהו שאוהב",
-Try a new genre = "לנסות ז׳אנר חדש", Random books = "ספרים אקראיים", Try the demo = "לנסות את ההדגמה", More = "עוד",
+Try a new genre = "לנסות ז׳אנר חדש", Random books = "ספרים אקראיים", Try the demo = "לנסות את ההדגמה", How it works = "איך זה עובד", More = "עוד",
 Report = "דיווח", Block = "חסימה", Unblock = "ביטול חסימה", Blocked users = "משתמשים חסומים",
 Settings = הגדרות, Change password = "שינוי סיסמה", Delete my account = "מחיקת החשבון שלי", Bazz = באז."""
 

@@ -272,3 +272,19 @@ test("the usual Add a book form has no Save draft", async () => {
   await openNew({}, "/profile/add?library=SELL");
   expect(screen.queryByRole("button", { name: "Save draft" })).not.toBeInTheDocument();
 });
+
+test("a book a moderator removed can't be edited, and the page says why", async () => {
+  fakeServer({
+    "GET /genres/": [200, []],
+    "GET /listings/5/": [200, draft(5, "Dune", { ...READY, status: "HIDDEN" })],
+  });
+  const router = createMemoryRouter([{ path: "/listings/:id/edit", element: <ListingForm /> }], {
+    initialEntries: ["/listings/5/edit"],
+  });
+  render(
+    <I18nProvider>
+      <RouterProvider router={router} />
+    </I18nProvider>,
+  );
+  expect(await screen.findByText("A moderator removed this book. You can only delete it.")).toBeInTheDocument();
+});

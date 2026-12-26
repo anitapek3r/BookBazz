@@ -530,7 +530,9 @@ function BookForm({ id }) {
         <p>
           {form.status === "SOLD"
             ? t("It's marked as sold. Reopen it from your profile to edit it.")
-            : t("It's marked as bought. Reopen it from your profile to edit it.")}
+            : form.status === "HIDDEN"
+              ? t("A moderator removed this book. You can only delete it.")
+              : t("It's marked as bought. Reopen it from your profile to edit it.")}
         </p>
         <Link to="/profile" className="btn">
           {t("Back to your profile")}

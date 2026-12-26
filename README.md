@@ -13,7 +13,7 @@ book, a chat that finds books **described in plain words**, and **pickup cities*
 "near a city" Market filter.
 
 > 3rd-year Computer Science project.
-> Full feature spec: [`docs/BookBazzInfo.txt`](docs/BookBazzInfo.txt)
+> Full feature spec: [`docs/spec.md`](docs/spec.md)
 
 **Live site:** **https://bookbazz.onrender.com** — press **Try the demo** on the login page (no sign-up), or log in
 with a demo account below (password `bookbazz-demo`). The free server sleeps when nobody uses it, so the first visit
@@ -24,7 +24,7 @@ API: https://bookbazz-api.onrender.com/api/health/
 
 - **Libraries** — a Selling Library (photos, condition, price, optional details) and a wishlist (title, author,
   genres, language + a cover you pick from Open Library). Sort A–Z by title or author, mark books **Sold** / **Bought**
-  with the final price, correct it later or undo it.
+  with the final price or as traded, correct it later or undo it.
 - **Forgot password** — an email with a link that works once, for an hour. A new password logs out every other device.
 - **Profile picture** — choose a photo, drag and zoom it in the circle; the mascot's face until then.
 - **Settings** — name, gender, language, password, blocked users, delete the account.
@@ -69,7 +69,7 @@ API: https://bookbazz-api.onrender.com/api/health/
 ```
 backend/    Django project (config/) and apps (users/, books/, chat/, ai/, safety/)
 frontend/   React app
-docs/       Intent, framing, architecture, roadmap, the specification spiral, full spec and API reference
+docs/       Intent, framing, specification, architecture, decisions, roadmap, the specification spiral and API reference
 .github/    CI workflow (tests + lint on every push)
 design/     Logo and font references
 ```
@@ -81,9 +81,10 @@ design/     Logo and font references
 | [`docs/architecture.md`](docs/architecture.md) | How the parts fit together, and why |
 | [`docs/roadmap.md`](docs/roadmap.md) | What is done, what is next |
 | [`docs/spiral/`](docs/spiral/) | The specification spiral, one file per turn |
-| [`docs/BookBazzInfo.txt`](docs/BookBazzInfo.txt) | The full feature specification |
+| [`docs/spec.md`](docs/spec.md) | The full feature specification |
 | [`docs/api.md`](docs/api.md) | Every endpoint |
-| [`CLAUDE.md`](CLAUDE.md) | The AI agent's context file, with the decisions log |
+| [`CLAUDE.md`](CLAUDE.md) | The AI agent's context file: the stack, the rules, the data model |
+| [`docs/decisions.md`](docs/decisions.md) | What was decided, when and why |
 
 ## Demo accounts
 
@@ -161,12 +162,12 @@ demo readers have no real addresses, so try it with an account you sign up yours
 
 ```powershell
 cd backend
-pytest                 # 527 tests: auth, listings, market, stats, every TRADE step, chat, forgot password, profile picture, settings, block and report, limits against abuse, AI agent, both languages
+pytest                 # 532 tests: auth, listings, market, stats, every TRADE step, chat, forgot password, profile picture, settings, block and report, limits against abuse, AI agent, both languages
 ruff check .           # lint
 black .                # format
 
 cd ..\frontend
-npm test               # 119 tests: log in / sign up, profile menu, forgot password, profile picture, settings, add a book, trade, chat, block and report, photo of a shelf, drafts
+npm test               # 120 tests: log in / sign up, profile menu, forgot password, profile picture, settings, add a book, trade, chat, block and report, photo of a shelf, drafts
 npm run lint           # every text has a Hebrew translation (npm run i18n:check), then ESLint
 npm run format         # Prettier
 ```
@@ -275,7 +276,7 @@ BookBazz was built with an AI coding agent (Claude Code), and this section says 
 
 **What I did**
 - Chose the idea, who the site is for, what it does and what is out of scope ([`docs/framing.md`](docs/framing.md),
-  [`docs/BookBazzInfo.txt`](docs/BookBazzInfo.txt)).
+  [`docs/spec.md`](docs/spec.md)).
 - Provided the mascot and logo drawings and the photos of the 62 demo books.
 - Decided how it should look and work: I tried the changes on the site, and asked to fix, change or remove what I
   didn't like. For example, sales stay between users with no checkout, and only the AI answers in Bazz's chat.
@@ -283,10 +284,12 @@ BookBazz was built with an AI coding agent (Claude Code), and this section says 
 
 **What the agent did**
 - Wrote most of the code, the tests and the documentation from my requests, and suggested technical solutions.
+- Design skills for Claude Code and examples from 21st.dev were used as ideas for the look.
 
 **How the work is kept under control**
-- [`CLAUDE.md`](CLAUDE.md) is the agent's context file: the stack, the rules, the data model and a log of decisions with
-  dates. It has been in the repository since the first commit and is updated with the project.
+- [`CLAUDE.md`](CLAUDE.md) is the agent's context file: the stack, the rules and the data model. The decisions, with
+  dates and reasons, are in [`docs/decisions.md`](docs/decisions.md). The context file has been in the repository since
+  the first commit and is updated with the project.
 - Automatic checks run on every push, and the live site updates only after they pass.
 - The frontend tests were tried against 9 bugs put in on purpose, and caught all 9.
 - AI makes mistakes. For example, on the live site Bazz once mixed up who chooses the book in a trade. His instructions

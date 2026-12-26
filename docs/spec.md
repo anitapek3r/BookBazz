@@ -1,7 +1,13 @@
-BOOKBAZZ — Secondhand Book Buying, Selling, and Trading Platform
-(Last updated: 26 December 2026. The first version of this document is in the first commit.)
-================================================================================
-MAIN PAGES
+# BookBazz: specification
+
+What the site does, page by page: a platform for buying, selling and trading secondhand books.
+
+Last updated: 26 December 2026. The first version is in the repository's first commit (as `BookBazzInfo.txt`, this file's
+name until then). Why the site exists is in [`intent.md`](intent.md), the definition of done in [`framing.md`](framing.md).
+The shelf feature has its own specifications, written before the code: turns [1](spiral/turn-1.md), [2](spiral/turn-2.md)
+and [3](spiral/turn-3.md).
+
+## Main pages
 
 1. Login / Sign Up
 
@@ -12,9 +18,9 @@ MAIN PAGES
 4. Messages
 
 5. Explore My Stats (opened from the Profile page)
-================================================================================
-1. LOGIN / SIGN UP PAGE
-================================================================================
+
+## 1. Login / Sign up
+
 - Serves as the landing page when entering the website.
 
 - Displays the BookBazz logo alongside a brief introductory paragraph explaining the platform.
@@ -24,27 +30,27 @@ MAIN PAGES
 - "Forgot your password?" sends an email with a link to choose a new password. The link works once, for an hour, and
   the new password logs the user out on every device.
 
-- "Try the demo" logs in as a demo reader without signing up (see "Try the demo" at the end).
-================================================================================
-2. PROFILE PAGE
-================================================================================
+- "Try the demo" logs in as a demo reader without signing up (see "Try the demo" below).
+
+## 2. Profile
+
 - Dual Libraries: Divided into two distinct sections: a Selling Library and a Buying Library (wishlist).
 
 - Add Book Feature: Users select which library to upload a listing to and provide the following required fields:
 
-  * Book Title
+  - Book Title
 
-  * Author Name
+  - Author Name
 
-  * Condition
+  - Condition
 
-  * Language
+  - Language
 
-  * Genre(s)
+  - Genre(s)
 
-  * Price
+  - Price
 
-  * Photos (minimum of 1 photo, up to 10 photos). On the listing page several photos are shown as a slideshow
+  - Photos (minimum of 1 photo, up to 10 photos). On the listing page several photos are shown as a slideshow
     with small back / forward arrows (also keyboard arrows and swiping on a phone) and thumbnails.
     On each photo of a book for sale: "Set as cover", "Rotate" and "Background" (cuts the book out and puts it on white,
     wood, marble, linen or stone; this runs in the user's browser).
@@ -54,7 +60,7 @@ MAIN PAGES
   (or title + author), the site shows covers from the Open Library Covers API and the user chooses one (or uploads their
   own picture). The Open Library covers are used only for the wishlist.
 
-  * Details Text Box: An optional description field for additional notes about the listing.
+  - Details Text Box: An optional description field for additional notes about the listing.
 
 - ISBN Barcode Scanner (books for sale): An option to scan a book's barcode using a device camera, upload a photo of the
   barcode, or type the number, to automatically populate the title, author and genres.
@@ -66,8 +72,8 @@ MAIN PAGES
 - Add a Bookshelf (books for sale): the user uploads one photo of a shelf or a pile of books, and the AI lists the titles
   and authors it can read on the spines. The user corrects the list, removes or adds books, and saves up to 40 as drafts.
 
-- Drafts: unfinished books that only their owner sees. They come from the photo of a shelf, or from "Add a book" in Drafts. The user opens a draft, adds the missing details and photos and
-  presses Publish; then the next draft opens. A book can be published only when it has everything a book for sale needs.
+- Drafts: unfinished books that only their owner sees. They come from the photo of a shelf, or from "Add a
+  book" in Drafts. The user opens a draft, adds the missing details and photos and presses Publish; then the next draft opens. A book can be published only when it has everything a book for sale needs.
 
 - Profile Picture: the user can upload, change or remove a picture, and drag and zoom it in a circle before saving.
   Without a picture the site shows the mascot's face.
@@ -83,19 +89,19 @@ MAIN PAGES
 
 - Library Management & Sorting: Users can open either their full Selling or Buying Library and sort listings alphabetically (A–Z) by Book Title or Author Name, as well as delete existing listings.
 
-- Transaction Tracking & User Statistics: Users can mark specific books as Sold or Bought and record the final transaction price. The profile dashboard automatically calculates and displays personal analytics, including:
+- Transaction Tracking & User Statistics: Users can mark specific books as Sold or Bought and record the final transaction price. A book that was traded for another one is marked "Traded" instead: it counts as a book, but not as money. The profile dashboard automatically calculates and displays personal analytics, including:
 
-  * Total money spent and total money earned
+  - Total money spent and total money earned
 
-  * Total number of books bought and sold
+  - Total number of books bought and sold
 
-  * Top favorite genre
+  - Top favorite genre
 
   These numbers are shown on the Explore My Stats page (section 5). Under the user's name on the profile there is
   a small "Explore My Stats" button, and next to it "Settings".
-================================================================================
-3. BOOK MARKET
-================================================================================
+
+## 3. Book Market
+
 - Displays all active books and bundles listed for sale across the platform, paginated at 28 listings per page.
 
 - Search: Users can search listings by Book Title, Series Title, or Author Name.
@@ -105,24 +111,24 @@ MAIN PAGES
 
 - Filtering & Sorting:
 
-  * Language: English, Hebrew, Russian, and Other
+  - Language: English, Hebrew, Russian, and Other
 
-  * Genre
+  - Genre
 
-  * Condition
+  - Condition
 
-  * Price Sort: Low to High, and High to Low
-  
-  * bundles
+  - Price Sort: Low to High, and High to Low
 
-  * Previous / Next page arrows under the results (28 listings per page), with the page numbers between them
+  - Bundles: only bundles, or no bundles
+
+  - Previous / Next page arrows under the results (28 listings per page), with the page numbers between them
     (1 2 3 4 5 … 10 — the numbers follow the page you're on, so you can jump to any page)
 
-  * Near a city: pick a city (OpenStreetMap search) and a distance (10, 25, 50 or 100 km) to see only books
+  - Near a city: pick a city (OpenStreetMap search) and a distance (10, 25, 50 or 100 km) to see only books
     from sellers with a pickup city that close
-================================================================================
-4. MESSAGES
-================================================================================
+
+## 4. Messages
+
 - Chat Overview: Displays all active conversations, with an option to delete any chat thread.
 
 - Media Sharing: Users can upload existing photos or take new photos directly within a chat.
@@ -133,9 +139,9 @@ MAIN PAGES
 
   2. The recipient can respond by clicking Yes or No:
 
-     * If No: An automated message is posted in the chat stating that the user declined the trade request.
+     - If No: An automated message is posted in the chat stating that the user declined the trade request.
 
-     * If Yes: The system automatically cross-references the Buyer's Selling Library against the Seller's Buying Library and posts all matching books directly into the chat. A match needs the same title and author, in one of the languages the seller wants. A wished book inside one of the buyer's bundles also matches, and then the whole bundle is offered.
+     - If Yes: The system automatically cross-references the Buyer's Selling Library against the Seller's Buying Library and posts all matching books directly into the chat. A match needs the same title and author, in one of the languages the seller wants. A wished book inside one of the buyer's bundles also matches, and then the whole bundle is offered.
 
   3. The seller selects a desired book from the matched list, which sends a final confirmation prompt to the buyer.
 
@@ -145,9 +151,9 @@ MAIN PAGES
 
 - Sales are between users: the buyer writes to the seller, they agree in the chat, and the seller marks the book as Sold.
   The site has no checkout, payments or shipping.
-================================================================================
-5. EXPLORE MY STATS
-================================================================================
+
+## 5. Explore My Stats
+
 - Opened with the small "Explore My Stats" button under the user's name on the Profile page.
 
 - Stats bar: total money earned and spent, number of books sold and bought, top favorite genre.
@@ -156,6 +162,7 @@ MAIN PAGES
 
 - History: the list of every book the user bought and sold, with the final price and the date (newest first),
   10 books per page with arrows for the previous and next page. A third list shows books that a moderator removed.
+  A book that was traded shows "Traded" instead of a price.
   The user can correct the final price of a sold or bought book here, or delete the book; the statistics follow.
 
 - AI Book Agent ("Bazz"): the waving mascot ("find me a book") sits in a panel next to the genre graph and opens a chat.
@@ -186,7 +193,8 @@ MAIN PAGES
   5. Only the AI answers (through OpenRouter). If it isn't available, Bazz says he can't answer right now. "Random books"
      and the rest of the site work without it.
 
-Wishlist alerts (added)
+## Wishlist alerts (added later)
+
 - A bell in the top bar shows how many new alerts I have. An alert means: a book from my wishlist (Buying Library)
   is now for sale in the Book Market by another user. It also finds a wished book that is inside a bundle for sale,
   and a wished series that is for sale as a bundle. The title, the author and the language must match; capitals,
@@ -197,19 +205,22 @@ Wishlist alerts (added)
 - I can delete an alert (✕) or all of them ("Clear all"). A deleted alert doesn't come back for the same book,
   but if the book is sold and listed again later, that is a new alert.
 
-Block and report (added)
+## Block and report (added later)
+
 - A user can block another reader, from the chat or from the reader's page. Then neither can write to the other or trade,
   neither sees the other's books, and an open trade between them is cancelled. The other reader isn't told.
 - A user can report a reader, a book or a message. The site's moderators see the reports in the admin panel and can
   hide the book, suspend the account or dismiss the report.
 
-Try the demo (added)
+## Try the demo (added later)
+
 - The login page has a "Try the demo" button: it logs in as a demo reader (with books, chats and trades) without
   signing up. A real site can turn it off (DEMO_LOGIN_EMAIL="").
 - The free server sleeps after 15 minutes without visitors; while it wakes up (up to a minute) the site shows
   "Waking up the server…" instead of looking broken.
 
-Site language (added)
+## Site language (added later)
+
 - The whole site can be used in English or in Hebrew. The menu under the person icon in the top bar (or the
   globe on the login page) switches between them; the choice is remembered in the browser. In Hebrew the layout is right-to-left.
 - Everything the site writes is translated: buttons, labels, genres, dates, error messages, the answers of Bazz and

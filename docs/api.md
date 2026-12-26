@@ -60,8 +60,8 @@ In development the base URL is `http://127.0.0.1:8000`.
 | DELETE | `/api/listings/<id>/photos/<photo_id>/` | Owner | Remove a photo (min 1 must stay) |
 | POST | `/api/listings/<id>/photos/<photo_id>/cover/` | Owner | Make it the cover → all photos in their new order |
 | POST | `/api/listings/<id>/photos/<photo_id>/rotate/` | Owner | Turn it a quarter to the right → the photo (new `image` address) |
-| POST | `/api/listings/<id>/close/` | Owner | `{final_price}` → marks **Sold** (Selling) or **Bought** (Buying) |
-| POST | `/api/listings/<id>/final-price/` | Owner | `{final_price}` → corrects the price of a sold / bought book; its date stays. 400 if it is neither |
+| POST | `/api/listings/<id>/close/` | Owner | `{final_price}`, or `{traded: true}` for a book given for another one (its price is 0) → marks **Sold** (Selling) or **Bought** (Buying) |
+| POST | `/api/listings/<id>/final-price/` | Owner | `{final_price}` or `{traded: true}` → corrects the price of a sold / bought book; its date stays. 400 if it is neither |
 | POST | `/api/listings/<id>/reopen/` | Owner | Undo Sold/Bought (deal fell through) |
 | GET | `/api/profile/stats/` | Bearer | Money earned/spent, books sold/bought, top genre, and how many books I have for sale, on the wishlist, as drafts and removed by a moderator |
 | GET | `/api/profile/insights/` | Bearer | Explore My Stats: the stats + `genres_bought` |

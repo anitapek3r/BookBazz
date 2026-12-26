@@ -12,7 +12,7 @@ What is done, what is being worked on and what comes next, in stages. The projec
 | 4. The look | The bookshop design, wishlist books in several languages, 62 real demo books, photo backgrounds |
 | 5. More AI and safety | Read the cover, Bazz as a chat, frontend tests, the live site updates only after the tests pass, block and report |
 
-The details and the reasons are in the decisions log in [`CLAUDE.md`](../CLAUDE.md).
+The details and the reasons are in [`decisions.md`](decisions.md).
 
 ## Done: stage 6, the specification spiral
 

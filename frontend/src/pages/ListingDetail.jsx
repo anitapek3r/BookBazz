@@ -200,9 +200,11 @@ export default function ListingDetail() {
                     ? t("Removed by a moderator")
                     : listing.status === "DRAFT"
                       ? t("Draft: only you can see it")
-                      : listing.status === "SOLD"
-                        ? t("Sold for {price}", { price: formatPrice(listing.final_price) })
-                        : t("Bought for {price}", { price: formatPrice(listing.final_price) })}
+                      : listing.traded
+                        ? t("Traded")
+                        : listing.status === "SOLD"
+                          ? t("Sold for {price}", { price: formatPrice(listing.final_price) })
+                          : t("Bought for {price}", { price: formatPrice(listing.final_price) })}
                 </p>
               )}
               <Link to={`/profile?library=${listing.library}`} className="btn btn-ghost">

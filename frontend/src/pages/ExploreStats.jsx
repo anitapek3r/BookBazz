@@ -167,7 +167,7 @@ function HistoryRow({ listing, onPrice, onDelete }) {
         <span className="tag tag-closed history-removed">{t("Removed by a moderator")}</span>
       ) : (
         <div className="history-deal">
-          <strong>{formatPrice(listing.final_price)}</strong>
+          <strong>{listing.traded ? t("Traded") : formatPrice(listing.final_price)}</strong>
           <span className="muted">{formatDate(listing.closed_at)}</span>
         </div>
       )}

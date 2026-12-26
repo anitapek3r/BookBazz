@@ -300,10 +300,17 @@ function MyBookRow({ listing, ordering, onClose, onReopen, onDelete }) {
             ))}
           {(listing.status === "SOLD" || listing.status === "BOUGHT") && (
             <span className="tag tag-closed">
-              {t(listing.status === "SOLD" ? N_("Sold for {price} on {date}") : N_("Bought for {price} on {date}"), {
-                price: formatPrice(listing.final_price),
-                date: formatDate(listing.closed_at),
-              })}
+              {t(
+                listing.traded
+                  ? N_("Traded on {date}")
+                  : listing.status === "SOLD"
+                    ? N_("Sold for {price} on {date}")
+                    : N_("Bought for {price} on {date}"),
+                {
+                  price: formatPrice(listing.final_price),
+                  date: formatDate(listing.closed_at),
+                },
+              )}
             </span>
           )}
         </span>

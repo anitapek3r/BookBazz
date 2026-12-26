@@ -1,6 +1,6 @@
 // Lists with filters and pages: the Market's search box and filters (pages/Market.jsx), my libraries (pages/Profile.jsx),
 // my history (pages/ExploreStats.jsx).
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { expect, test, vi } from "vitest";
@@ -23,6 +23,7 @@ const book = (id, title) => ({
   condition: "GOOD",
   language: "EN",
   price: "20.00",
+  traded: false,
   genre_names: [],
   photos: [],
   translations: [],
@@ -230,4 +231,42 @@ test("Add a book comes before Add a bookshelf, and in Drafts it opens the form f
   expect(buttons()).toEqual([["Add a book to sell", "/profile/add?library=SELL"], shelf]);
   await user.click(screen.getByRole("tab", { name: /Drafts/ }));
   await waitFor(() => expect(buttons()).toEqual([["Add a book", "/profile/add?library=SELL&draft=1"], shelf]));
+});
+
+test("a sold book can be marked as traded: no price is asked, and it can be corrected later", async () => {
+  let mine = book(1, "Emma");
+  const answers = {
+    "GET /profile/stats/": [200, {}],
+    "GET /profile/insights/": [200, { genres_bought: [] }],
+    "GET /profile/cities/": [200, []],
+    "GET /listings/": ({ params }) => page(...(params.status === mine.status ? [mine] : [])),
+    "POST /listings/1/close/": ({ data }) => {
+      sentToServer.push(JSON.parse(data));
+      mine = { ...mine, status: "SOLD", traded: true, final_price: "0.00", closed_at: "2026-12-26T10:00:00Z" };
+      return [200, mine];
+    },
+    "POST /listings/1/final-price/": ({ data }) => {
+      sentToServer.push(JSON.parse(data));
+      mine = { ...mine, traded: false, final_price: "30.00" };
+      return [200, mine];
+    },
+  };
+  const sentToServer = [];
+  const { user } = open("/profile?library=SELL", <Profile />, answers);
+  await user.click(await screen.findByRole("button", { name: "Sold" }));
+  await user.click(screen.getByRole("checkbox", { name: "I traded this book for another one" }));
+  expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Mark as traded" }));
+  expect(await screen.findByText("“Emma” marked as traded.")).toBeInTheDocument();
+  cleanup();
+
+  const stats = open("/profile/stats?history=SOLD", <ExploreStats />, answers);
+  expect(await screen.findByText("Traded")).toBeInTheDocument();
+  expect(screen.queryByText("₪0")).not.toBeInTheDocument();
+  await stats.user.click(screen.getByRole("button", { name: "Edit price" }));
+  await stats.user.click(screen.getByRole("checkbox")); // it was sold for money after all
+  await stats.user.type(screen.getByRole("spinbutton"), "30");
+  await stats.user.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("₪30")).toBeInTheDocument();
+  expect(sentToServer).toEqual([{ traded: true }, { final_price: "30" }]);
 });

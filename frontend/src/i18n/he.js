@@ -236,6 +236,13 @@ export default {
   "Mark as bought": "סימון כנקנה",
   "Enter the final price (0 or more).": "יש להזין את המחיר הסופי (0 ומעלה).",
   "Edit price": "עריכת המחיר",
+  "I traded this book for another one": "הספר הוחלף בספר אחר",
+  "No price needed. It counts as a book in your stats, but not as money.":
+    "אין צורך במחיר. הוא נספר בנתונים כספר, אבל לא ככסף.",
+  "Mark as traded": "סימון כהוחלף",
+  "“{title}” marked as traded.": "“{title}” סומן כהוחלף.",
+  Traded: "הוחלף",
+  "Traded on {date}": "הוחלף בתאריך {date}",
   "Your stats change with it.": "הנתונים שלך ישתנו בהתאם.",
   "The price of “{title}” was changed.": "המחיר של “{title}” שונה.",
   "Add a book": "הוספת ספר",

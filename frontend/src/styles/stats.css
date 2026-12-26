@@ -225,3 +225,8 @@
     animation: none;
   }
 }
+
+/* "I traded this book" in the Sold / Bought window */
+.price-traded {
+  margin-bottom: 0.75rem;
+}

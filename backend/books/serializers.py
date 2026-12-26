@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 
 from django.db import transaction
 from django.utils.translation import gettext as _
@@ -149,11 +150,12 @@ class ListingSerializer(serializers.ModelSerializer):
             "book_count",
             "status",
             "final_price",
+            "traded",
             "closed_at",
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("status", "final_price", "closed_at", "created_at", "updated_at")
+        read_only_fields = ("status", "final_price", "traded", "closed_at", "created_at", "updated_at")
         # Allow hyphens/spaces in the input; they are stripped in validate_isbn.
         extra_kwargs = {
             "isbn": {"max_length": 20},
@@ -348,7 +350,17 @@ class MarketListingSerializer(serializers.ModelSerializer):
 
 
 class CloseListingSerializer(serializers.Serializer):
-    final_price = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0)
+    """A deal for money needs its price. A traded book has none: it counts as 0."""
+
+    final_price = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0, required=False)
+    traded = serializers.BooleanField(default=False)
+
+    def validate(self, attrs):
+        if attrs["traded"]:
+            attrs["final_price"] = Decimal("0")
+        elif "final_price" not in attrs:
+            raise serializers.ValidationError({"final_price": self.fields["final_price"].error_messages["required"]})
+        return attrs
 
 
 class GenreCountSerializer(serializers.Serializer):

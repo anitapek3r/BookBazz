@@ -240,3 +240,48 @@ def test_a_deleted_deal_leaves_the_stats(api, dana, library, money, books):
     assert api.delete(f"/api/listings/{listing.id}/").status_code == 204
     stats = api.get(STATS).data
     assert (stats[money], stats[books]) == ("0.00", 0)
+
+
+# ---------------------------------------------------------------- traded, not sold for money
+
+
+@pytest.mark.parametrize(
+    "library, status, money, books",
+    [
+        ("SELL", "SOLD", "money_earned", "books_sold"),
+        ("BUY", "BOUGHT", "money_spent", "books_bought"),
+    ],
+)
+def test_a_traded_book_counts_as_a_book_but_not_as_money(api, dana, library, status, money, books):
+    listing = make(dana, library)
+    res = api.post(close_url(listing), {"traded": True}, format="json")
+    assert res.status_code == 200, res.data
+    assert (res.data["status"], res.data["traded"], res.data["final_price"]) == (status, True, "0.00")
+    stats = api.get(STATS).data
+    assert (stats[money], stats[books]) == ("0.00", 1)
+
+
+def test_a_price_sent_with_a_traded_book_does_not_count(api, dana):
+    listing = make(dana)
+    assert (
+        api.post(close_url(listing), {"traded": True, "final_price": "40"}, format="json").data["final_price"] == "0.00"
+    )
+
+
+def test_a_book_that_was_not_traded_needs_a_price(api, dana):
+    listing = make(dana)
+    res = api.post(close_url(listing), {"traded": False}, format="json")
+    assert res.status_code == 400 and "final_price" in res.data
+    listing.refresh_from_db()
+    assert listing.status == "ACTIVE"
+
+
+def test_traded_can_be_corrected_later_and_reopening_clears_it(api, dana):
+    listing = make(dana)
+    assert api.post(close_url(listing), {"final_price": "40"}, format="json").data["traded"] is False
+    assert api.post(final_price_url(listing), {"traded": True}, format="json").data["traded"] is True
+    assert api.get(STATS).data["money_earned"] == "0.00"
+    res = api.post(final_price_url(listing), {"final_price": "30"}, format="json")
+    assert (res.data["traded"], res.data["final_price"]) == (False, "30.00")
+    api.post(final_price_url(listing), {"traded": True}, format="json")
+    assert api.post(f"/api/listings/{listing.id}/reopen/").data["traded"] is False

@@ -72,8 +72,8 @@ def rotate_photo(photo: ListingPhoto) -> ListingPhoto:
 
 
 @transaction.atomic
-def close_listing(listing: Listing, final_price: Decimal) -> Listing:
-    """Mark a listing as SOLD (Selling library) or BOUGHT (Buying library) with its final price."""
+def close_listing(listing: Listing, final_price: Decimal, traded: bool = False) -> Listing:
+    """Mark a listing as SOLD (Selling library) or BOUGHT (Buying library), for its final price or in a trade."""
     _refuse_hidden_and_drafts(listing)
     if listing.status != Listing.Status.ACTIVE:
         raise ListingStateError(
@@ -83,8 +83,9 @@ def close_listing(listing: Listing, final_price: Decimal) -> Listing:
         )
     listing.status = Listing.Status.SOLD if listing.library == Listing.Library.SELL else Listing.Status.BOUGHT
     listing.final_price = final_price
+    listing.traded = traded
     listing.closed_at = timezone.now()
-    listing.save(update_fields=["status", "final_price", "closed_at", "updated_at"])
+    listing.save(update_fields=["status", "final_price", "traded", "closed_at", "updated_at"])
     alerts.sync_listing(listing)  # sold / bought: its alerts go away
     return listing
 
@@ -97,20 +98,22 @@ def reopen_listing(listing: Listing) -> Listing:
         raise ListingStateError(_("This listing is already active."))
     listing.status = Listing.Status.ACTIVE
     listing.final_price = None
+    listing.traded = False
     listing.closed_at = None
-    listing.save(update_fields=["status", "final_price", "closed_at", "updated_at"])
+    listing.save(update_fields=["status", "final_price", "traded", "closed_at", "updated_at"])
     alerts.sync_listing(listing)  # for sale / wanted again
     return listing
 
 
 @transaction.atomic
-def change_final_price(listing: Listing, final_price: Decimal) -> Listing:
-    """Correct the price of a sold / bought book. The date of the deal stays."""
+def change_final_price(listing: Listing, final_price: Decimal, traded: bool = False) -> Listing:
+    """Correct the price of a sold / bought book, or that it was traded. The date of the deal stays."""
     listing = Listing.objects.select_for_update().get(pk=listing.pk)  # it may be reopened at the same moment
     if listing.status not in (Listing.Status.SOLD, Listing.Status.BOUGHT):
         raise ListingStateError(_("Only a sold or bought book has a final price."))
     listing.final_price = final_price
-    listing.save(update_fields=["final_price", "updated_at"])
+    listing.traded = traded
+    listing.save(update_fields=["final_price", "traded", "updated_at"])
     return listing
 
 

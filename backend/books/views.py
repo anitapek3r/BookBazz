@@ -73,7 +73,7 @@ class ListingViewSet(viewsets.ModelViewSet):
     /api/listings/<id>/photos/<photo_id>/ PATCH  = replace its picture (field: image)   DELETE = remove a photo
     /api/listings/<id>/photos/<photo_id>/cover/   POST = make it the cover (first photo)
     /api/listings/<id>/photos/<photo_id>/rotate/  POST = turn it a quarter to the right
-    /api/listings/<id>/close/   POST {final_price} = mark Sold (Selling) / Bought (Buying)
+    /api/listings/<id>/close/   POST {final_price} or {traded: true} = mark Sold (Selling) / Bought (Buying)
     /api/listings/<id>/reopen/  POST = undo Sold/Bought
     /api/listings/drafts/       POST {books: [{title, author, language}]} = save books from a shelf photo as drafts
     /api/listings/<id>/publish/ POST = save a draft's form and put it up for sale
@@ -179,7 +179,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         serializer = CloseListingSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            services.close_listing(listing, serializer.validated_data["final_price"])
+            services.close_listing(listing, **serializer.validated_data)
         except services.ListingStateError as e:
             raise ValidationError({"detail": str(e)}) from e
         return Response(self.get_serializer(listing).data)
@@ -190,7 +190,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         serializer = CloseListingSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            services.change_final_price(listing, serializer.validated_data["final_price"])
+            services.change_final_price(listing, **serializer.validated_data)
         except services.ListingStateError as e:
             raise ValidationError({"detail": str(e)}) from e
         return Response(self.get_serializer(self.get_object()).data)

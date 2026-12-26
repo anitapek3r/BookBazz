@@ -86,6 +86,7 @@ class Listing(models.Model):
     final_price = models.DecimalField(
         max_digits=8, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)]
     )
+    traded = models.BooleanField(default=False)  # sold / bought for another book, not for money: final_price is 0
     closed_at = models.DateTimeField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)

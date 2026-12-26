@@ -4,6 +4,8 @@ What was decided, when and why, newest first. "Owner" marks what the student dec
 building. Numbers in brackets, such as (4.2) or section 9, are sections of [`CLAUDE.md`](../CLAUDE.md). The short version of the most
 important technical choices is in [`architecture.md`](architecture.md#decisions-worth-knowing).
 
+- 2026-12-26: owner — **a short film about the site** in a pop-up (buy, chat, TRADE, Bazz), in the site's colours. Drawn by the
+  browser instead of a video file: a few KB, sharp on every screen, and the same film in English and Hebrew.
 - 2026-12-26: **Limits on new books (60 an hour), photos (300 an hour) and ISBN lookups (30 a minute)**: everyone can enter the
   demo account, so without them one visitor could fill the free photo storage. **What was reported stays for the moderators**:
   if the owner changes or removes the photos of a reported book, or a reported profile picture, the old files are kept.

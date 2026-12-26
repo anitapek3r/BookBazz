@@ -96,6 +96,7 @@ bookbazz/
     ├── .env.example          # VITE_API_URL, VITE_WS_URL
     └── src/
         ├── api/              # axios client + JWT refresh interceptor (sends Accept-Language)
+        ├── intro/            # the film about the site: Film.jsx, timeline.js (its script), IntroDialog.jsx, IntroButton.jsx
         ├── i18n/             # index.jsx (language switch, t/tn/N_), he.js (Hebrew)
         ├── pages/            # Landing (login/signup), Profile, Market, Messages
         ├── components/
@@ -118,6 +119,11 @@ bookbazz/
   every device: login tokens carry a fingerprint of the password (`CHECK_REVOKE_TOKEN`; the refresh endpoint and the chat
   socket check it too). Sent by **Brevo** (SMTP, port 2525 because Render free blocks 587) once `EMAIL_HOST_USER`,
   `EMAIL_HOST_PASSWORD` and `EMAIL_FROM` are set on Render, otherwise 503; locally the link is printed in the terminal.
+- **The film "How BookBazz works"** (owner, 2026-12-26; `src/intro/`): 45 seconds in a pop-up: buy, chat, TRADE, Bazz. Not a video
+  file: `Film.jsx` draws it, `timeline.js` is its script (one Web Animations track per element, times in ms), so it is small, in
+  both languages, and tall on phones. Play / pause, a time line and a button per part. Opens by itself after
+  a reader's first login, sign-up or Try the demo in a browser (owner; `IntroAfterLogin.jsx`, `bookbazz.intro.<user id>`), and from *How it works* (an orange button) on the login page and About. With "reduced motion" it
+  waits for Play. The book covers in it are drawn, of old classics. When a feature it shows changes, change the film too.
 - **"Waking up the server…"** (`components/ServerWaking.jsx`): `api/client.js` shows it when a request waits > 3.5 s
   and the server hasn't answered anything for 14 min (Render free sleeps after 15) — a slow Gemini answer from an
   awake server doesn't trigger it.
@@ -800,6 +806,7 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 26** — **Traded instead of a price** (4.5; migration 0013), `docs/spec.md` and `docs/decisions.md`. 532 tests + 120 frontend.
 - [x] **Step 27** — **A second check of everything** (4.11): limits on new books, photos and ISBN lookups, reported photos stay for the
   moderators, rotating keeps a photo's colours, HTTPS only (HSTS), a few messages that were missing in Hebrew. 537 tests + 121 frontend.
+- [x] **Step 28** — **The film "How BookBazz works"** (4.1): `src/intro/`, `tests/intro.test.jsx`. 537 tests + 128 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

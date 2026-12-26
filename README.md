@@ -27,6 +27,7 @@ API: https://bookbazz-api.onrender.com/api/health/
   with the final price or as traded, correct it later or undo it.
 - **Forgot password** — an email with a link that works once, for an hour. A new password logs out every other device.
 - **Profile picture** — choose a photo, drag and zoom it in the circle; the mascot's face until then.
+- **A short film about the site** — 45 seconds in a pop-up right after your first login: buy, chat, TRADE and Bazz, in English or Hebrew.
 - **Settings** — name, gender, language, password, blocked users, delete the account.
 - **ISBN scanner** — scan a barcode with the camera (or upload a photo / type the number) to fill in the book.
 - **Bundles** — a whole series as one listing; search and TRADE also find the books inside it.

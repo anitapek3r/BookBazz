@@ -3,7 +3,7 @@
 import ipaddress
 
 from django.conf import settings
-from rest_framework.throttling import AnonRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 
 
 def client_ip(request) -> str:
@@ -24,3 +24,13 @@ def client_ip(request) -> str:
 class VisitorThrottle(AnonRateThrottle):
     def get_ident(self, request):
         return client_ip(request)
+
+
+class ReaderThrottle(UserRateThrottle):
+    """Per reader. The demo account is shared by all visitors, so there each address counts as a reader."""
+
+    def get_cache_key(self, request, view):
+        from users.passwords import is_demo  # the login itself uses this file
+
+        ident = f"demo-{client_ip(request)}" if is_demo(request.user) else request.user.pk
+        return self.cache_format % {"scope": self.scope, "ident": ident}

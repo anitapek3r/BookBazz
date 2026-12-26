@@ -12,7 +12,7 @@ from rest_framework.throttling import UserRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from config.visitors import VisitorThrottle
+from config.visitors import ReaderThrottle, VisitorThrottle
 from safety.services import blocked_by
 
 from . import accounts, passwords, pictures, places
@@ -196,7 +196,7 @@ class DeleteAccountView(generics.GenericAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class PictureThrottle(UserRateThrottle):
+class PictureThrottle(ReaderThrottle):
     scope = "picture"
     rate = "30/hour"
 
@@ -267,7 +267,8 @@ class PickupCityDeleteView(generics.DestroyAPIView):
         return self.request.user.pickup_cities.all()
 
 
-class PlaceSearchThrottle(UserRateThrottle):
+class PlaceSearchThrottle(ReaderThrottle):
+    scope = "places"
     rate = "20/min"  # protects OpenStreetMap's free service from one user hammering it
 
 

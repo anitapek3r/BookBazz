@@ -186,8 +186,8 @@ def _result(isbn, title, authors, subjects, *, cover_url, publish_date, pages, s
     genres = match_genres(subjects)
     return {
         "isbn": isbn,
-        "title": title,
-        "author": ", ".join(authors),
+        "title": title[:200],  # as long as a listing's can be: some textbooks have a crowd of authors
+        "author": ", ".join(authors)[:120],
         "authors": authors,
         "genre_ids": [g.id for g in genres],
         "genre_names": [g.name for g in genres],

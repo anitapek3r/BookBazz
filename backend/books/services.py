@@ -38,21 +38,32 @@ def make_cover(photo: ListingPhoto) -> list[ListingPhoto]:
     return photos
 
 
+def _reported(listing: Listing) -> bool:
+    """A moderator still has to look at this book, so the files of its photos must stay."""
+    from safety.models import Report
+
+    return Report.objects.filter(listing=listing, status=Report.Status.OPEN).exists()
+
+
 def replace_photo(photo: ListingPhoto, image) -> ListingPhoto:
     """Put another picture in the photo's place. Saved as a new file, so no browser keeps showing the old one."""
     old_name = photo.image.name
     photo.image.save(image.name, image)
-    photo.image.storage.delete(old_name)
+    if not _reported(photo.listing):
+        photo.image.storage.delete(old_name)
     return photo
+
+
+def delete_photo(photo: ListingPhoto) -> None:
+    if not _reported(photo.listing):
+        photo.image.delete(save=False)
+    photo.delete()
 
 
 @transaction.atomic
 def delete_listing(listing: Listing) -> None:
     """With its photos, unless a moderator still has to look at them."""
-    from safety.models import Report
-
-    reported = Report.objects.filter(listing=listing, status=Report.Status.OPEN).exists()
-    files = [] if reported else [photo.image for photo in listing.photos.all()]
+    files = [] if _reported(listing) else [photo.image for photo in listing.photos.all()]
     listing.delete()
     for file in files:
         transaction.on_commit(partial(file.storage.delete, file.name), robust=True)  # robust: a failure is only logged
@@ -63,9 +74,10 @@ def rotate_photo(photo: ListingPhoto) -> ListingPhoto:
     old_name = photo.image.name
     with photo.image.open("rb") as file, Image.open(file) as original:
         image_format = original.format if original.format in ("JPEG", "PNG", "WEBP") else "PNG"
+        colours = original.info.get("icc_profile")  # without it, photos from newer phones look pale
         turned = ImageOps.exif_transpose(original).rotate(-90, expand=True)
     buffer = io.BytesIO()
-    turned.save(buffer, image_format, quality=92)
+    turned.save(buffer, image_format, quality=92, icc_profile=colours)
     root, _extension = posixpath.splitext(posixpath.basename(old_name))
     extension = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[image_format]
     return replace_photo(photo, ContentFile(buffer.getvalue(), name=f"{root[:60]}.{extension}"))

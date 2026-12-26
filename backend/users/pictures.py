@@ -31,15 +31,20 @@ def set_picture(user, upload) -> None:
     _delete_file(user, old)
 
 
-def remove_picture(user) -> None:
+def remove_picture(user, *, by_moderator=False) -> None:
     old = user.picture.name
     if old:
         user.picture = ""
         user.save(update_fields=["picture"])
-        _delete_file(user, old)
+        _delete_file(user, old, even_reported=by_moderator)
 
 
-def _delete_file(user, name) -> None:
+def _delete_file(user, name, *, even_reported=False) -> None:
+    from safety.models import Report
+
+    reported = Report.objects.filter(reported_user=user, kind=Report.Kind.USER, status=Report.Status.OPEN)
+    if not even_reported and reported.exists():
+        return  # a moderator still has to look at it
     storage = user.picture.storage
 
     def delete():

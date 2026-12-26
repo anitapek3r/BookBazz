@@ -213,9 +213,9 @@ class ListingSerializer(serializers.ModelSerializer):
             price = attrs["price"] if "price" in attrs else getattr(self.instance, "price", None)
             missing = {}
             if not condition:
-                missing["condition"] = "Choose the condition of your copy."
+                missing["condition"] = _("Choose the condition of your copy.")
             if price is None:
-                missing["price"] = "Enter a price."
+                missing["price"] = _("Enter a price.")
             if missing:
                 raise serializers.ValidationError(missing)
             if attrs.get("cover_url"):
@@ -247,7 +247,11 @@ class ListingSerializer(serializers.ModelSerializer):
                     )
             elif not (MIN_PHOTOS <= len(photos) <= MAX_PHOTOS):
                 raise serializers.ValidationError(
-                    {"uploaded_photos": f"Upload between {MIN_PHOTOS} and {MAX_PHOTOS} photos."}
+                    {
+                        "uploaded_photos": _("Upload between {min} and {max} photos.").format(
+                            min=MIN_PHOTOS, max=MAX_PHOTOS
+                        )
+                    }
                 )
 
         items = attrs.get("bundle_items")

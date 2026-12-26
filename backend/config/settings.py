@@ -261,6 +261,7 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365  # browsers remember to use only HTTPS here
 
 # --------------------------------------------------------------------------- logging
 # Everything to the console, so it shows up in Render's "Logs" tab (Django hides errors there by default).

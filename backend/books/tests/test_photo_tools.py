@@ -5,7 +5,7 @@ import io
 import pytest
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
-from PIL import Image
+from PIL import Image, ImageCms
 from rest_framework.test import APIClient
 
 from books.models import Listing, ListingPhoto
@@ -75,6 +75,17 @@ def test_rotate_turns_a_quarter_to_the_right(dana, listing, image_format):
         assert turned.size == (10, 20) and turned.format == image_format
         red, _green, blue = turned.convert("RGB").getpixel((5, 2))
         assert red > 200 and blue < 60  # the left side is now on top
+
+
+def test_rotate_keeps_the_colours_of_the_photo(dana, listing):
+    profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    out = io.BytesIO()
+    Image.new("RGB", (60, 30), "red").save(out, "JPEG", icc_profile=profile)
+    photo = ListingPhoto.objects.create(listing=listing, image=ContentFile(out.getvalue(), name="phone.jpg"))
+    client(dana).post(url(photo, "rotate"))
+    photo.refresh_from_db()
+    with Image.open(photo.image) as turned:
+        assert turned.info.get("icc_profile") == profile
 
 
 def test_rotate_starts_from_what_the_browser_shows(dana, listing):

@@ -85,7 +85,7 @@ class ReportAdmin(admin.ModelAdmin):
         done = 0
         for report in queryset.select_related("reported_user"):
             if report.reported_user and report.reported_user.picture:
-                remove_picture(report.reported_user)
+                remove_picture(report.reported_user, by_moderator=True)
                 services.close_report(report, request.user, Report.Status.ACTED)
                 done += 1
         self.message_user(request, f"{done} picture(s) removed.", messages.SUCCESS if done else messages.WARNING)

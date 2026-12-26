@@ -42,7 +42,7 @@ class UserAdmin(BaseUserAdmin):
     @admin.action(description="Remove the profile pictures of the selected accounts", permissions=["change"])
     def remove_pictures(self, request, queryset):
         for user in queryset:
-            pictures.remove_picture(user)
+            pictures.remove_picture(user, by_moderator=True)
 
     @admin.action(description="Suspend the selected accounts", permissions=["change"])
     def suspend_accounts(self, request, queryset):

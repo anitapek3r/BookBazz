@@ -7,13 +7,13 @@ from django.utils.translation import gettext as _
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import Throttled, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
+from config.visitors import ReaderThrottle
 from users import places
 
 from . import alerts, covers, drafts, services
@@ -63,6 +63,16 @@ class ListingPagination(PageNumberPagination):
     max_page_size = 28
 
 
+class NewBookThrottle(ReaderThrottle):
+    scope = "new-books"
+    rate = "60/hour"  # each can bring 10 photos; a whole shelf of drafts counts once
+
+
+class PhotoThrottle(ReaderThrottle):
+    scope = "photos"
+    rate = "300/hour"
+
+
 class ListingViewSet(viewsets.ModelViewSet):
     """
     /api/listings/          GET   = my listings (?library=SELL|BUY &status= &ordering=title|-title|author|-author|newest)
@@ -84,6 +94,16 @@ class ListingViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_throttles(self):
+        if self.action in ("create", "save_drafts"):
+            return [NewBookThrottle()]
+        if self.action in ("add_photo", "change_photo", "rotate_photo"):
+            return [PhotoThrottle()]
+        return []
+
+    def throttled(self, request, wait):
+        raise Throttled(detail=_("That's a lot of books and photos at once. Try again in an hour."))
 
     def get_serializer(self, *args, **kwargs):
         if self.action == "partial_update" and args and args[0].status == Listing.Status.DRAFT:
@@ -206,9 +226,16 @@ class ListingViewSet(viewsets.ModelViewSet):
 
     # ------------------------------------------------------------------ photos
 
+    def _with_photos(self):
+        """My listing, if its photos can be changed."""
+        listing = self.get_object()
+        if listing.status == Listing.Status.HIDDEN:
+            raise ValidationError({"detail": _("A moderator removed this listing. You can only delete it.")})
+        return listing
+
     @action(detail=True, methods=["post"], url_path="photos")
     def add_photo(self, request, pk=None):
-        listing = self.get_object()
+        listing = self._with_photos()
         if listing.photos.count() >= MAX_PHOTOS:
             raise ValidationError({"image": _("A listing can have at most {max} photos.").format(max=MAX_PHOTOS)})
         serializer = PhotoUploadSerializer(data=request.data)
@@ -223,7 +250,7 @@ class ListingViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["patch", "delete"], url_path=r"photos/(?P<photo_id>\d+)")
     def change_photo(self, request, pk=None, photo_id=None):
-        listing = self.get_object()
+        listing = self._with_photos()
         photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=listing)
         if request.method == "PATCH":  # the same photo with another background: keeps its place in the list
             serializer = PhotoUploadSerializer(data=request.data)
@@ -232,24 +259,24 @@ class ListingViewSet(viewsets.ModelViewSet):
             return Response(ListingPhotoSerializer(photo, context={"request": request}).data)
         if listing.photos.count() <= listing.min_photos:
             raise ValidationError({"image": _("A book for sale must keep at least one photo.")})
-        photo.image.delete(save=False)
-        photo.delete()
+        services.delete_photo(photo)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=["post"], url_path=r"photos/(?P<photo_id>\d+)/cover")
     def set_cover(self, request, pk=None, photo_id=None):
-        photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=self.get_object())
+        photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=self._with_photos())
         photos = services.make_cover(photo)
         return Response(ListingPhotoSerializer(photos, many=True, context={"request": request}).data)
 
     @action(detail=True, methods=["post"], url_path=r"photos/(?P<photo_id>\d+)/rotate")
     def rotate_photo(self, request, pk=None, photo_id=None):
-        photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=self.get_object())
+        photo = get_object_or_404(ListingPhoto, pk=photo_id, listing=self._with_photos())
         services.rotate_photo(photo)
         return Response(ListingPhotoSerializer(photo, context={"request": request}).data)
 
 
-class CoverSearchThrottle(UserRateThrottle):
+class CoverSearchThrottle(ReaderThrottle):
+    scope = "cover-search"
     rate = "30/min"
 
 
@@ -345,11 +372,18 @@ def near_point(params):
     return lat, lon, radius
 
 
+class IsbnThrottle(ReaderThrottle):
+    scope = "isbn"
+    rate = "30/min"  # protects the free book databases
+
+
 class IsbnLookupView(generics.GenericAPIView):
     """
     GET /api/isbn/<isbn>/ — look up a scanned/typed ISBN on Open Library to pre-fill the Add Book form.
     400 invalid ISBN · 404 not found · 503 Open Library unavailable.
     """
+
+    throttle_classes = [IsbnThrottle]
 
     def get(self, request, isbn):
         try:

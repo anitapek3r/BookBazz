@@ -536,3 +536,9 @@ msgstr "אלה הרבה שאלות לקמע אחד. אפשר לנסות שוב �
 
 msgid "Staff accounts are deleted in the admin."
 msgstr "חשבונות צוות נמחקים דרך מסך הניהול."
+
+msgid "That's a lot of books and photos at once. Try again in an hour."
+msgstr "אלה הרבה ספרים ותמונות בבת אחת. אפשר לנסות שוב בעוד שעה."
+
+msgid "Upload between {min} and {max} photos."
+msgstr "צריך להעלות בין {min} ל־{max} תמונות."

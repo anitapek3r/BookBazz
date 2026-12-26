@@ -17,6 +17,7 @@ from chat.models import Message
 from config import photos
 from config.visitors import client_ip
 from safety.models import Report
+from users.pictures import remove_picture, set_picture
 
 User = get_user_model()
 PASSWORD = "Reading-is-fun-42"
@@ -159,6 +160,49 @@ def test_photos_of_a_reported_book_stay_for_the_moderator(dana, ben, django_capt
     assert photo.image.storage.exists(photo.image.name)
 
 
+def test_the_owner_cant_swap_the_photos_of_a_reported_book(dana, ben):
+    listing = book(dana)
+    first, second = (ListingPhoto.objects.create(listing=listing, image=picture(), position=i) for i in range(2))
+    names = [first.image.name, second.image.name]
+    client(ben).post("/api/reports/", {"kind": "LISTING", "id": listing.pk, "reason": "SCAM"})
+    address = f"/api/listings/{listing.pk}/photos"
+    assert client(dana).patch(f"{address}/{first.pk}/", {"image": picture()}).status_code == 200
+    assert client(dana).delete(f"{address}/{second.pk}/").status_code == 204
+    assert all(first.image.storage.exists(name) for name in names)  # the moderator still sees what was reported
+
+
+def test_photos_of_a_removed_book_cant_be_changed(dana):
+    listing = book(dana)
+    photo = ListingPhoto.objects.create(listing=listing, image=picture())
+    Listing.objects.filter(pk=listing.pk).update(status="HIDDEN")
+    address = f"/api/listings/{listing.pk}/photos/"
+    api = client(dana)
+    answers = [
+        api.post(address, {"image": picture()}),
+        api.patch(f"{address}{photo.pk}/", {"image": picture()}),
+        api.delete(f"{address}{photo.pk}/"),
+        api.post(f"{address}{photo.pk}/rotate/"),
+        api.post(f"{address}{photo.pk}/cover/"),
+    ]
+    assert [answer.status_code for answer in answers] == [400] * 5
+    assert ListingPhoto.objects.get(listing=listing).image.name == photo.image.name
+
+
+def test_a_reported_profile_picture_stays_until_the_moderator_removes_it(dana, ben, django_capture_on_commit_callbacks):
+    with django_capture_on_commit_callbacks(execute=True):
+        set_picture(dana, picture())
+    storage, name = dana.picture.storage, dana.picture.name
+    client(ben).post("/api/reports/", {"kind": "USER", "id": dana.pk, "reason": "OFFENSIVE"})
+    with django_capture_on_commit_callbacks(execute=True):
+        client(dana).delete("/api/auth/me/picture/")
+    assert storage.exists(name)
+    with django_capture_on_commit_callbacks(execute=True):
+        set_picture(dana, picture())
+        second = dana.picture.name
+        remove_picture(dana, by_moderator=True)
+    assert not storage.exists(second)
+
+
 # --------------------------------------------------------------------------- logging in
 
 
@@ -237,6 +281,20 @@ def test_messages_are_limited(dana, ben):
     codes = [api.post(address, {"text": "hi"}).status_code for _ in range(61)]
     assert codes == [201] * 60 + [429]
     assert api.get(address).status_code == 200  # reading goes on
+
+
+def test_new_books_photos_and_isbn_lookups_are_limited(dana):
+    listing = book(dana)
+    api = client(dana)
+
+    def codes(method, address, times):
+        return [method(address, {}).status_code for _ in range(times)]
+
+    assert codes(api.post, "/api/listings/", 61) == [400] * 60 + [429]
+    assert codes(api.post, f"/api/listings/{listing.pk}/photos/", 301) == [400] * 300 + [429]
+    assert codes(api.get, "/api/isbn/123/", 31) == [400] * 30 + [429]
+    assert api.get("/api/listings/").status_code == 200  # looking goes on
+    assert api.patch(f"/api/listings/{listing.pk}/", {"title": "New"}).status_code == 200
 
 
 def ask(user, address="1.1.1.1"):

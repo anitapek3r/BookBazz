@@ -73,7 +73,7 @@ def read_cover(file) -> dict:
     return {
         "title": title,
         "series": str(data.get("series") or "").strip()[:200],
-        "author": str(data.get("author") or "").strip()[:200],
+        "author": str(data.get("author") or "").strip()[:120],
         "language": language if language in Listing.Language.values else "",
         "genre_ids": [g.id for g in chosen[:MAX_GENRES]],
         "genre_names": [g.name for g in chosen[:MAX_GENRES]],

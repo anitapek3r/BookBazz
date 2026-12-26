@@ -7,25 +7,15 @@ from rest_framework.exceptions import Throttled
 from rest_framework.generics import GenericAPIView
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
 
 from books.drafts import mark_owned
 from books.models import Genre
 from books.serializers import MarketListingSerializer
-from config.visitors import client_ip
-from users.passwords import is_demo
+from config.visitors import ReaderThrottle
 
 from . import agent, cover, gemini, shelf, site_help
 
 log = logging.getLogger(__name__)
-
-
-class ReaderThrottle(UserRateThrottle):
-    """Per reader. The demo account is shared by all visitors, so there each address counts as a reader."""
-
-    def get_cache_key(self, request, view):
-        ident = f"demo-{client_ip(request)}" if is_demo(request.user) else request.user.pk
-        return self.cache_format % {"scope": self.scope, "ident": ident}
 
 
 class BazzDayThrottle(ReaderThrottle):

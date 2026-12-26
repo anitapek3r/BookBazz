@@ -1,14 +1,15 @@
 from rest_framework import status
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
+
+from config.visitors import ReaderThrottle
 
 from . import services
 from .models import Block
 from .serializers import BlockRequestSerializer, BlockSerializer, ReportRequestSerializer
 
 
-class ReportThrottle(UserRateThrottle):
+class ReportThrottle(ReaderThrottle):
     scope = "report"
     rate = "20/day"
 

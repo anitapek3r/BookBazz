@@ -9,8 +9,8 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, Throttled, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
 
+from config.visitors import ReaderThrottle
 from safety.models import Block
 from safety.services import blocked_pairs
 
@@ -30,7 +30,7 @@ from .serializers import (
 MESSAGES_PAGE_SIZE = 50
 
 
-class MessageThrottle(UserRateThrottle):
+class MessageThrottle(ReaderThrottle):
     scope = "messages"
     rate = "60/min"
 

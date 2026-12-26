@@ -16,13 +16,14 @@ In development the base URL is `http://127.0.0.1:8000`.
 - **Auth**: log in with `POST /api/auth/login/` → `{access, refresh, user}`. Send `Authorization: Bearer <access>` on
   every other request. The access token is short-lived; get a new one with `POST /api/auth/refresh/ {refresh}`
   (the frontend does this automatically in `src/api/client.js`). Everything except register, login, refresh,
-  the forgotten-password pair, health and the genre list needs a token. A new password ends every login made with the
+  the demo login, the forgotten-password pair, health and the genre list needs a token. A new password ends every login made with the
   old one: both tokens are refused from then on.
 - In development (`DEBUG=True`) you can also log in at `/admin/` and browse the API pages in the browser.
 - **Errors**: `400` with field errors (`{"price": ["This field is required."]}`) or `{"detail": "..."}`;
   `401` not logged in / expired token; `403` not allowed (e.g. not your turn in a trade); `404` not found
   (also for other people's closed listings); `429` too many requests, always with a `detail` to show (Bazz 10-12/min and 100/day, read a
-  cover 6/min and 60/day, a shelf 3/min and 20/day, cover search 30/min, chat messages 60/min, reports 20/day, sign-ups
+  cover 6/min and 60/day, a shelf 3/min and 20/day, cover search 30/min, ISBN and city search 30 and 20/min, new books 60/hour, photos
+  300/hour, profile pictures 30/hour, chat messages 60/min, reports 20/day, sign-ups
   20/hour per address, password links 20/hour per address and 3/hour per email, 10 wrong passwords on one account or 50 on
   any accounts from one address: wait 15 minutes);
   `503` an outside service (Open Library, OpenStreetMap) is down.
@@ -100,7 +101,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 | POST | `/api/blocks/` | Bearer | `{user_id}` — block a reader (see below) |
 | DELETE | `/api/blocks/<user id>/` | Bearer | Unblock |
 | POST | `/api/reports/` | Bearer | `{kind: LISTING\|MESSAGE\|USER, id, reason: SPAM\|SCAM\|OFFENSIVE\|OTHER, details?}` — tell the moderators |
-| WS | `/ws/chat/?token=<access>` | JWT | Live events: `{"type": "message", ...}` and `{"type": "trade", ...}` |
+| WS | `/ws/chat/?token=<access>` | JWT | Live events: `{"type": "message", ...}`, `{"type": "trade", ...}` and `{"type": "alert", ...}` (see below) |
 
 ## Details
 
@@ -178,7 +179,8 @@ reopened (`books/alerts.py`); gone when either is sold, bought or deleted.
 - **A report** can only be about something the reporter can see and that isn't theirs. It keeps a copy of what was
   reported. Reporting the same thing again updates the open report.
 - **Moderators** work in `/admin/` → Reports: *hide the listing* (status `HIDDEN`: only its owner still sees it, and can
-  only delete it), *suspend the account* (can't log in, its books disappear) or *dismiss*. To let someone back in, tick
+  only delete it; the photos of a reported book and a reported profile picture stay for the moderators even if their
+  owner changes them), *suspend the account* (can't log in, its books disappear) or *dismiss*. To let someone back in, tick
   *Active* on the user again.
 
 ## WebSocket

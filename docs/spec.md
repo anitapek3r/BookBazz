@@ -19,6 +19,9 @@ and [3](spiral/turn-3.md).
 
 5. Explore My Stats (opened from the Profile page)
 
+Smaller pages: Settings (section 2), other readers' pages, a book's own page, and About (the idea of the site and its
+sources).
+
 ## 1. Login / Sign up
 
 - Serves as the landing page when entering the website.
@@ -73,7 +76,8 @@ and [3](spiral/turn-3.md).
   and authors it can read on the spines. The user corrects the list, removes or adds books, and saves up to 40 as drafts.
 
 - Drafts: unfinished books that only their owner sees. They come from the photo of a shelf, or from "Add a
-  book" in Drafts. The user opens a draft, adds the missing details and photos and presses Publish; then the next draft opens. A book can be published only when it has everything a book for sale needs.
+  book" in Drafts. The user opens a draft, adds the missing details and photos and presses Publish; then the next draft
+  opens. A book can be published only when it has everything a book for sale needs.
 
 - Profile Picture: the user can upload, change or remove a picture, and drag and zoom it in a circle before saving.
   Without a picture the site shows the mascot's face.

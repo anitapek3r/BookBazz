@@ -55,7 +55,7 @@ API: https://bookbazz-api.onrender.com/api/health/
 | Layer | Technology |
 |---|---|
 | Backend / API | Python, Django, Django REST Framework |
-| Images | Pillow (validation); local `media/` folder in development, Cloudinary in production |
+| Images | Pillow (every photo is checked and written again as a new file); local `media/` folder in development, Cloudinary in production |
 | Authentication | Email + password, hashed passwords, JWT (access + refresh tokens) |
 | Database | SQLite (development), PostgreSQL on Neon (production) |
 | Realtime chat | Django Channels + Daphne (WebSockets), Redis in production |

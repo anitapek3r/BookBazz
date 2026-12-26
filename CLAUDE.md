@@ -49,7 +49,7 @@ Specification: `docs/spec.md`. Decisions and their reasons: `docs/decisions.md`.
 
 ---
 
-## 3. Repository layout (target)
+## 3. Repository layout
 
 ```
 bookbazz/
@@ -249,13 +249,15 @@ bookbazz/
 ### 4.11 Protection against abuse (owner, 2026-12-24)
 - **Photos** (`config/photos.py`): books, chat, profile pictures and what the AI gets are always decoded and written again as a new
   JPEG (≤2400 px), so the place where a photo was taken is never stored; over 50 million pixels is refused before decoding.
-  A new photo field uses `PhotoField`. Deleting a book deletes its files, unless a report about it is still open.
+  A new photo field uses `PhotoField`. Deleting a book deletes its files, unless a report about it is still open;
+  then changing or removing its photos (or a reported profile picture) keeps the old files too. A removed book's photos can't be changed.
 - **Wrong passwords** (`users/logins.py`, a login backend, so `/admin/` too): 10 per account and address, 50 per address, then
   15 minutes of waiting. Not per account alone: a stranger could lock the owner out.
 - **Who is a visitor** (`config/visitors.py`): `CF-Connecting-IP` on Render (Cloudflare refuses requests that bring their own),
   never `X-Forwarded-For`. Limits for people who aren't logged in inherit `VisitorThrottle`, not DRF's `AnonRateThrottle`.
 - **Limits**: sign-ups 20/hour, messages 60/min, Bazz 100/day, covers 60/day, the whole site 1000 AI requests/day
-  (`AI_REQUESTS_PER_DAY`), 50 books in a bundle, 5000 letters of details. On the shared demo account each address counts
+  (`AI_REQUESTS_PER_DAY`), 60 new books and 300 photos an hour, 50 books in a bundle, 5000 letters of details. A limit for
+  logged-in readers inherits `ReaderThrottle` (`config/visitors.py`). On the shared demo account each address counts
   by itself. Counted in memory, so they start again when the server restarts.
 - A new password or a deleted account closes the open chat sockets; the device that changed it reconnects with its new tokens.
 - `X-Frame-Options: DENY` for the site is in `render.yaml`. All of it is tried in `config/tests/test_abuse.py`.
@@ -301,7 +303,7 @@ bookbazz/
 
 ---
 
-## 5. Data model (planned)
+## 5. Data model
 
 ```
 User (custom, AbstractUser, USERNAME_FIELD = "email")
@@ -424,7 +426,7 @@ Users mark their own books Sold/Bought manually.
 
 ---
 
-## 7. API (planned)
+## 7. API
 
 Auth
 ```
@@ -680,7 +682,7 @@ Moved to [`docs/decisions.md`](docs/decisions.md) (2026-12-26). Add every new de
 
 ---
 
-## 11. Local development (target commands)
+## 11. Local development
 
 ```powershell
 # backend
@@ -707,7 +709,7 @@ npm run dev                       # http://localhost:5173
 
 - [x] **Step 1** — Check Git/Python/Node, create public GitHub repo, first push
 - [x] **Step 2** — Django project skeleton, custom User (email login), JWT auth endpoints (register/login/refresh/me), 8 tests, `.gitignore`, README
-- [x] **Step 3** — Books app: Genre (24 seeded via migrations, Manga added in 0009, Fiction in 0010), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
+- [x] **Step 3** — Books app: Genre (23 seeded via migrations, Manga added in 0009, Fiction in 0010: 25), Listing, ListingPhoto, BundleItem; add/edit/delete listing,
   photos (1–10, add/remove endpoints), bundles (`bundle_items` JSON, ≥2), libraries + A–Z sorting; 28 tests (36 total)
 - [x] **Step 4** — `books/services.py`: close (Sold/Bought + final price), reopen (undo), user stats;
   `POST /api/listings/{id}/close/`, `/reopen/`, `GET /api/profile/stats/`; closed listings can't be edited; 14 tests (50 total)
@@ -796,6 +798,8 @@ npm run dev                       # http://localhost:5173
 - [x] **Step 25** — **Correct or delete a sold / bought book** in My Stats (4.5), Add a book before Add a bookshelf, Add a book in
   Drafts (4.7). 527 tests + 119 frontend.
 - [x] **Step 26** — **Traded instead of a price** (4.5; migration 0013), `docs/spec.md` and `docs/decisions.md`. 532 tests + 120 frontend.
+- [x] **Step 27** — **A second check of everything** (4.11): limits on new books, photos and ISBN lookups, reported photos stay for the
+  moderators, rotating keeps a photo's colours, HTTPS only (HSTS), a few messages that were missing in Hebrew. 537 tests + 121 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

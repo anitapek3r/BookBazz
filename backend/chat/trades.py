@@ -1,5 +1,5 @@
 """
-TRADE workflow business logic (CLAUDE.md section 6). Every transition:
+TRADE workflow business logic (CLAUDE.md). Every transition:
   1. locks the trade row and checks WHO is acting and the CURRENT status,
   2. updates the trade,
   3. posts a chat message (broadcast live to both users),

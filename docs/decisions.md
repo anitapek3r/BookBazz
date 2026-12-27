@@ -1,9 +1,11 @@
 # BookBazz: decisions
 
 What was decided, when and why, newest first. "Owner" marks what the student decided; the rest are technical choices made while
-building. Numbers in brackets, such as (4.2) or section 9, are sections of [`CLAUDE.md`](../CLAUDE.md). The short version of the most
+building. Numbers in brackets, such as (4.2), are parts of [`features.md`](features.md), and section 9 is [`design.md`](design.md). The short version of the most
 important technical choices is in [`architecture.md`](architecture.md#decisions-worth-knowing).
 
+- 2026-12-27: owner — **a short `CLAUDE.md`**: the agent reads it at the start of every session, so it keeps only the rules, the structure and
+  the commands. The details moved to `features.md`, `data-model.md`, `design.md` and `history.md`, read only when a task needs them.
 - 2026-12-27: owner — **a longer About page that uncovers itself while scrolling**, after a component from 21st.dev, rewritten with our
   own CSS and a small hook instead of Tailwind and an animation library. *Contact us* sends an email through
   the server, which is the only one that knows my address (an environment variable, because this repository is public).

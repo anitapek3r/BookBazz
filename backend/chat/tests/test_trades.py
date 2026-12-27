@@ -1,5 +1,5 @@
 """
-TRADE workflow (CLAUDE.md section 6). Cast:
+TRADE workflow (CLAUDE.md). Cast:
   Sara (seller) sells "Dune"; her wishlist has "The Hobbit" and "Emma".
   Ben (buyer) sells "The Hobbit", "Emma" and "Ulysses" (not wanted by Sara).
 """

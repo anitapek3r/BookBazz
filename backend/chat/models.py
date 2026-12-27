@@ -80,7 +80,7 @@ class Message(models.Model):
 
 class TradeRequest(models.Model):
     """
-    The TRADE workflow (see CLAUDE.md section 6):
+    The TRADE workflow (see CLAUDE.md, TRADE workflow):
 
     PENDING --No--> DECLINED
     PENDING --Yes--> (no matches) CANCELLED

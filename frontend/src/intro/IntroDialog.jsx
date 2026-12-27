@@ -65,8 +65,10 @@ export default function IntroDialog({ onClose }) {
     const tick = () => {
       const time = Math.min(Number(film.current[0]?.currentTime ?? 0), TOTAL);
       show(time);
-      if (time >= TOTAL) setPlaying(false);
-      else next = requestAnimationFrame(tick);
+      if (time >= TOTAL) {
+        film.current.forEach((a) => a.pause()); // otherwise moving the time line back starts them again
+        setPlaying(false);
+      } else next = requestAnimationFrame(tick);
     };
     next = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(next);

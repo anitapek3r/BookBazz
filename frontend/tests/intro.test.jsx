@@ -139,3 +139,14 @@ test.each([1, -1])("no movement starts before the one before it ended (direction
     expect(times.at(-1)).toBe(TOTAL);
   }
 });
+
+test("at the end the film really stops, so going back on the time line doesn't start it again", async () => {
+  movement(false);
+  show();
+  await userEvent.click(screen.getByRole("button", { name: "How it works" }));
+  await film();
+  tracks.forEach((track) => track.pause.mockClear());
+  tracks.forEach((track) => (track.currentTime = TOTAL));
+  await screen.findByRole("button", { name: "Watch again" });
+  expect(tracks.every((track) => track.pause.mock.calls.length || track.cancel.mock.calls.length)).toBe(true);
+});

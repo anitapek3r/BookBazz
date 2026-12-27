@@ -28,6 +28,7 @@ API: https://bookbazz-api.onrender.com/api/health/
 - **Forgot password** — an email with a link that works once, for an hour. A new password logs out every other device.
 - **Profile picture** — choose a photo, drag and zoom it in the circle; the mascot's face until then.
 - **A short film about the site** — 49 seconds in a pop-up right after your first login: buy, chat, TRADE and Bazz, with quiet music and a voice in English or Hebrew (made with ElevenLabs).
+- **About page and Contact us** — what the site can do, part by part, and a form that sends the owner an email.
 - **Settings** — name, gender, language, password, blocked users, delete the account.
 - **ISBN scanner** — scan a barcode with the camera (or upload a photo / type the number) to fill in the book.
 - **Bundles** — a whole series as one listing; search and TRADE also find the books inside it.
@@ -83,9 +84,13 @@ design/     Logo and font references
 | [`docs/roadmap.md`](docs/roadmap.md) | What is done, what is next |
 | [`docs/spiral/`](docs/spiral/) | The specification spiral, one file per turn |
 | [`docs/spec.md`](docs/spec.md) | The full feature specification |
+| [`docs/features.md`](docs/features.md) | How each feature works inside, and why |
+| [`docs/data-model.md`](docs/data-model.md) | Every table and field |
+| [`docs/design.md`](docs/design.md) | The mascot, colours, fonts and screen sizes |
 | [`docs/api.md`](docs/api.md) | Every endpoint |
-| [`CLAUDE.md`](CLAUDE.md) | The AI agent's context file: the stack, the rules, the data model |
+| [`CLAUDE.md`](CLAUDE.md) | The AI agent's context file: the stack, the rules, the commands, and which document to read for what |
 | [`docs/decisions.md`](docs/decisions.md) | What was decided, when and why |
+| [`docs/history.md`](docs/history.md) | What was built, step by step |
 
 ## Demo accounts
 
@@ -289,7 +294,7 @@ BookBazz was built with an AI coding agent (Claude Code), and this section says 
 - Design skills for Claude Code and examples from 21st.dev were used as ideas for the look.
 
 **How the work is kept under control**
-- [`CLAUDE.md`](CLAUDE.md) is the agent's context file: the stack, the rules and the data model. The decisions, with
+- [`CLAUDE.md`](CLAUDE.md) is the agent's context file: the stack, the rules, the commands, and which document to read for a task. The decisions, with
   dates and reasons, are in [`docs/decisions.md`](docs/decisions.md). The context file has been in the repository since
   the first commit and is updated with the project.
 - Automatic checks run on every push, and the live site updates only after they pass.

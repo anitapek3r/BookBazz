@@ -40,6 +40,16 @@ What each turn taught us is in section 8 of its file.
 - [x] Check that a stranger can run the project from the README: a new clone, installed step by step, with all tests passing
 - [x] Bring `README.md`, `CLAUDE.md` and the files in `docs/` up to date
 
+## Done: stage 9, last improvements
+
+- [x] **Sold and bought books**: correct the price, delete a book, or mark it as traded for another one.
+- [x] **The film "How BookBazz works"**: 49 seconds, with a voice in English and Hebrew and music.
+- [x] **The About page**: every part of the site with a picture, uncovered while scrolling.
+- [x] **Contact us**: a title and a message, sent to the owner by email.
+- [x] **A shorter `CLAUDE.md`**, with the details in `docs/`.
+
+Every finished step is in [`history.md`](history.md).
+
 ## Later, after the course
 
 The branch [`real-site`](https://github.com/anitapek3r/BookBazz/tree/real-site) holds first work toward a site for real

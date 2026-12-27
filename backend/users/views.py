@@ -15,9 +15,10 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from config.visitors import ReaderThrottle, VisitorThrottle
 from safety.services import blocked_by
 
-from . import accounts, passwords, pictures, places
+from . import accounts, contact, passwords, pictures, places
 from .serializers import (
     ChangePasswordSerializer,
+    ContactSerializer,
     CurrentPasswordSerializer,
     EmailTokenObtainPairSerializer,
     ForgotPasswordSerializer,
@@ -149,6 +150,44 @@ class ResetPasswordView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
         accounts.change_password(user, serializer.validated_data["password"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ContactThrottle(ReaderThrottle):
+    scope = "contact"
+    rate = "5/hour"
+
+
+class AllContactThrottle(UserRateThrottle):
+    """Everyone together: the email service has a daily limit, and forgotten passwords need it too."""
+
+    scope = "contact-all"
+    rate = "50/day"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": "everyone"}
+
+
+class ContactView(generics.GenericAPIView):
+    """POST /api/contact/ {title, message, email} -> 204: emailed to the owner of the site, whose address stays secret."""
+
+    serializer_class = ContactSerializer
+    throttle_classes = [ContactThrottle, AllContactThrottle]
+
+    def throttled(self, request, wait):
+        raise Throttled(detail=_("Too many messages were sent. Try again later."))
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        letter = serializer.validated_data
+        if not contact.available() or not contact.send(
+            request.user, letter["title"], letter["message"], letter["email"]
+        ):
+            return Response(
+                {"detail": _("The site can't send emails right now. Try again later.")},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

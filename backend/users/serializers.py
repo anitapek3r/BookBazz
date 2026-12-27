@@ -142,6 +142,12 @@ class CurrentRefreshSerializer(TokenRefreshSerializer):
         return super().validate(attrs)
 
 
+class ContactSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=120)
+    message = serializers.CharField(max_length=5000)
+    email = serializers.EmailField()  # where the answer goes
+
+
 class ForgotPasswordSerializer(serializers.Serializer):
     email = serializers.EmailField()
 

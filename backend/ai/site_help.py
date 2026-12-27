@@ -74,6 +74,8 @@ for you ("Something I'll like", "Try a new genre", "Random books"), finds a book
 answers questions about the site, with AI.
 Try the demo: the login page has a button to look around as a demo reader, no sign-up.
 A short film shows how the site works. It opens after the first login, and later with "How it works" on the login page and on the About page.
+About (link at the bottom of the pages): the idea, everything the site has, its sources, and how to contact the
+student who built it ("Contact us": a title, a message and your email).
 Account: sign up with email and password; you choose male or female (only so the Hebrew texts address you right).
 Forgot the password: press "Forgot your password?" on the login page. An email with a link to choose a new one arrives
 (look in the spam folder too); the link works once, for an hour.

@@ -173,6 +173,8 @@ mail_from = env("EMAIL_FROM", default="")  # the sender's address, verified at t
 DEFAULT_FROM_EMAIL = f"BookBazz <{mail_from or 'no-reply@localhost'}>"
 mail_server_ready = all([mail_server, mail_user, mail_key, mail_from])
 EMAIL_AVAILABLE = mail_server_ready or DEBUG  # not available: the page says so instead of promising an email
+# Who gets the messages of "Contact us" on the About page. Never sent to a browser. Empty = the sender's address.
+CONTACT_EMAIL = env("CONTACT_EMAIL", default="") or mail_from
 EMAIL_IN_BACKGROUND = not DEBUG
 SHOW_EMAIL_LINKS = DEBUG and not mail_server_ready  # printed Hebrew emails are encoded, so print the link by itself too
 if mail_server_ready:

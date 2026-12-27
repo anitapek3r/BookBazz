@@ -528,6 +528,9 @@ msgstr "ההודעות נשלחות מהר מדי. כדאי לחכות דקה."
 msgid "Too many new accounts were made from here. Try again in an hour."
 msgstr "נפתחו מכאן יותר מדי חשבונות חדשים. אפשר לנסות שוב בעוד שעה."
 
+msgid "Too many messages were sent. Try again later."
+msgstr "נשלחו יותר מדי הודעות. אפשר לנסות שוב מאוחר יותר."
+
 msgid "Too many wrong passwords. Try again in 15 minutes."
 msgstr "יותר מדי סיסמאות שגויות. אפשר לנסות שוב בעוד 15 דקות."
 

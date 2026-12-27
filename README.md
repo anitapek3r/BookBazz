@@ -291,7 +291,14 @@ BookBazz was built with an AI coding agent (Claude Code), and this section says 
 
 **What the agent did**
 - Wrote most of the code, the tests and the documentation from my requests, and suggested technical solutions.
-- Design skills for Claude Code and examples from 21st.dev were used as ideas for the look.
+
+**Tools used**
+- [Claude Code](https://claude.com/claude-code): wrote most of the code, the tests and the documentation.
+- Design skills for Claude Code: `impeccable` for the redesign, `unslop` to find what looked generic, and
+  `motionsites-web-builder` for the login page.
+- [21st.dev](https://21st.dev): examples used as ideas, such as the scrolling About page. They were rebuilt with the site's
+  own code and drawings.
+- [ElevenLabs](https://elevenlabs.io): the voice in the film, in English and Hebrew.
 
 **How the work is kept under control**
 - [`CLAUDE.md`](CLAUDE.md) is the agent's context file: the stack, the rules, the commands, and which document to read for a task. The decisions, with

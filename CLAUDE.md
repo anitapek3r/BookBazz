@@ -39,7 +39,7 @@ Specification: `docs/spec.md`. Decisions and their reasons: `docs/decisions.md`.
 | Frontend | **React + Vite** (JavaScript), `react-router-dom`, `axios` |
 | Barcode scanner | `html5-qrcode` (camera, EAN-13) → ISBN → backend `/api/isbn/` → **Open Library Books API** (`/api/books?bibkeys=ISBN:…&jscmd=data`), **Google Books API** as backup |
 | AI | **OpenRouter** (`OPENROUTER_API_KEY`, paid from prepaid credits, model `OPENROUTER_MODEL`, default `anthropic/claude-haiku-5.5`; the shelf reader: `OPENROUTER_SHELF_MODEL`, `anthropic/claude-sonnet-5.6`), else **Google Gemini API** free tier (`GEMINI_API_KEY`, `GEMINI_MODEL`); REST with the stdlib only, no SDK: tool-calling **book agent**, **site questions** and **books described in plain words** (Bazz), **read a cover photo**. Only the AI answers: without it Bazz says he can't answer right now (503) |
-| Emails | **Brevo** free plan (300 a day) over SMTP, only for "Forgot your password?"; printed in the terminal in dev |
+| Emails | **Brevo** free plan (300 a day) over SMTP, for "Forgot your password?" and *Contact us*; printed in the terminal in dev |
 | Maps (free) | **OpenStreetMap Nominatim** city search (pickup cities), proxied + cached by the backend, ≤1 req/s |
 | Tests | `pytest` + `pytest-django` (backend), Vitest + Testing Library (frontend, `npm test`) |
 | Lint/format | `ruff` + `black` (Python), ESLint + Prettier (JS) |
@@ -526,6 +526,7 @@ POST   /api/trades/{id}/confirm/                 {approve: bool}   (buyer)
 POST   /api/trades/{id}/cancel/                  either participant, while open
        errors: 400 = wrong state / invalid, 403 = not your turn
 GET    /api/blocks/   POST {user_id}   DELETE /api/blocks/{user id}/     readers I blocked
+POST   /api/contact/                             {title, message, email} -> 204, emailed to the owner; 503 = no email service (5/hour)
 POST   /api/reports/                             {kind, id, reason, details?} (20/day)
 WS     /ws/chat/?token=<access JWT>          ONE socket per user (group user_<id>), all chats.
                                                  server -> {"type":"message","conversation_id","message"}
@@ -649,6 +650,10 @@ Moved to [`docs/decisions.md`](docs/decisions.md) (2026-12-26). Add every new de
   - `components/Footer.jsx`: small green bar (owner): logo, links in 3 tight columns, "© <year> BookBazz™ by Nitush". The idea of
     the site and the sources (GitHub, Open Library, OpenStreetMap) are on `/about` (`pages/About.jsx`). Only true
     information: no invented contact details, policies or social links.
+  - **About page** (owner, 2026-12-27): one part of the site per screen (`PARTS` in `About.jsx`): words on one side, a drawn picture on the
+    other, uncovered while scrolling (`--p` from `lib/scrollReveal.js`, the movement itself is CSS). Then the sources and
+    *Contact us*: a title, a message and the writer's email (all required; `ContactDialog.jsx` → `POST /api/contact/`, `users/contact.py`), emailed to `CONTACT_EMAIL`. That
+    address is only in Render's settings and `.env`: never in the code, on the page or in an answer. Limits: 5 an hour each, 50 a day in all. A new feature of the site goes there too. The covers are the film's (`intro/Cover.jsx`).
   - Motion: short (≤ 0.25s) and only for feedback; `prefers-reduced-motion` respected.
   Sentence-case headings, no all-caps labels. Page CSS files are imported after `global.css` (see `main.jsx`).
 - **Screen sizes (owner, 2026-12-17)**: checked at 360/390/430 (phones), 768 (tablet), 1024/1366 (laptops),
@@ -810,6 +815,8 @@ npm run dev                       # http://localhost:5173
   moderators, rotating keeps a photo's colours, HTTPS only (HSTS), a few messages that were missing in Hebrew. 537 tests + 121 frontend.
 - [x] **Step 28** — **The film "How BookBazz works"** (4.1): `src/intro/`, `tests/intro.test.jsx`. 537 tests + 128 frontend.
 - [x] **Step 29** — **A voice and music for the film** (4.1): `src/intro/voice.js`, `music.js`. 537 tests + 137 frontend.
+- [x] **Step 30** — **The new About page** (section 9): `pages/About.jsx`, `lib/scrollReveal.js`, `tests/about.test.jsx`, and *Contact us* by email: `users/contact.py`,
+  `ContactDialog.jsx`. 549 tests + 143 frontend.
 
 **Environment facts (fill in):**
 - GitHub username: `anitapek3r`

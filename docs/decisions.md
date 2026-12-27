@@ -4,6 +4,9 @@ What was decided, when and why, newest first. "Owner" marks what the student dec
 building. Numbers in brackets, such as (4.2) or section 9, are sections of [`CLAUDE.md`](../CLAUDE.md). The short version of the most
 important technical choices is in [`architecture.md`](architecture.md#decisions-worth-knowing).
 
+- 2026-12-27: owner — **a longer About page that uncovers itself while scrolling**, after a component from 21st.dev, rewritten with our
+  own CSS and a small hook instead of Tailwind and an animation library. *Contact us* sends an email through
+  the server, which is the only one that knows my address (an environment variable, because this repository is public).
 - 2026-12-27: owner — **quiet music under the whole film**, a soft electronic beat that goes down when he speaks. The tune is written in code and the browser plays it, so there is no
   file to download and no licence to ask for.
 - 2026-12-26: owner — **a voice for the film**, one recording for each language, made with ElevenLabs. Cut into sentences that each

@@ -101,6 +101,7 @@ In development the base URL is `http://127.0.0.1:8000`.
 | POST | `/api/blocks/` | Bearer | `{user_id}` — block a reader (see below) |
 | DELETE | `/api/blocks/<user id>/` | Bearer | Unblock |
 | POST | `/api/reports/` | Bearer | `{kind: LISTING\|MESSAGE\|USER, id, reason: SPAM\|SCAM\|OFFENSIVE\|OTHER, details?}` — tell the moderators |
+| POST | `/api/contact/` | Bearer | `{title, message, email}` → 204: emailed to the owner of the site, whose address is never shown (5 an hour; 503 if emails can't be sent) |
 | WS | `/ws/chat/?token=<access>` | JWT | Live events: `{"type": "message", ...}`, `{"type": "trade", ...}` and `{"type": "alert", ...}` (see below) |
 
 ## Details

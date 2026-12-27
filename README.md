@@ -196,7 +196,7 @@ forgets its files on every restart) and **Brevo** (emails). The whole setup is d
    (`postgresql://…neon.tech/neondb?sslmode=require`).
 2. **Photos — [cloudinary.com](https://cloudinary.com)**: sign up (free plan) → Dashboard → **API Keys** → copy the
    **API environment variable**: everything after `CLOUDINARY_URL=`, i.e. `cloudinary://<key>:<secret>@<cloud name>`.
-3. **Emails — [brevo.com](https://www.brevo.com)** (optional, for "Forgot your password?"): sign up (free plan, 300 emails
+3. **Emails — [brevo.com](https://www.brevo.com)** (optional, for "Forgot your password?" and *Contact us*): sign up (free plan, 300 emails
    a day) → verify your address under **Senders** → **SMTP & API** → **SMTP** → create a key.
 4. **Render — [render.com](https://render.com)**: sign up with GitHub → **New → Blueprint** → choose this repository.
    Render reads `render.yaml` and asks for these values:
@@ -205,6 +205,7 @@ forgets its files on every restart) and **Brevo** (emails). The whole setup is d
    - `OPENROUTER_API_KEY` and/or `GEMINI_API_KEY` = the AI key for Bazz, or leave them empty
    - `EMAIL_HOST_USER` = the login on Brevo's SMTP page, `EMAIL_HOST_PASSWORD` = the SMTP key, `EMAIL_FROM` = the verified
      address, or leave all three empty (the page then says that emails can't be sent)
+   - `CONTACT_EMAIL` = who gets the messages of *Contact us* on the About page (empty = `EMAIL_FROM`); never shown on the site
 
    → **Apply**. The first deploy takes about 5–10 minutes. Then open the **bookbazz** static site's URL.
 

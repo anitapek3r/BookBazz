@@ -19,8 +19,8 @@ and [3](spiral/turn-3.md).
 
 5. Explore My Stats (opened from the Profile page)
 
-Smaller pages: Settings (section 2), other readers' pages, a book's own page, and About (the idea of the site and its
-sources).
+Smaller pages: Settings (section 2), other readers' pages, a book's own page, and About (the idea of the site,
+each part of it with a picture that is uncovered while scrolling, its sources and how to contact us).
 
 ## 1. Login / Sign up
 

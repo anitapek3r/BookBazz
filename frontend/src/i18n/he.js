@@ -295,7 +295,6 @@ export default {
   "{count} books": "{count} ספרים",
 
   // ------------------------------------------------------------------ Bazz, the book agent
-  "Bazz, the book agent": "באז, סוכן הספרים",
   "Ask Bazz for help": "לבקש עזרה מבאז",
   "Bazz will pick and recommend you books from the market": "באז יבחר וימליץ לך על ספרים מהמרקט",
   Bazz: "באז",
@@ -556,8 +555,35 @@ export default {
   "How a trade works": "איך עובדת החלפה",
   "Either side can ask for a trade in the chat. If the other side agrees, BookBazz checks which of the buyer's books are on the seller's wishlist. The seller chooses one of them, and the buyer approves.":
     "כל צד יכול לבקש החלפה בצ'אט. אחרי שהצד השני מסכים, BookBazz בודק אילו מספרי הקונה נמצאים ברשימת המשאלות של המוכר. המוכר בוחר אחד מהם, והקונה מאשר.",
+  "Buy, sell and trade secondhand books with other readers.": "קונים, מוכרים ומחליפים ספרים יד שנייה עם קוראים אחרים.",
+  "Buy and sell": "קונים ומוכרים",
+  "The Market has the books all readers sell, one by one or as a full series. Search by title or author, or filter by language, genre, condition and a city near you.":
+    "במרקט נמצאים הספרים שכל הקוראים מוכרים, ספרים בודדים או סדרות שלמות. אפשר לחפש לפי שם או סופר, ולסנן לפי שפה, ז׳אנר, מצב ועיר קרובה.",
+  "Every deal is made between two readers. Write to the seller, send photos, and agree on the price and where to meet. The site takes no payment.":
+    "כל עסקה נסגרת בין שני קוראים. כותבים למוכר, שולחים תמונות ומסכמים על המחיר ועל מקום המפגש. אין תשלום דרך האתר.",
+  "A wishlist that keeps looking": "רשימת משאלות שממשיכה לחפש",
+  "Add the books you want to your wishlist. When one of them is put up for sale, the bell at the top of the page tells you.":
+    "מוסיפים לרשימת המשאלות את הספרים הרצויים. כשאחד מהם עולה למכירה, הפעמון בראש העמוד מודיע על כך.",
+  "Moby-Dick is for sale": "מובי דיק עלה למכירה",
+  "Bazz, the book agent": "באז, סוכן הספרים",
+  "Not sure what to read? Bazz uses AI to find books that are for sale right now, by what you like or by your own words. He also answers questions about the site.":
+    "לא יודעים מה לקרוא? באז מוצא, בעזרת AI, ספרים שנמצאים עכשיו במכירה, לפי הטעם שלך או לפי תיאור במילים שלך. הוא גם עונה על שאלות על האתר.",
+  "From a photo to a book for sale": "מתמונה לספר למכירה",
+  "Take a photo of a whole shelf, and the AI lists the titles and authors it can read. Each book you keep becomes a private draft, until you add photos, condition and price. One book? Scan its barcode or its cover.":
+    "מצלמים מדף שלם, וה־AI רושם את השמות והסופרים שהוא מצליח לקרוא. כל ספר שנשאר ברשימה הופך לטיוטה פרטית, עד שמוסיפים תמונות, מצב ומחיר. רק ספר אחד? אפשר לסרוק את הברקוד או את הכריכה.",
+  "Safe and private": "בטוח ופרטי",
+  "Other readers never see your email address. You can block a reader, and report a reader, a book or a message to the moderators. In Settings you can delete your account for good.":
+    "קוראים אחרים אף פעם לא רואים את כתובת האימייל שלך. אפשר לחסום קורא, ולדווח למנהלי האתר על קורא, ספר או הודעה. בהגדרות אפשר למחוק את החשבון לצמיתות.",
+  "Contact us": "יצירת קשר",
+  "BookBazz is a student project. Found a mistake, or have an idea? You can write to us here.":
+    "BookBazz הוא פרויקט לימודים. מצאת טעות, או שיש לך רעיון? אפשר לכתוב לנו כאן.",
+  "Message title": "כותרת ההודעה",
+  "Write a title and a message.": "צריך לכתוב כותרת והודעה.",
+  "Thank you! Your message was sent.": "תודה! ההודעה נשלחה.",
+  "Your email, for the answer": "האימייל שלך, לתשובה",
+  "Write your email, so we can answer you.": "צריך לכתוב אימייל, כדי שאפשר יהיה לענות לך.",
+  "Sending…": "שולחים…",
   Sources: "מקורות",
-  "All the code of this site, open to read.": "כל הקוד של האתר, פתוח לקריאה.",
   "The covers of wishlist books and the details found by barcode.":
     "הכריכות של ספרים ברשימת המשאלות והפרטים שנמצאים לפי ברקוד.",
   "Finds pickup cities and books for sale near a city.": "מציאת ערי איסוף וספרים למכירה ליד עיר.",

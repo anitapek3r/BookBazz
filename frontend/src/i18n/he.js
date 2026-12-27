@@ -736,11 +736,13 @@ export default {
   Play: "הפעלה",
   Pause: "השהיה",
   "Watch again": "צפייה חוזרת",
+  "Turn the sound off": "כיבוי הקול",
+  "Turn the sound on": "הפעלת הקול",
   "Place in the film": "מיקום בסרטון",
   "Parts of the film": "חלקי הסרטון",
   Chat: "צ׳אט",
-  "A short film without sound: search the Market and buy a pre-loved book, chat with the seller, trade one of your books for it when it is on the seller's wishlist, and ask Bazz, the AI book agent, to find you a book.":
-    "סרטון קצר בלי קול: מחפשים במרקט וקונים ספר יד שנייה, מדברים עם המוכר בצ׳אט, מחליפים אותו בספר שלך שנמצא ברשימת המשאלות של המוכר, ומבקשים מבאז, סוכן הספרים, למצוא ספר.",
+  "A short film: search the Market and buy a pre-loved book, chat with the seller, trade one of your books for it when it is on the seller's wishlist, and ask Bazz, the AI book agent, to find you a book.":
+    "סרטון קצר: מחפשים במרקט וקונים ספר יד שנייה, מדברים עם המוכר בצ׳אט, מחליפים אותו בספר שלך שנמצא ברשימת המשאלות של המוכר, ומבקשים מבאז, סוכן הספרים, למצוא ספר.",
   "Pride and Prejudice": "גאווה ודעה קדומה",
   Dracula: "דרקולה",
   Emma: "אמה",

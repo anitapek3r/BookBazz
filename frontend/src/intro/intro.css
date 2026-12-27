@@ -43,6 +43,10 @@
 .intro-play {
   padding-inline: 0.8rem;
 }
+.intro-sound {
+  margin-inline-start: -0.5rem;
+  padding-inline: 0.6rem;
+}
 .intro-controls input {
   flex: 1;
   min-width: 4rem;

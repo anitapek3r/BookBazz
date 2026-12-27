@@ -4,6 +4,11 @@ What was decided, when and why, newest first. "Owner" marks what the student dec
 building. Numbers in brackets, such as (4.2) or section 9, are sections of [`CLAUDE.md`](../CLAUDE.md). The short version of the most
 important technical choices is in [`architecture.md`](architecture.md#decisions-worth-knowing).
 
+- 2026-12-27: owner — **quiet music under the whole film**, a soft electronic beat that goes down when he speaks. The tune is written in code and the browser plays it, so there is no
+  file to download and no licence to ask for.
+- 2026-12-26: owner — **a voice for the film**, one recording for each language, made with ElevenLabs. Cut into sentences that each
+  start when their words are on the screen, so the voice stays in time after a pause or a jump. About 700 KB, only the reader's
+  language, and only when the film opens. Everything it says is also written, so the film works without sound.
 - 2026-12-26: owner — **a short film about the site** in a pop-up (buy, chat, TRADE, Bazz), in the site's colours. Drawn by the
   browser instead of a video file: a few KB, sharp on every screen, and the same film in English and Hebrew.
 - 2026-12-26: **Limits on new books (60 an hour), photos (300 an hour) and ISBN lookups (30 a minute)**: everyone can enter the

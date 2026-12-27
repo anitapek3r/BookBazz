@@ -35,7 +35,8 @@ sources).
 
 - "Try the demo" logs in as a demo reader without signing up (see "Try the demo" below).
 - A short film in a pop-up shows how the site works: buy, chat, trade, and Bazz. It opens by itself right after
-  the first login, and later with "How it works" (on the login page and the About page). It has play / pause, a time line and a button for each part.
+  the first login, and later with "How it works" (on the login page and the About page). It has play / pause, sound on / off, a time line and a button for each part.
+  A voice reads it, in English or Hebrew, with quiet music under it. Everything it says is also written in the film.
 
 ## 2. Profile
 
